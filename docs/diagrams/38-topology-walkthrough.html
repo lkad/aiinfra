@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>NCCL Topology Walkthrough — 39 AI 面试准备</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'SF Mono', 'Fira Code', Menlo, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #082f49;
+    color: #e0f2fe;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #0c4a6e;
+  }
+  h1 {
+    font-size: 22px;
+    color: #fde047;
+    letter-spacing: 0.04em;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: #7dd3fc;
+    margin-top: 4px;
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .desc-panel {
+    background: rgba(14, 58, 110, 0.4);
+    border: 1px solid #0ea5e9;
+    border-radius: 8px;
+    padding: 14px 18px;
+    min-height: 110px;
+  }
+  .step-title {
+    font-size: 16px;
+    color: #fde047;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .step-desc {
+    font-size: 13px;
+    color: #caf0f8;
+    line-height: 1.6;
+  }
+  .step-desc code {
+    background: rgba(0,0,0,0.4);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: #fde047;
+    font-size: 12px;
+  }
+  .canvas {
+    background: #082f49;
+    border: 1px solid #0c4a6e;
+    border-radius: 8px;
+    padding: 8px;
+    overflow: hidden;
+  }
+  .canvas svg { width: 100%; height: auto; display: block; }
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: rgba(14, 58, 110, 0.4);
+    border: 1px solid #0c4a6e;
+    border-radius: 8px;
+  }
+  button {
+    background: #0b3b5e;
+    color: #e0f2fe;
+    border: 1px solid #67e8f9;
+    padding: 8px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  button:hover:not(:disabled) {
+    background: #164e63;
+    border-color: #fde047;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .step-indicator {
+    font-size: 13px;
+    color: #7dd3fc;
+  }
+  .step-indicator span {
+    color: #fde047;
+    font-weight: 700;
+  }
+
+  /* Step visibility classes */
+  .step-only { display: none; }
+  .step-only.active { display: inline; }
+  .layer { transition: opacity 0.2s; }
+  .layer.dimmed { opacity: 0.18; }
+  .layer.highlighted .node-box { stroke: #fde047; stroke-width: 3; }
+  .layer.highlighted text { fill: #fde047; }
+
+  /* Element styling */
+  .nvlsw { fill: rgba(34, 211, 238, 0.18); stroke: #22d3ee; stroke-width: 2; }
+  .spinesw { fill: rgba(16, 185, 129, 0.18); stroke: #10b981; stroke-width: 2; }
+  .routersw { fill: rgba(245, 158, 11, 0.18); stroke: #f59e0b; stroke-width: 2; }
+  .hostbox { fill: #0b3b5e; stroke: #67e8f9; stroke-width: 1.5; }
+  .nvlline { stroke: #22d3ee; stroke-width: 2.5; fill: none; opacity: 0.7; }
+  .spinline { stroke: #10b981; stroke-width: 3; fill: none; }
+  .globalline { stroke: #f59e0b; stroke-width: 2.5; fill: none; }
+  .redoverlay { stroke: #ef4444; stroke-width: 8; fill: none; opacity: 0.35; }
+  .fanout { fill: none; stroke-width: 2; stroke-dasharray: 4 3; }
+  .highlight-ring { fill: none; stroke: #fde047; stroke-width: 3; }
+
+  .label { fill: #e0f2fe; font-size: 11px; font-weight: 700; }
+  .sublabel { fill: #7dd3fc; font-size: 9px; }
+  .model { fill: #fde047; font-size: 10px; font-weight: 700; }
+  .spec { fill: #94a3b8; font-size: 9px; }
+  .port-detail { fill: #fde047; font-size: 9px; font-weight: 700; }
+  .annotation { fill: #67e8f9; font-size: 10px; }
+  .hl { fill: #fde047; }
+  .dim { fill: #475569; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NCCL TOPOLOGY WALKTHROUGH</h1>
+  <div class="subtitle">// Dragonfly+ vs Rail-Optimized Fat-Tree · NVIDIA AI 训练面试准备</div>
+</header>
+
+<div class="stage">
+  <div class="desc-panel">
+    <div class="step-title" id="stepTitle">Step 1: 两种架构顶层对比</div>
+    <div class="step-desc" id="stepDesc">
+      加载中...
+    </div>
+  </div>
+
+  <div class="canvas">
+    <svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+          <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#0c4a6e" stroke-width="0.4"/>
+        </pattern>
+        <marker id="arrO" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#f59e0b"/>
+        </marker>
+        <marker id="arrC" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#22d3ee"/>
+        </marker>
+        <marker id="arrR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#ef4444"/>
+        </marker>
+      </defs>
+
+      <rect width="1200" height="700" fill="#082f49"/>
+      <rect width="1200" height="700" fill="url(#grid)"/>
+
+      <!-- Column headers -->
+      <text x="300" y="35" text-anchor="middle" class="label hl">RAIL-OPTIMIZED FAT-TREE</text>
+      <text x="300" y="50" text-anchor="middle" class="sublabel">NVIDIA / DGX SuperPOD 风格</text>
+      <text x="900" y="35" text-anchor="middle" class="label hl" style="fill:#f59e0b">DRAGONFLY+</text>
+      <text x="900" y="50" text-anchor="middle" class="sublabel">Cray Slingshot 风格 (AMD 用)</text>
+
+      <!-- Vertical separator -->
+      <line x1="600" y1="70" x2="600" y2="660" stroke="#0c4a6e" stroke-width="1" stroke-dasharray="4 4"/>
+
+      <!-- ============ FAT-TREE SIDE (left) ============ -->
+      <g id="ft-side">
+        <!-- 1 NVLink Switch at top of FT (visible from step 2) -->
+        <g id="ft-nvlsw" class="layer step-only" data-step="2">
+          <rect x="160" y="120" width="280" height="60" rx="8" class="nvlsw"/>
+          <text x="300" y="142" text-anchor="middle" class="label">NVLink Switch</text>
+          <text x="300" y="156" text-anchor="middle" class="sublabel">4th gen · 900 GB/s/GPU</text>
+          <text x="300" y="170" text-anchor="middle" class="sublabel">×1 unit (HGX H100 域)</text>
+        </g>
+
+        <!-- 8 hosts in a row (visible from step 2) -->
+        <g id="ft-hosts" class="layer step-only" data-step="2">
+          <g transform="translate(60, 240)">
+            <rect x="0" y="0" width="60" height="55" rx="4" class="hostbox"/>
+            <text x="30" y="20" text-anchor="middle" class="label">H1</text>
+            <text x="30" y="35" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="30" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+
+            <rect x="70" y="0" width="60" height="55" rx="4" class="hostbox"/>
+            <text x="100" y="20" text-anchor="middle" class="label">H2</text>
+            <text x="100" y="35" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="100" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+
+            <rect x="140" y="0" width="60" height="55" rx="4" class="hostbox"/>
+            <text x="170" y="20" text-anchor="middle" class="label">H3</text>
+            <text x="170" y="35" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="170" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+
+            <rect x="210" y="0" width="60" height="55" rx="4" class="hostbox"/>
+            <text x="240" y="20" text-anchor="middle" class="label">H4</text>
+            <text x="240" y="35" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="240" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+
+            <rect x="280" y="0" width="60" height="55" rx="4" class="hostbox"/>
+            <text x="310" y="20" text-anchor="middle" class="label">H5</text>
+            <text x="310" y="35" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="310" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+
+            <rect x="350" y="0" width="60" height="55" rx="4" class="hostbox"/>
+            <text x="380" y="20" text-anchor="middle" class="label">H6</text>
+            <text x="380" y="35" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="380" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+
+            <rect x="420" y="0" width="60" height="55" rx="4" class="hostbox"/>
+            <text x="450" y="20" text-anchor="middle" class="label">H7</text>
+            <text x="450" y="35" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="450" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+
+            <rect x="490" y="0" width="60" height="55" rx="4" class="hostbox"/>
+            <text x="520" y="20" text-anchor="middle" class="label">H8</text>
+            <text x="520" y="35" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="520" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+          </g>
+        </g>
+
+        <!-- 8 NVLink lines from NVL Switch to hosts (step 7) -->
+        <g id="ft-nvllines" class="layer step-only" data-step="2">
+          <g class="nvlline">
+            <line x1="90" y1="240" x2="270" y2="180"/>
+            <line x1="160" y1="240" x2="280" y2="180"/>
+            <line x1="230" y1="240" x2="290" y2="180"/>
+            <line x1="300" y1="240" x2="300" y2="180"/>
+            <line x1="370" y1="240" x2="310" y2="180"/>
+            <line x1="440" y1="240" x2="320" y2="180"/>
+            <line x1="510" y1="240" x2="330" y2="180"/>
+            <line x1="550" y1="240" x2="340" y2="180"/>
+          </g>
+        </g>
+
+        <!-- Port detail annotation (step 4) -->
+        <g id="ft-port-detail" class="layer step-only" data-step="3">
+          <rect x="450" y="100" width="100" height="20" rx="3" fill="#082f49" stroke="#22d3ee" stroke-width="1"/>
+          <text x="500" y="114" text-anchor="middle" class="port-detail">128→host</text>
+        </g>
+
+        <!-- Source marker (step 6) -->
+        <g id="ft-source" class="layer step-only" data-step="6">
+          <circle cx="90" cy="265" r="8" fill="#082f49" stroke="#fde047" stroke-width="2.5"/>
+          <text x="90" y="320" text-anchor="middle" class="hl" style="font-size:10px">SOURCE: H1</text>
+        </g>
+
+        <!-- Intra-rail fan-out (step 7) -->
+        <g id="ft-intra" class="layer step-only" data-step="7">
+          <path d="M 100,265 L 130,265" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+          <path d="M 100,265 L 170,265" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+          <path d="M 100,265 L 240,265" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+          <path d="M 100,265 L 310,265" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+          <text x="220" y="370" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ 7 intra-rail 目标 (NVLink 7.2 TB/s)</text>
+        </g>
+
+        <!-- NCCL summary (step 8) -->
+        <g id="ft-summary" class="layer step-only" data-step="8">
+          <rect x="50" y="440" width="500" height="200" rx="6" fill="#082f49" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="300" y="465" text-anchor="middle" class="model">FAT-TREE · NCCL 64 GPU all-reduce</text>
+          <text x="70" y="490" class="annotation">每 GPU 同步 63 个其他 GPU</text>
+          <text x="70" y="510" class="annotation">全部走 NVLink (1 个 Switch 域内)</text>
+          <text x="70" y="535" class="port-detail">→ 有效带宽 7.2 TB/s / GPU</text>
+          <text x="70" y="555" class="annotation">→ step time: ~X (baseline)</text>
+          <text x="70" y="585" class="hl">优势:</text>
+          <text x="120" y="585" class="annotation">可预测、低延迟、零 jitter</text>
+          <text x="70" y="610" class="dim">代价:</text>
+          <text x="120" y="610" class="dim">1× NVLink Switch 单元 (8 host 域)</text>
+        </g>
+      </g>
+
+      <!-- ============ DRAGONFLY+ SIDE (right) ============ -->
+      <g id="df-side">
+        <!-- 4 group boxes in diamond (visible from step 2) -->
+        <g id="df-groups" class="layer step-only" data-step="2">
+          <!-- Group A (top) -->
+          <g>
+            <rect x="780" y="100" width="240" height="120" rx="10" class="routersw"/>
+            <text x="900" y="122" text-anchor="middle" class="label hl">GROUP A</text>
+            <text x="900" y="138" text-anchor="middle" class="sublabel">4 routers · 8 hosts · 64 GPU</text>
+            <!-- 4 routers -->
+            <g transform="translate(795, 152)">
+              <rect x="0" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
+              <text x="24" y="14" text-anchor="middle" class="label">A1</text>
+              <rect x="56" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
+              <text x="80" y="14" text-anchor="middle" class="label">A2</text>
+              <rect x="112" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
+              <text x="136" y="14" text-anchor="middle" class="label">A3</text>
+              <rect x="168" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
+              <text x="192" y="14" text-anchor="middle" class="label">A4</text>
+            </g>
+            <text x="900" y="200" text-anchor="middle" class="annotation">↔ A1↔A2↔A3↔A4 (local mesh)</text>
+          </g>
+
+          <!-- Group B (right) -->
+          <g>
+            <rect x="1000" y="280" width="160" height="100" rx="10" class="routersw"/>
+            <text x="1080" y="302" text-anchor="middle" class="label hl">GROUP B</text>
+            <text x="1080" y="316" text-anchor="middle" class="sublabel">64 GPU</text>
+            <text x="1080" y="358" text-anchor="middle" class="annotation">4 routers</text>
+          </g>
+
+          <!-- Group C (bottom) -->
+          <g>
+            <rect x="780" y="450" width="240" height="100" rx="10" class="routersw"/>
+            <text x="900" y="472" text-anchor="middle" class="label hl">GROUP C</text>
+            <text x="900" y="486" text-anchor="middle" class="sublabel">64 GPU · 4 routers</text>
+          </g>
+
+          <!-- Group D (left) -->
+          <g>
+            <rect x="660" y="280" width="160" height="100" rx="10" class="routersw"/>
+            <text x="740" y="302" text-anchor="middle" class="label hl">GROUP D</text>
+            <text x="740" y="316" text-anchor="middle" class="sublabel">64 GPU</text>
+            <text x="740" y="358" text-anchor="middle" class="annotation">4 routers</text>
+          </g>
+        </g>
+
+        <!-- 6 inter-group connections (step 2) -->
+        <g id="df-globallines" class="layer step-only" data-step="2">
+          <g class="globalline">
+            <path d="M 1010,180 Q 1080,240 1080,280" marker-end="url(#arrO)"/>
+            <path d="M 800,180 Q 740,240 740,280" marker-end="url(#arrO)"/>
+            <path d="M 1080,380 Q 1080,420 1010,450" marker-end="url(#arrO)"/>
+            <path d="M 800,510 Q 740,420 740,380" marker-end="url(#arrO)"/>
+            <path d="M 900,220 Q 820,360 900,450" marker-end="url(#arrO)"/>
+            <path d="M 1010,330 Q 820,300 740,330" marker-end="url(#arrO)"/>
+          </g>
+        </g>
+
+        <!-- Red congestion overlay (step 8) -->
+        <g id="df-redoverlay" class="layer step-only" data-step="8">
+          <g class="redoverlay">
+            <path d="M 1010,180 Q 1080,240 1080,280"/>
+            <path d="M 800,180 Q 740,240 740,280"/>
+            <path d="M 1080,380 Q 1080,420 1010,450"/>
+            <path d="M 800,510 Q 740,420 740,380"/>
+            <path d="M 900,220 Q 820,360 900,450"/>
+            <path d="M 1010,330 Q 820,300 740,330"/>
+          </g>
+        </g>
+
+        <!-- Port detail annotation (step 4) -->
+        <g id="df-port-detail" class="layer step-only" data-step="3">
+          <text x="900" y="95" text-anchor="middle" class="port-detail">每 router: 64p · 2N+3L+3G = 8 used</text>
+        </g>
+
+        <!-- Source marker (step 6) -->
+        <g id="df-source" class="layer step-only" data-step="6">
+          <circle cx="819" cy="163" r="8" fill="#082f49" stroke="#fde047" stroke-width="2.5"/>
+          <text x="819" y="245" text-anchor="middle" class="hl" style="font-size:10px">SOURCE: A1</text>
+        </g>
+
+        <!-- Intra-group fan-out (step 7) -->
+        <g id="df-intra" class="layer step-only" data-step="7">
+          <path d="M 827,163 L 875,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+          <path d="M 827,163 L 939,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+          <path d="M 827,163 L 1003,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+          <text x="915" y="148" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ 3 intra-group 目标 (local mesh)</text>
+        </g>
+
+        <!-- Inter-group fan-out (step 8) -->
+        <g id="df-inter" class="layer step-only" data-step="8">
+          <path d="M 827,167 Q 970,260 1080,310" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
+          <path d="M 827,167 Q 730,260 740,310" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
+          <path d="M 827,167 Q 850,360 900,448" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
+          <text x="1080" y="270" class="annotation" style="fill:#ef4444">→ B (global link)</text>
+          <text x="650" y="270" text-anchor="end" class="annotation" style="fill:#ef4444">→ D (global)</text>
+          <text x="900" y="475" text-anchor="middle" class="annotation" style="fill:#ef4444">→ C (global)</text>
+        </g>
+
+        <!-- NCCL summary (step 8) -->
+        <g id="df-summary" class="layer step-only" data-step="8">
+          <rect x="650" y="580" width="500" height="80" rx="6" fill="#082f49" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="900" y="602" text-anchor="middle" class="model" style="fill:#ef4444">DF+ · NCCL 64 GPU all-reduce</text>
+          <text x="670" y="625" class="annotation">每 GPU: 3 intra + 12 inter (per group pair 12:1 oversub)</text>
+          <text x="670" y="643" class="port-detail">→ 有效带宽 ~50 Gbps/GPU (跨 group)</text>
+        </g>
+      </g>
+
+      <!-- ============ LEGEND (always visible) ============ -->
+      <g id="legend" transform="translate(0, 670)">
+        <text x="20" y="0" class="dim">图例:</text>
+        <rect x="60" y="-10" width="14" height="14" fill="rgba(34,211,238,0.3)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="80" y="2" class="dim">NVLink 域内</text>
+        <rect x="180" y="-10" width="14" height="14" fill="rgba(245,158,11,0.3)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="200" y="2" class="dim">QM9700 网络</text>
+        <rect x="320" y="-10" width="14" height="14" fill="rgba(16,185,129,0.3)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="340" y="2" class="dim">1:1 spine</text>
+        <line x1="420" y1="-3" x2="450" y2="-3" stroke="#ef4444" stroke-width="4" opacity="0.5"/>
+        <text x="460" y="2" class="dim">congestion 热点</text>
+        <circle cx="630" cy="-3" r="5" fill="#082f49" stroke="#fde047" stroke-width="2"/>
+        <text x="645" y="2" class="dim">NCCL 起点</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="controls">
+    <button id="prevBtn">← Previous</button>
+    <div class="step-indicator">Step <span id="stepNum">1</span> / <span id="stepTotal">8</span></div>
+    <button id="nextBtn">Next →</button>
+  </div>
+</div>
+
+<script>
+  const steps = [
+    {
+      title: "Step 1: 两种 GPU 集群网络架构",
+      desc: `面试问题: <code>你们的 GPU 集群用什么网络架构?</code><br>
+        答案有两种主流选择:<br>
+        &nbsp;&nbsp;<b>左</b> Rail-Optimized Fat-Tree (NVIDIA DGX SuperPOD 风格)<br>
+        &nbsp;&nbsp;<b>右</b> Dragonfly+ (Cray Slingshot 风格,主要 AMD 系统用)<br>
+        <br>
+        接下来 7 步,逐步拆开看内部结构、交换机、端口、流量分布。`
+    },
+    {
+      title: "Step 2: 内部结构 — group/rail 是什么",
+      desc: `<b>左 Fat-Tree</b>: 1 个 NVLink Switch 接 8 台 HGX H100 host (64 GPU)。所有 host 平等,都是 NVLink Switch 的"邻居"。<br>
+        <br>
+        <b>右 Dragonfly+</b>: 4 个 group,每个 group 有 4 个 router,router 之间 full-mesh (A1↔A2↔A3↔A4)。Group 之间也 full-mesh,共 6 条 inter-group 连接。<br>
+        <br>
+        关键差异:Fat-Tree 中心化 (1 个 Switch),Dragonfly+ 去中心化 (每 group 自己 mesh)。`
+    },
+    {
+      title: "Step 3: 交换机型号 — 都是什么硬件",
+      desc: `<b>NVLink Switch (4th gen, NVIDIA)</b>: 专用芯片,把 8 台 HGX H100 的 NVLink 互联扩展成 1 个 domain。每 GPU 900 GB/s 双向。<br>
+        <br>
+        <b>NVIDIA Quantum-2 QM9700</b>: 通用 InfiniBand NDR 400G switch,64 端口。Fat-Tree 里当 spine,Dragonfly+ 里当 group router。<br>
+        <br>
+        价格量级:NVLink Switch ≈ 专用芯片 (贵) · QM9700 ≈ 商用现货 (中等)。`
+    },
+    {
+      title: "Step 4: 端口去哪了 — 端口明细",
+      desc: `每台交换机的 64-128 端口,实际怎么用?<br>
+        &nbsp;&nbsp;<b>NVLink Switch</b>: 128 port 全部接 host (8 host × 16 NVLink/host),0 接其他 switch — 单一域<br>
+        &nbsp;&nbsp;<b>QM9700 spine (FT)</b>: 64 port,只用 1 个接 NVL Switch,63 unused — 1:1 设计浪费大但确定性高<br>
+        &nbsp;&nbsp;<b>QM9700 router (DF+)</b>: 64 port,用 8 个 (2 host + 3 local + 3 global),56 留空 — 为 scale-up 留 slot<br>
+        <br>
+        所以 port 利用率:<b>NVL Switch 100% / QM9700 spine ~2% / QM9700 DF+ ~12%</b>。`
+    },
+    {
+      title: "Step 5: 节点 (host) + GPU 数量",
+      desc: `<b>每台 host</b> = HGX H100,内置 8 GPU (NVSwitch 互联)。<br>
+        <br>
+        <b>单 rail/group</b> = 8 host × 8 GPU = <b>64 GPU</b>。这就是 NVLink Switch 一个域的容量。<br>
+        <br>
+        <b>4 rail/group</b> = 256 GPU。<br>
+        <b>16 rail/group</b> = 1K GPU。<br>
+        <br>
+        关键:NVLink Switch 单域固定 64 GPU。要扩到 1K+,必须有 rail 间 spine (FT) 或 group 间 full-mesh (DF+)。`
+    },
+    {
+      title: "Step 6: NCCL all-reduce 起点",
+      desc: `AI 训练每 step 做 1 次 <code>NCCL all-reduce</code> (gradient sync)。64 个 GPU 全部参与,把各自算的梯度合并广播。<br>
+        <br>
+        这里标出 1 个 source (黄色圈),从它出发发 gradient 到其他 63 个 GPU。<br>
+        <br>
+        关键问题:<b>这个 source 的 traffic 走哪条路径? 快还是慢?</b>`
+    },
+    {
+      title: "Step 7: Intra-tier 流量 (快) — cyan",
+      desc: `从 source 出发,首先到达 <b>同 tier</b> 的目标:<br>
+        &nbsp;&nbsp;<b>Fat-Tree</b>: 同 rail 内的其他 7 个 host,全部走 NVLink (7.2 TB/s 共享)<br>
+        &nbsp;&nbsp;<b>Dragonfly+</b>: 同 group 内的其他 3 个 router,走 local mesh (200G 共享)<br>
+        <br>
+        这一段是 <b>NCCL 的"局部 traffic"</b> — 在两种架构里都 <b>便宜 + 快</b>。`
+    },
+    {
+      title: "Step 8: Inter-tier 流量 (慢/拥塞) — 决定胜负",
+      desc: `剩下的 <b>inter-tier</b> 流量,这就是胜负关键:<br>
+        &nbsp;&nbsp;<b>Fat-Tree</b>: 跨 rail 走 QM9700 spine (1:1,无竞争)。<code>确定性 + 低延迟</code>。<br>
+        &nbsp;&nbsp;<b>Dragonfly+</b>: 跨 group 走 QM9700 4 条 link,<b>12:1 oversub</b>。红色覆盖 = 拥塞。<br>
+        <br>
+        <b>结论 (NVIDIA AI 训练)</b>: 任何规模都选 Fat-Tree。step time 优势: 64 GPU ~10×, 256 GPU ~3-5×, 1K GPU ~2-3×。`
+    }
+  ];
+
+  let currentStep = 0;
+  const stepTitle = document.getElementById('stepTitle');
+  const stepDesc = document.getElementById('stepDesc');
+  const stepNum = document.getElementById('stepNum');
+  const stepTotal = document.getElementById('stepTotal');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  stepTotal.textContent = steps.length;
+
+  function render() {
+    const step = steps[currentStep];
+    stepTitle.textContent = step.title;
+    stepDesc.innerHTML = step.desc;
+    stepNum.textContent = currentStep + 1;
+
+    // Toggle visibility of step-only elements
+    document.querySelectorAll('.step-only').forEach(el => {
+      const showFromStep = parseInt(el.dataset.step, 10);
+      if (currentStep + 1 >= showFromStep) {
+        el.classList.add('active');
+      } else {
+        el.classList.remove('active');
+      }
+    });
+
+    // Update button states
+    prevBtn.disabled = currentStep === 0;
+    nextBtn.disabled = currentStep === steps.length - 1;
+  }
+
+  prevBtn.addEventListener('click', () => {
+    if (currentStep > 0) { currentStep--; render(); }
+  });
+  nextBtn.addEventListener('click', () => {
+    if (currentStep < steps.length - 1) { currentStep++; render(); }
+  });
+
+  // Keyboard nav
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' && currentStep > 0) { currentStep--; render(); }
+    if (e.key === 'ArrowRight' && currentStep < steps.length - 1) { currentStep++; render(); }
+  });
+
+  render();
+</script>
+</body>
+</html>
