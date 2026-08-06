@@ -424,7 +424,7 @@
       <text x="370" y="215" text-anchor="middle" class="annotation hl">16 group × 64 GPU · full-mesh inter-group</text>
       <text x="370" y="233" text-anchor="middle" class="annotation" style="fill:#ef4444">→ NCCL 100% 走 QM9700</text>
       <text x="370" y="251" text-anchor="middle" class="annotation" style="fill:#ef4444">→ 跨 group 仍 12:1 oversub</text>
-      <text x="370" y="269" text-anchor="middle" class="swmodel">Slingshot switch (200G) 也可用，但 GPU 是 AMD 时更常见</text>
+      <text x="370" y="269" text-anchor="middle" class="swmodel">QM9700 替换 Slingshot 即为 NVIDIA 版本</text>
     </g>
   </g>
 
@@ -476,13 +476,13 @@
       <text x="700" y="116" class="annotation">100% RDMA</text>
     </g>
 
-    <text x="1180" y="1640" class="legendtitle hl">结论 (AI 训练):</text>
+    <text x="1180" y="1640" class="legendtitle hl">结论 (NVIDIA GPU · AI 训练):</text>
     <text x="1180" y="1660" class="annotation">三档规模 Fat-Tree 都赢 NCCL step time</text>
-    <text x="1180" y="1678" class="annotation">优势 10× → 5× → 3× (随规模衰减)</text>
+    <text x="1180" y="1678" class="annotation">优势 10× → 3-5× → 2-3× (随规模衰减)</text>
     <text x="1180" y="1696" class="annotation">代价: 交换机数量多 ~3-6× (NVLink Switch 贵)</text>
-    <text x="1180" y="1714" class="annotation hl">→ 旗舰 AI 集群一律选 Fat-Tree</text>
-    <text x="1180" y="1732" class="annotation">→ HPC 流量均匀 → 选 DF+ 省 port</text>
-    <text x="1180" y="1750" class="annotation">→ Frontier/Aurora 选 DF+ 是因为 AMD GPU</text>
-    <text x="1180" y="1768" class="annotation" style="fill:#ef4444">没有 NVLink Switch 等价物</text>
+    <text x="1180" y="1714" class="annotation hl">→ NVIDIA AI 集群一律选 Fat-Tree</text>
+    <text x="1180" y="1732" class="annotation">DGX SuperPOD / Meta / 国内大厂 AI 集群: 全 Fat-Tree</text>
+    <text x="1180" y="1750" class="annotation">DF+ 实际部署案例 (Slingshot 200G):</text>
+    <text x="1180" y="1768" class="annotation" style="fill:#94a3b8">Frontier / Aurora — 注: AMD GPU,无 NVLink Switch</text>
   </g>
 </svg>
