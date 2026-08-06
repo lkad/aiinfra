@@ -9,27 +9,21 @@
     <marker id="arrowOrange" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
       <polygon points="0 0, 10 4, 0 8" fill="#f59e0b"/>
     </marker>
-    <marker id="arrowCyan" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
-      <polygon points="0 0, 8 3, 0 6" fill="#22d3ee"/>
-    </marker>
   </defs>
-
   <style>
     text { font-family: 'SF Mono', 'Fira Code', Menlo, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #e0f2fe; }
-    .title { font-size: 26px; font-weight: 700; fill: #e0f2fe; letter-spacing: 0.08em; }
-    .subtitle { font-size: 13px; fill: #7dd3fc; letter-spacing: 0.05em; }
-    .layer { font-size: 12px; font-weight: 600; fill: #67e8f9; letter-spacing: 0.1em; }
-    .grouptitle { font-size: 16px; font-weight: 700; fill: #fde047; letter-spacing: 0.05em; }
-    .groupsub { font-size: 11px; fill: #7dd3fc; }
-    .annotation { font-size: 11px; fill: #67e8f9; }
-    .legend { font-size: 11px; fill: #90e0ef; }
-    .legendtitle { font-size: 12px; font-weight: 700; fill: #67e8f9; letter-spacing: 0.05em; }
+    .title { font-size: 24px; font-weight: 700; fill: #e0f2fe; letter-spacing: 0.06em; }
+    .subtitle { font-size: 12px; fill: #7dd3fc; letter-spacing: 0.04em; }
+    .grouptitle { font-size: 15px; font-weight: 700; fill: #fde047; letter-spacing: 0.04em; }
+    .groupsub { font-size: 10px; fill: #7dd3fc; }
+    .annotation { font-size: 10px; fill: #67e8f9; }
+    .legendtitle { font-size: 11px; font-weight: 700; fill: #67e8f9; letter-spacing: 0.04em; }
     .groupbox { fill: rgba(8, 47, 73, 0.4); stroke: #ca8a04; stroke-width: 2; stroke-dasharray: 8 4; }
-    .node { font-size: 11px; font-weight: 600; fill: #caf0f8; }
-    .subnode { font-size: 9px; fill: #7dd3fc; }
-    .titleblock { font-size: 10px; fill: #7dd3fc; letter-spacing: 0.05em; }
-    .titleblockmain { font-size: 14px; font-weight: 700; fill: #e0f2fe; }
-    .pairlabel { font-size: 12px; font-weight: 700; fill: #f59e0b; }
+    .router { font-size: 10px; font-weight: 600; fill: #caf0f8; }
+    .routersub { font-size: 8px; fill: #7dd3fc; }
+    .pairlabel { font-size: 11px; font-weight: 700; fill: #f59e0b; }
+    .dim { fill: #475569; }
+    .hl { fill: #fde047; }
   </style>
 
   <rect width="1280" height="1100" fill="#082f49"/>
@@ -37,250 +31,217 @@
   <rect width="1280" height="1100" fill="url(#gridFine)"/>
 
   <!-- Title -->
-  <text x="640" y="48" text-anchor="middle" class="title">DRAGONFLY+ TOPOLOGY · 4 GROUPS × 4 LEAVES · FULL-MESH</text>
-  <text x="640" y="72" text-anchor="middle" class="subtitle">// 6 group pairs × 4 global links = 24 links · each group connects to ALL 3 others (logically full-mesh)</text>
+  <text x="640" y="42" text-anchor="middle" class="title">DRAGONFLY+ TOPOLOGY · 4 GROUPS × 4 ROUTERS · SIMPLIFIED FULL-MESH</text>
+  <text x="640" y="64" text-anchor="middle" class="subtitle">// 6 group pairs × 4 global links = 24 · real Slingshot uses a=16-32 routers per group (this is teaching-only)</text>
 
-  <!-- ============= MAIN VIEW: 4 groups arranged as diamond ============= -->
-  <g id="main">
-    <!-- Group A (top) -->
-    <g>
-      <rect x="490" y="110" width="300" height="180" rx="14" class="groupbox"/>
-      <text x="640" y="135" text-anchor="middle" class="grouptitle">GROUP A</text>
-      <text x="640" y="155" text-anchor="middle" class="groupsub">a=4 leaves · 8 nodes · 64 GPU</text>
-
-      <!-- 4 leaves in 2x2 -->
-      <g transform="translate(520, 170)">
-        <rect x="0" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="25" y="16" text-anchor="middle" class="node">A1</text>
-        <text x="25" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="60" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="85" y="16" text-anchor="middle" class="node">A2</text>
-        <text x="85" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="120" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="145" y="16" text-anchor="middle" class="node">A3</text>
-        <text x="145" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="180" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="205" y="16" text-anchor="middle" class="node">A4</text>
-        <text x="205" y="28" text-anchor="middle" class="subnode">16G</text>
-      </g>
-
-      <text x="640" y="280" text-anchor="middle" class="annotation">local: A1↔A2↔A3↔A4 (全互联)</text>
-    </g>
-
-    <!-- Group B (right) -->
-    <g>
-      <rect x="900" y="380" width="300" height="180" rx="14" class="groupbox"/>
-      <text x="1050" y="405" text-anchor="middle" class="grouptitle">GROUP B</text>
-      <text x="1050" y="425" text-anchor="middle" class="groupsub">a=4 leaves · 8 nodes · 64 GPU</text>
-
-      <g transform="translate(930, 440)">
-        <rect x="0" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="25" y="16" text-anchor="middle" class="node">B1</text>
-        <text x="25" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="60" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="85" y="16" text-anchor="middle" class="node">B2</text>
-        <text x="85" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="120" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="145" y="16" text-anchor="middle" class="node">B3</text>
-        <text x="145" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="180" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="205" y="16" text-anchor="middle" class="node">B4</text>
-        <text x="205" y="28" text-anchor="middle" class="subnode">16G</text>
-      </g>
-
-      <text x="1050" y="550" text-anchor="middle" class="annotation">local: B1↔B2↔B3↔B4</text>
-    </g>
-
-    <!-- Group C (bottom) -->
-    <g>
-      <rect x="80" y="650" width="300" height="180" rx="14" class="groupbox"/>
-      <text x="230" y="675" text-anchor="middle" class="grouptitle">GROUP C</text>
-      <text x="230" y="695" text-anchor="middle" class="groupsub">a=4 leaves · 8 nodes · 64 GPU</text>
-
-      <g transform="translate(110, 710)">
-        <rect x="0" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="25" y="16" text-anchor="middle" class="node">C1</text>
-        <text x="25" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="60" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="85" y="16" text-anchor="middle" class="node">C2</text>
-        <text x="85" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="120" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="145" y="16" text-anchor="middle" class="node">C3</text>
-        <text x="145" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="180" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="205" y="16" text-anchor="middle" class="node">C4</text>
-        <text x="205" y="28" text-anchor="middle" class="subnode">16G</text>
-      </g>
-
-      <text x="230" y="820" text-anchor="middle" class="annotation">local: C1↔C2↔C3↔C4</text>
-    </g>
-
-    <!-- Group D (left) -->
-    <g>
-      <rect x="490" y="880" width="300" height="180" rx="14" class="groupbox"/>
-      <text x="640" y="905" text-anchor="middle" class="grouptitle">GROUP D</text>
-      <text x="640" y="925" text-anchor="middle" class="groupsub">a=4 leaves · 8 nodes · 64 GPU</text>
-
-      <g transform="translate(520, 940)">
-        <rect x="0" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="25" y="16" text-anchor="middle" class="node">D1</text>
-        <text x="25" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="60" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="85" y="16" text-anchor="middle" class="node">D2</text>
-        <text x="85" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="120" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="145" y="16" text-anchor="middle" class="node">D3</text>
-        <text x="145" y="28" text-anchor="middle" class="subnode">16G</text>
-
-        <rect x="180" y="0" width="50" height="40" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-        <text x="205" y="16" text-anchor="middle" class="node">D4</text>
-        <text x="205" y="28" text-anchor="middle" class="subnode">16G</text>
-      </g>
-
-      <text x="640" y="1050" text-anchor="middle" class="annotation">local: D1↔D2↔D3↔D4</text>
-    </g>
-
-    <!-- ============= 6 GROUP PAIR CONNECTIONS (clean) ============= -->
-    <g stroke="#f59e0b" stroke-width="4" fill="none" marker-end="url(#arrowOrange)">
-      <!-- A↔B (top to right) -->
-      <line x1="720" y1="200" x2="980" y2="430"/>
-      <text x="850" y="290" text-anchor="middle" class="pairlabel">A↔B ×4</text>
-
-      <!-- A↔D (top to bottom) -->
-      <line x1="640" y1="290" x2="640" y2="880"/>
-      <text x="660" y="580" class="pairlabel">A↔D ×4</text>
-
-      <!-- A↔C (top to bottom-left) -->
-      <line x1="540" y1="290" x2="320" y2="650"/>
-      <text x="430" y="490" class="pairlabel">A↔C ×4</text>
-
-      <!-- B↔D (right to bottom) -->
-      <line x1="980" y1="560" x2="700" y2="880"/>
-      <text x="830" y="730" class="pairlabel">B↔D ×4</text>
-
-      <!-- B↔C (right to bottom-left) -->
-      <line x1="900" y1="490" x2="320" y2="740"/>
-      <text x="610" y="640" class="pairlabel">B↔C ×4</text>
-
-      <!-- C↔D (bottom-left to bottom) -->
-      <line x1="320" y1="830" x2="580" y2="970"/>
-      <text x="450" y="940" class="pairlabel">C↔D ×4</text>
-    </g>
-  </g>
-
-  <!-- ============= RIGHT SIDE: Group pair matrix ============= -->
-  <g id="matrix">
-    <rect x="970" y="110" width="280" height="500" rx="8" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="6 4"/>
-    <text x="990" y="135" class="legendtitle">// CONNECTION MATRIX</text>
-    <text x="990" y="152" class="annotation">6 group pairs × 4 links = 24</text>
-
-    <!-- Matrix grid -->
-    <g transform="translate(1000, 170)">
-      <!-- Header row -->
-      <text x="0" y="0" class="annotation" style="fill: #fde047; font-weight:700"></text>
-      <text x="60" y="0" text-anchor="middle" class="annotation" style="fill: #fde047; font-weight:700">A</text>
-      <text x="100" y="0" text-anchor="middle" class="annotation" style="fill: #fde047; font-weight:700">B</text>
-      <text x="140" y="0" text-anchor="middle" class="annotation" style="fill: #fde047; font-weight:700">C</text>
-      <text x="180" y="0" text-anchor="middle" class="annotation" style="fill: #fde047; font-weight:700">D</text>
-
-      <!-- Row A -->
-      <text x="20" y="30" class="annotation" style="fill: #fde047; font-weight:700">A</text>
-      <rect x="40" y="20" width="40" height="20" fill="#0b3b5e"/>
-      <text x="60" y="34" text-anchor="middle" class="annotation">4</text>
-      <rect x="80" y="20" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="100" y="34" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="120" y="20" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="140" y="34" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="160" y="20" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="180" y="34" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-
-      <!-- Row B -->
-      <text x="20" y="60" class="annotation" style="fill: #fde047; font-weight:700">B</text>
-      <rect x="40" y="50" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="60" y="64" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="80" y="50" width="40" height="20" fill="#0b3b5e"/>
-      <text x="100" y="64" text-anchor="middle" class="annotation">4</text>
-      <rect x="120" y="50" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="140" y="64" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="160" y="50" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="180" y="64" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-
-      <!-- Row C -->
-      <text x="20" y="90" class="annotation" style="fill: #fde047; font-weight:700">C</text>
-      <rect x="40" y="80" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="60" y="94" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="80" y="80" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="100" y="94" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="120" y="80" width="40" height="20" fill="#0b3b5e"/>
-      <text x="140" y="94" text-anchor="middle" class="annotation">4</text>
-      <rect x="160" y="80" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="180" y="94" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-
-      <!-- Row D -->
-      <text x="20" y="120" class="annotation" style="fill: #fde047; font-weight:700">D</text>
-      <rect x="40" y="110" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="60" y="124" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="80" y="110" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="100" y="124" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="120" y="110" width="40" height="20" fill="#f59e0b" opacity="0.7"/>
-      <text x="140" y="124" text-anchor="middle" class="annotation" style="fill: #fff">4</text>
-      <rect x="160" y="110" width="40" height="20" fill="#0b3b5e"/>
-      <text x="180" y="124" text-anchor="middle" class="annotation">4</text>
-    </g>
-
-    <text x="990" y="330" class="annotation">→ 对角线 = 同 group (略)</text>
-    <text x="990" y="350" class="annotation">→ 非对角 = 不同 group</text>
-    <text x="990" y="370" class="annotation">→ 每格 = 4 条 global link</text>
-    <text x="990" y="390" class="annotation">→ 对称 (group A↔B 等于 B↔A)</text>
-    <text x="990" y="420" class="annotation" style="fill: #fde047">★ 所有 6 个 group pair = 4</text>
-    <text x="990" y="438" class="annotation" style="fill: #fde047">★ 无 "0" 单元格 (全互联)</text>
-    <text x="990" y="458" class="annotation">总和 = 4 × 6 = 24 global link</text>
-
-    <line x1="990" y1="478" x2="1230" y2="478" stroke="#0ea5e9" stroke-width="0.5"/>
-    <text x="990" y="498" class="legendtitle">// 验证全互联</text>
-    <text x="990" y="515" class="annotation">对角线外: 12 个非 0 单元格</text>
-    <text x="990" y="533" class="annotation">= 6 group pair × 2 (双向)</text>
-    <text x="990" y="551" class="annotation">= 24 unique link ✓</text>
-    <text x="990" y="571" class="annotation" style="fill: #fde047">Dragonfly+ = full-mesh 拓扑</text>
-  </g>
-
-  <!-- ============= LEFT SIDE: Real-world reference ============= -->
-  <g id="realworld">
-    <rect x="40" y="650" width="30" height="430" fill="none"/>
-  </g>
-
-  <g id="realworld2">
-    <rect x="40" y="900" width="800" height="180" rx="8" fill="none" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="6 4"/>
-    <text x="60" y="925" class="legendtitle">// 业界实际部署 (我的知识, 没法本次搜索验证)</text>
-
-    <g transform="translate(60, 945)">
-      <text x="0" y="0" class="annotation" style="fill: #fde047">Cray Slingshot (HPE, 前端 Frontier/Aurora/Perlmutter/NREL):</text>
-      <text x="0" y="18" class="annotation">· 16-32 switches per group (不是我示例的 4)</text>
-      <text x="0" y="36" class="annotation">· 254 hosts per switch (不是我示例的 8)</text>
-      <text x="0" y="54" class="annotation">· 几十到几百个 group (不是 4)</text>
-    </g>
-
-    <g transform="translate(60, 1015)">
-      <text x="0" y="0" class="annotation" style="fill: #fde047">拓扑本质 (Dragonfly+):</text>
-      <text x="0" y="18" class="annotation">· a = 16-32 (routers per group)</text>
-      <text x="0" y="36" class="annotation">· p = ~2 × a (groups = 2a)</text>
-      <text x="0" y="54" class="annotation">· 每 group pair = a links (我示例是 4)</text>
-    </g>
-  </g>
-
-  <!-- ============= TITLE BLOCK ============= -->
+  <!-- ============ MAIN VIEW: true diamond ============ -->
+  <!-- Group A (top) -->
   <g>
-    <rect x="40" y="1090" width="1200" height="0" rx="0" fill="none"/>
+    <rect x="490" y="110" width="300" height="180" rx="14" class="groupbox"/>
+    <text x="640" y="135" text-anchor="middle" class="grouptitle">GROUP A</text>
+    <text x="640" y="153" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU</text>
+    <g transform="translate(525, 175)">
+      <rect x="0" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="25" y="14" text-anchor="middle" class="router">A1</text>
+      <text x="25" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="60" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="85" y="14" text-anchor="middle" class="router">A2</text>
+      <text x="85" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="120" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="145" y="14" text-anchor="middle" class="router">A3</text>
+      <text x="145" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="180" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="205" y="14" text-anchor="middle" class="router">A4</text>
+      <text x="205" y="27" text-anchor="middle" class="routersub">router</text>
+    </g>
+    <text x="640" y="265" text-anchor="middle" class="annotation">↔ A1↔A2↔A3↔A4 全互联 (local)</text>
+  </g>
+
+  <!-- Group B (right) -->
+  <g>
+    <rect x="840" y="410" width="300" height="180" rx="14" class="groupbox"/>
+    <text x="990" y="435" text-anchor="middle" class="grouptitle">GROUP B</text>
+    <text x="990" y="453" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU</text>
+    <g transform="translate(875, 475)">
+      <rect x="0" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="25" y="14" text-anchor="middle" class="router">B1</text>
+      <text x="25" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="60" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="85" y="14" text-anchor="middle" class="router">B2</text>
+      <text x="85" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="120" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="145" y="14" text-anchor="middle" class="router">B3</text>
+      <text x="145" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="180" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="205" y="14" text-anchor="middle" class="router">B4</text>
+      <text x="205" y="27" text-anchor="middle" class="routersub">router</text>
+    </g>
+    <text x="990" y="565" text-anchor="middle" class="annotation">↔ B1↔B2↔B3↔B4 全互联 (local)</text>
+  </g>
+
+  <!-- Group C (bottom) -->
+  <g>
+    <rect x="490" y="710" width="300" height="180" rx="14" class="groupbox"/>
+    <text x="640" y="735" text-anchor="middle" class="grouptitle">GROUP C</text>
+    <text x="640" y="753" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU</text>
+    <g transform="translate(525, 775)">
+      <rect x="0" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="25" y="14" text-anchor="middle" class="router">C1</text>
+      <text x="25" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="60" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="85" y="14" text-anchor="middle" class="router">C2</text>
+      <text x="85" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="120" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="145" y="14" text-anchor="middle" class="router">C3</text>
+      <text x="145" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="180" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="205" y="14" text-anchor="middle" class="router">C4</text>
+      <text x="205" y="27" text-anchor="middle" class="routersub">router</text>
+    </g>
+    <text x="640" y="865" text-anchor="middle" class="annotation">↔ C1↔C2↔C3↔C4 全互联 (local)</text>
+  </g>
+
+  <!-- Group D (left) -->
+  <g>
+    <rect x="140" y="410" width="300" height="180" rx="14" class="groupbox"/>
+    <text x="290" y="435" text-anchor="middle" class="grouptitle">GROUP D</text>
+    <text x="290" y="453" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU</text>
+    <g transform="translate(175, 475)">
+      <rect x="0" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="25" y="14" text-anchor="middle" class="router">D1</text>
+      <text x="25" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="60" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="85" y="14" text-anchor="middle" class="router">D2</text>
+      <text x="85" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="120" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="145" y="14" text-anchor="middle" class="router">D3</text>
+      <text x="145" y="27" text-anchor="middle" class="routersub">router</text>
+      <rect x="180" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="205" y="14" text-anchor="middle" class="router">D4</text>
+      <text x="205" y="27" text-anchor="middle" class="routersub">router</text>
+    </g>
+    <text x="290" y="565" text-anchor="middle" class="annotation">↔ D1↔D2↔D3↔D4 全互联 (local)</text>
+  </g>
+
+  <!-- ============ 6 GROUP-PAIR CONNECTIONS (bezier curves, 1 crossing) ============ -->
+  <g stroke="#f59e0b" stroke-width="3.5" fill="none">
+    <!-- A↔B perimeter top-right -->
+    <path d="M 790,200 Q 890,250 990,410" marker-end="url(#arrowOrange)"/>
+    <text x="850" y="285" class="pairlabel">A↔B ×4</text>
+
+    <!-- A↔D perimeter top-left -->
+    <path d="M 490,200 Q 390,250 290,410" marker-end="url(#arrowOrange)"/>
+    <text x="385" y="295" class="pairlabel">A↔D ×4</text>
+
+    <!-- B↔C perimeter bottom-right -->
+    <path d="M 990,590 Q 890,740 790,800" marker-end="url(#arrowOrange)"/>
+    <text x="850" y="730" class="pairlabel">B↔C ×4</text>
+
+    <!-- C↔D perimeter bottom-left -->
+    <path d="M 490,800 Q 390,740 290,590" marker-end="url(#arrowOrange)"/>
+    <text x="385" y="730" class="pairlabel">C↔D ×4</text>
+
+    <!-- A↔C diagonal (slight left curve) -->
+    <path d="M 640,290 Q 540,500 640,710" marker-end="url(#arrowOrange)" stroke-dasharray="2 0"/>
+    <text x="555" y="475" class="pairlabel">A↔C ×4</text>
+
+    <!-- B↔D diagonal (slight up curve) -->
+    <path d="M 840,500 Q 640,300 440,500" marker-end="url(#arrowOrange)" stroke-dasharray="2 0"/>
+    <text x="640" y="290" class="pairlabel">B↔D ×4</text>
+  </g>
+
+  <!-- Crossing indicator (A↔C × B↔D) -->
+  <g>
+    <circle cx="593" cy="450" r="6" fill="#082f49" stroke="#f59e0b" stroke-width="2"/>
+    <text x="610" y="445" class="annotation">↕ 唯一交叉点</text>
+  </g>
+
+  <!-- ============ RIGHT SIDE: Group pair matrix (top-right) ============ -->
+  <g id="matrix">
+    <rect x="970" y="90" width="290" height="300" rx="8" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="990" y="115" class="legendtitle">// CONNECTION MATRIX</text>
+    <text x="990" y="132" class="annotation">每格 = 两 group 之间的 global link 数</text>
+
+    <g transform="translate(1020, 160)">
+      <text x="60" y="0" text-anchor="middle" class="annotation hl">A</text>
+      <text x="105" y="0" text-anchor="middle" class="annotation hl">B</text>
+      <text x="150" y="0" text-anchor="middle" class="annotation hl">C</text>
+      <text x="195" y="0" text-anchor="middle" class="annotation hl">D</text>
+
+      <text x="20" y="30" class="annotation hl">A</text>
+      <rect x="40" y="18" width="50" height="22" class="dim"/>
+      <text x="65" y="33" text-anchor="middle" class="annotation dim">·</text>
+      <rect x="95" y="18" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="120" y="33" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="150" y="18" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="175" y="33" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="205" y="18" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="230" y="33" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+
+      <text x="20" y="60" class="annotation hl">B</text>
+      <rect x="40" y="48" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="65" y="63" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="95" y="48" width="50" height="22" class="dim"/>
+      <text x="120" y="63" text-anchor="middle" class="annotation dim">·</text>
+      <rect x="150" y="48" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="175" y="63" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="205" y="48" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="230" y="63" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+
+      <text x="20" y="90" class="annotation hl">C</text>
+      <rect x="40" y="78" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="65" y="93" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="95" y="78" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="120" y="93" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="150" y="78" width="50" height="22" class="dim"/>
+      <text x="175" y="93" text-anchor="middle" class="annotation dim">·</text>
+      <rect x="205" y="78" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="230" y="93" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+
+      <text x="20" y="120" class="annotation hl">D</text>
+      <rect x="40" y="108" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="65" y="123" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="95" y="108" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="120" y="123" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="150" y="108" width="50" height="22" fill="#f59e0b" opacity="0.7"/>
+      <text x="175" y="123" text-anchor="middle" class="annotation" style="fill:#fff">4</text>
+      <rect x="205" y="108" width="50" height="22" class="dim"/>
+      <text x="230" y="123" text-anchor="middle" class="annotation dim">·</text>
+    </g>
+
+    <text x="990" y="320" class="annotation">→ 对角线 = 同 group (无 global link)</text>
+    <text x="990" y="338" class="annotation">→ 非对角 = 不同 group 间 link 数</text>
+    <text x="990" y="356" class="annotation hl">★ 6 个非对角格全为 4 → 全互联</text>
+    <text x="990" y="374" class="annotation">总和 = 4 × 6 = 24 global link</text>
+  </g>
+
+  <!-- ============ BOTTOM: Real-world reference ============ -->
+  <g id="realworld">
+    <rect x="40" y="920" width="800" height="160" rx="8" fill="none" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="6 4"/>
+    <text x="60" y="945" class="legendtitle">// 业界实际部署 (参考知识，未本次搜索验证)</text>
+
+    <g transform="translate(60, 965)">
+      <text x="0" y="0" class="annotation hl">Cray Slingshot (现役系统):</text>
+      <text x="0" y="18" class="annotation">· a = 16-32 routers per group (本图简化为 4)</text>
+      <text x="0" y="36" class="annotation">· ~254 hosts per router (本图简化为 2)</text>
+      <text x="0" y="54" class="annotation">· 几十到几百个 group (本图简化为 4)</text>
+      <text x="0" y="72" class="annotation">· 代表系统: Frontier / Aurora / Perlmutter / NREL</text>
+    </g>
+  </g>
+
+  <!-- Right-bottom: topology decision hint -->
+  <g id="decision">
+    <rect x="870" y="920" width="390" height="160" rx="8" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="6 4"/>
+    <text x="890" y="945" class="legendtitle">// 何时选 Dragonfly+ ?</text>
+
+    <g transform="translate(890, 965)">
+      <text x="0" y="0" class="annotation hl">✓ 适用场景:</text>
+      <text x="0" y="18" class="annotation">· 万卡级 HPC (Frontier/Aurora)</text>
+      <text x="0" y="36" class="annotation">· 端口成本敏感 (交换机数 / endpoint 最低)</text>
+      <text x="0" y="54" class="annotation">· 流量分布相对均匀</text>
+      <text x="0" y="72" class="annotation hl">✗ 不适合:</text>
+      <text x="200" y="72" class="annotation">· AI 训练 (NCCL all-reduce)</text>
+      <text x="200" y="90" class="annotation">· 流量热点集中 → 改用 Rail-Optimized Fat-Tree</text>
+    </g>
   </g>
 </svg>
