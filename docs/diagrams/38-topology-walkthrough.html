@@ -189,7 +189,7 @@
       <text x="300" y="32" text-anchor="middle" class="label hl">RAIL-OPTIMIZED FAT-TREE</text>
       <text x="300" y="46" text-anchor="middle" class="sublabel">NVLink Switch 跨 host (DGX SuperPOD)</text>
       <text x="900" y="32" text-anchor="middle" class="label hl" style="fill:#f59e0b">DRAGONFLY+</text>
-      <text x="900" y="46" text-anchor="middle" class="sublabel">纯 IB 跨 host (拓扑设计选择)</text>
+      <text x="900" y="46" text-anchor="middle" class="sublabel">NVL Switch 域 = 1 host, 跨域 IB mesh</text>
       <line x1="600" y1="60" x2="600" y2="730" stroke="#0c4a6e" stroke-width="1" stroke-dasharray="4 4"/>
 
       <!-- ============ FAT-TREE SIDE ============ -->
@@ -499,14 +499,16 @@
           <tr><td>代表系统</td><td class="ok">Meta 24K+, 字节/阿里/腾讯 AI 集群</td><td class="warn">Perlmutter (LBNL, NVIDIA A100)</td></tr>
           <tr><td>GPU 厂商</td><td>NVIDIA (H100/H200)</td><td>NVIDIA (A100/H100)</td></tr>
           <tr><td>Intra-host NVLink Switch</td><td class="ok">4 NVSwitch/host (8 GPU 全互联)</td><td class="ok">4 NVSwitch/host (8 GPU 全互联)</td></tr>
-          <tr><td><span class="hl">跨 host NVLink Switch</span></td><td class="ok">扩到 8 host × 1 域 = 64 GPU 全 NVLink</td><td class="err">不扩 (仅 host 内 8 GPU 用 NVLink)</td></tr>
-          <tr><td>跨 host 走什么</td><td>NVLink Switch (域内) + IB spine (跨域)</td><td>InfiniBand full-mesh (host 间全 IB)</td></tr>
+          <tr><td><span class="hl">NVLink Switch 域大小</span></td><td class="ok">8 host × 1 域 = 64 GPU 全 NVLink</td><td>1 host × 1 域 = 8 GPU (host 内)</td></tr>
+          <tr><td>跨域互联</td><td>InfiniBand 1:1 spine</td><td>InfiniBand full-mesh group</td></tr>
         </table>
 
         <h3>关键结论 (NVIDIA GPU · AI 训练)</h3>
-        <p>两边都是 NVIDIA GPU，host 内 8 GPU 都用 NVLink Switch 全互联 (~900 GB/s/GPU)。差别只在<span class="hl">跨 host 一跳要不要扩 NVLink Switch System</span>。</p>
-        <p>FT rail-opt: 扩到 8 host 域，64 GPU 全部 NVLink (~7.2 TB/s aggregate)<br>
-        DF+: 不扩，跨 host 走 InfiniBand (200-400 Gbps/link，12:1 oversub)</p>
+        <p>两边都用 NVLink Switch，差别是<span class="hl">域大小 + 跨域拓扑</span>：</p>
+        <ul>
+          <li><b>FT</b>: NVLink Switch 域 = <span class="ok">8 host (64 GPU)</span>，跨域 1:1 IB spine</li>
+          <li><b>DF+</b>: NVLink Switch 域 = <span class="warn">1 host (8 GPU)</span>，跨域 IB full-mesh</li>
+        </ul>
         <p>任何规模 (64 / 256 / 1K+ GPU) AI 训练都选 <span class="hl">Fat-Tree rail-opt</span>。DF+ 在 NVIDIA AI 训练场景下几乎不用。</p>`
     },
     {
