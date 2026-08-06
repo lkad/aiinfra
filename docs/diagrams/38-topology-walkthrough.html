@@ -187,9 +187,9 @@
       <rect width="1200" height="760" fill="url(#grid)"/>
 
       <text x="300" y="32" text-anchor="middle" class="label hl">RAIL-OPTIMIZED FAT-TREE</text>
-      <text x="300" y="46" text-anchor="middle" class="sublabel">NVIDIA / DGX SuperPOD 风格</text>
+      <text x="300" y="46" text-anchor="middle" class="sublabel">NVLink Switch 跨 host (DGX SuperPOD)</text>
       <text x="900" y="32" text-anchor="middle" class="label hl" style="fill:#f59e0b">DRAGONFLY+</text>
-      <text x="900" y="46" text-anchor="middle" class="sublabel">Cray Slingshot 风格 (HPC 多用)</text>
+      <text x="900" y="46" text-anchor="middle" class="sublabel">纯 IB 跨 host (拓扑设计选择)</text>
       <line x1="600" y1="60" x2="600" y2="730" stroke="#0c4a6e" stroke-width="1" stroke-dasharray="4 4"/>
 
       <!-- ============ FAT-TREE SIDE ============ -->
@@ -493,17 +493,19 @@
         <p>JD 第 4-5 行: <code>负责百卡以上 GPU 集群的部署与运维，保障训练与推理任务稳定运行</code></p>
         <p>隐含问题: <span class="hl">你们用什么网络架构?</span> 答错就扣分。</p>
 
-        <h3>两大主流选择</h3>
+        <h3>两大主流选择 (<span class="hl">都是 NVIDIA GPU</span>)</h3>
         <table>
           <tr><th></th><th>左: Rail-Optimized Fat-Tree</th><th>右: Dragonfly+</th></tr>
-          <tr><td>代表厂商</td><td class="ok">NVIDIA (DGX SuperPOD)</td><td class="warn">HPE Cray (Slingshot)</td></tr>
-          <tr><td>代表系统</td><td class="ok">Meta 24K+, 字节/阿里/腾讯 AI 集群</td><td class="warn">HPC 集群 (Perlmutter 等)</td></tr>
-          <tr><td>核心特性</td><td>NVLink Switch 扩 NVLink 域 + 1:1 InfiniBand spine</td><td>Slingshot 通用网络, 全互联 group</td></tr>
-          <tr><td>GPU 厂商</td><td>仅 NVIDIA</td><td>任意 (topology 与 GPU 无关)</td></tr>
+          <tr><td>代表系统</td><td class="ok">Meta 24K+, 字节/阿里/腾讯 AI 集群</td><td class="warn">Perlmutter (LBNL, NVIDIA A100)</td></tr>
+          <tr><td>GPU 厂商</td><td>NVIDIA (H100/H200)</td><td>NVIDIA (A100/H100)</td></tr>
+          <tr><td>Intra-host NVLink Switch</td><td class="ok">4 NVSwitch/host (8 GPU 全互联)</td><td class="ok">4 NVSwitch/host (8 GPU 全互联)</td></tr>
+          <tr><td><span class="hl">跨 host NVLink Switch</span></td><td class="ok">启用 (8 host × 1 域 = 64 GPU)</td><td class="err">不启用 (跨 host 全 IB)</td></tr>
+          <tr><td>Inter-host 互联</td><td>NVLink Switch (域) + IB spine (跨域)</td><td>InfiniBand 全互联 group</td></tr>
         </table>
 
-        <h3>关键结论 (NVIDIA AI 训练)</h3>
-        <p>任何规模 (64 / 256 / 1K+ GPU) 都选 <span class="hl">Fat-Tree rail-opt</span>。Dragonfly+ 在 NVIDIA AI 训练场景下几乎不用。</p>`
+        <h3>关键结论 (NVIDIA GPU · AI 训练)</h3>
+        <p>同样是 NVIDIA GPU + NVLink Switch 在 host 内部,<span class="hl">跨 host 那跳要不要扩 NVLink Switch System</span>,这才是拓扑选择的关键。</p>
+        <p>任何规模 (64 / 256 / 1K+ GPU) AI 训练都选 <span class="hl">Fat-Tree rail-opt</span> (启用跨 host NVLink Switch)。Dragonfly+ (不用跨 host NVLink) 在 AI 训练场景下几乎不用。</p>`
     },
     {
       title: "Step 2 · 内部结构 — group / rail 是什么",
