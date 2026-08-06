@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2200 1800" font-family="'SF Mono', 'Fira Code', Menlo, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2200 1920" font-family="'SF Mono', 'Fira Code', Menlo, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
   <defs>
     <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
       <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#0c4a6e" stroke-width="0.5"/>
@@ -37,8 +37,8 @@
     .dim { fill: #475569; }
   </style>
 
-  <rect width="2200" height="1800" fill="#082f49"/>
-  <rect width="2200" height="1800" fill="url(#grid)"/>
+  <rect width="2200" height="1920" fill="#082f49"/>
+  <rect width="2200" height="1920" fill="url(#grid)"/>
 
   <!-- ============ TITLE ============ -->
   <text x="1100" y="48" text-anchor="middle" class="title">NCCL TOPOLOGY: 64 / 256 / 1K GPU · FAT-TREE vs DRAGONFLY+</text>
@@ -58,10 +58,11 @@
     <!-- FAT-TREE 64 GPU: 1 NVLinkSwitch × 8 hosts -->
     <g transform="translate(180, 170)">
       <!-- 1 NVLink Switch -->
-      <rect x="350" y="0" width="180" height="50" rx="6" class="nvlsw"/>
-      <text x="440" y="20" text-anchor="middle" class="swlabel">NVLink Switch</text>
-      <text x="440" y="35" text-anchor="middle" class="swmodel">4th gen · 900 GB/s/GPU</text>
-      <text x="440" y="46" text-anchor="middle" class="swmodel">×1 unit · HGX H100</text>
+      <rect x="350" y="0" width="180" height="62" rx="6" class="nvlsw"/>
+      <text x="440" y="18" text-anchor="middle" class="swlabel">NVLink Switch</text>
+      <text x="440" y="32" text-anchor="middle" class="swmodel">4th gen · 900 GB/s/GPU</text>
+      <text x="440" y="44" text-anchor="middle" class="swmodel">×1 unit (HGX H100 域)</text>
+      <text x="440" y="56" text-anchor="middle" class="swmodel" style="fill:#22d3ee">128 ports · 128→host · 0→sw</text>
 
       <!-- 8 hosts in a row -->
       <g transform="translate(40, 90)">
@@ -112,32 +113,37 @@
       </g>
 
       <text x="440" y="200" text-anchor="middle" class="annotation hl">全部 64 GPU 在 1 个 NVLink Switch 域</text>
-      <text x="440" y="218" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ NCCL 100% 走 NVLink</text>
-      <text x="440" y="236" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ 单域有效带宽 7.2 TB/s</text>
+      <text x="440" y="218" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ 8 条 NVLink line × 16 lane = 128 物理链路</text>
+      <text x="440" y="234" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ NCCL 100% 走 NVLink · 单域 7.2 TB/s</text>
     </g>
 
     <!-- DRAGONFLY+ 64 GPU: 4 group × 16 GPU -->
     <g transform="translate(1180, 170)">
       <!-- 4 group boxes in diamond -->
-      <rect x="350" y="0" width="180" height="60" rx="6" class="routersw"/>
-      <text x="440" y="20" text-anchor="middle" class="swlabel">QM9700</text>
-      <text x="440" y="35" text-anchor="middle" class="swmodel">NDR 400G · 64-port</text>
-      <text x="440" y="50" text-anchor="middle" class="gpulabel">GROUP A · 16 GPU</text>
+      <rect x="350" y="0" width="180" height="74" rx="6" class="routersw"/>
+      <text x="440" y="18" text-anchor="middle" class="swlabel">QM9700</text>
+      <text x="440" y="32" text-anchor="middle" class="swmodel">NDR 400G · 64-port</text>
+      <text x="440" y="48" text-anchor="middle" class="gpulabel">GROUP A · 16 GPU</text>
+      <text x="440" y="60" text-anchor="middle" class="swmodel" style="fill:#fde047">2N + 3L + 3G = 8/64</text>
+      <text x="440" y="70" text-anchor="middle" class="swmodel">56 unused (scale-up slot)</text>
 
-      <rect x="700" y="120" width="180" height="60" rx="6" class="routersw"/>
-      <text x="790" y="140" text-anchor="middle" class="swlabel">QM9700</text>
-      <text x="790" y="155" text-anchor="middle" class="swmodel">NDR 400G</text>
-      <text x="790" y="170" text-anchor="middle" class="gpulabel">GROUP B · 16 GPU</text>
+      <rect x="700" y="120" width="180" height="74" rx="6" class="routersw"/>
+      <text x="790" y="138" text-anchor="middle" class="swlabel">QM9700</text>
+      <text x="790" y="152" text-anchor="middle" class="swmodel">NDR 400G · 64-port</text>
+      <text x="790" y="168" text-anchor="middle" class="gpulabel">GROUP B · 16 GPU</text>
+      <text x="790" y="180" text-anchor="middle" class="swmodel" style="fill:#fde047">2N + 3L + 3G = 8/64</text>
 
-      <rect x="350" y="240" width="180" height="60" rx="6" class="routersw"/>
-      <text x="440" y="260" text-anchor="middle" class="swlabel">QM9700</text>
-      <text x="440" y="275" text-anchor="middle" class="swmodel">NDR 400G</text>
-      <text x="440" y="290" text-anchor="middle" class="gpulabel">GROUP C · 16 GPU</text>
+      <rect x="350" y="240" width="180" height="74" rx="6" class="routersw"/>
+      <text x="440" y="258" text-anchor="middle" class="swlabel">QM9700</text>
+      <text x="440" y="272" text-anchor="middle" class="swmodel">NDR 400G · 64-port</text>
+      <text x="440" y="288" text-anchor="middle" class="gpulabel">GROUP C · 16 GPU</text>
+      <text x="440" y="300" text-anchor="middle" class="swmodel" style="fill:#fde047">2N + 3L + 3G = 8/64</text>
 
-      <rect x="0" y="120" width="180" height="60" rx="6" class="routersw"/>
-      <text x="90" y="140" text-anchor="middle" class="swlabel">QM9700</text>
-      <text x="90" y="155" text-anchor="middle" class="swmodel">NDR 400G</text>
-      <text x="90" y="170" text-anchor="middle" class="gpulabel">GROUP D · 16 GPU</text>
+      <rect x="0" y="120" width="180" height="74" rx="6" class="routersw"/>
+      <text x="90" y="138" text-anchor="middle" class="swlabel">QM9700</text>
+      <text x="90" y="152" text-anchor="middle" class="swmodel">NDR 400G · 64-port</text>
+      <text x="90" y="168" text-anchor="middle" class="gpulabel">GROUP D · 16 GPU</text>
+      <text x="90" y="180" text-anchor="middle" class="swmodel" style="fill:#fde047">2N + 3L + 3G = 8/64</text>
 
       <!-- 6 inter-group connections -->
       <g class="globalline">
@@ -151,7 +157,7 @@
 
       <text x="440" y="335" text-anchor="middle" class="annotation hl">4 group 全互联，每 group pair 6 条 400G</text>
       <text x="440" y="353" text-anchor="middle" class="annotation" style="fill:#ef4444">→ NCCL 100% 走 QM9700 (网络)</text>
-      <text x="440" y="371" text-anchor="middle" class="annotation" style="fill:#ef4444">→ 跨 group ~50 Gbps/GPU (12:1)</text>
+      <text x="440" y="371" text-anchor="middle" class="annotation" style="fill:#ef4444">→ 6 group pair × 4 link = 24 global line (12:1 oversub)</text>
     </g>
   </g>
 
@@ -164,21 +170,25 @@
     <g transform="translate(180, 570)">
       <!-- 4 spine switches at top -->
       <g>
-        <rect x="40" y="0" width="180" height="40" rx="5" class="spinesw"/>
-        <text x="130" y="18" text-anchor="middle" class="swlabel" style="fill:#10b981">QM9700 spine</text>
-        <text x="130" y="32" text-anchor="middle" class="swmodel">NDR 400G · 1:1</text>
+        <rect x="40" y="0" width="180" height="52" rx="5" class="spinesw"/>
+        <text x="130" y="16" text-anchor="middle" class="swlabel" style="fill:#10b981">QM9700 spine</text>
+        <text x="130" y="30" text-anchor="middle" class="swmodel">NDR 400G · 1:1</text>
+        <text x="130" y="44" text-anchor="middle" class="swmodel" style="fill:#10b981">64p · 1→NVL · 63 unused</text>
 
-        <rect x="240" y="0" width="180" height="40" rx="5" class="spinesw"/>
-        <text x="330" y="18" text-anchor="middle" class="swlabel" style="fill:#10b981">QM9700 spine</text>
-        <text x="330" y="32" text-anchor="middle" class="swmodel">NDR 400G · 1:1</text>
+        <rect x="240" y="0" width="180" height="52" rx="5" class="spinesw"/>
+        <text x="330" y="16" text-anchor="middle" class="swlabel" style="fill:#10b981">QM9700 spine</text>
+        <text x="330" y="30" text-anchor="middle" class="swmodel">NDR 400G · 1:1</text>
+        <text x="330" y="44" text-anchor="middle" class="swmodel" style="fill:#10b981">64p · 1→NVL · 63 unused</text>
 
-        <rect x="440" y="0" width="180" height="40" rx="5" class="spinesw"/>
-        <text x="530" y="18" text-anchor="middle" class="swlabel" style="fill:#10b981">QM9700 spine</text>
-        <text x="530" y="32" text-anchor="middle" class="swmodel">NDR 400G · 1:1</text>
+        <rect x="440" y="0" width="180" height="52" rx="5" class="spinesw"/>
+        <text x="530" y="16" text-anchor="middle" class="swlabel" style="fill:#10b981">QM9700 spine</text>
+        <text x="530" y="30" text-anchor="middle" class="swmodel">NDR 400G · 1:1</text>
+        <text x="530" y="44" text-anchor="middle" class="swmodel" style="fill:#10b981">64p · 1→NVL · 63 unused</text>
 
-        <rect x="640" y="0" width="180" height="40" rx="5" class="spinesw"/>
-        <text x="730" y="18" text-anchor="middle" class="swlabel" style="fill:#10b981">QM9700 spine</text>
-        <text x="730" y="32" text-anchor="middle" class="swmodel">NDR 400G · 1:1</text>
+        <rect x="640" y="0" width="180" height="52" rx="5" class="spinesw"/>
+        <text x="730" y="16" text-anchor="middle" class="swlabel" style="fill:#10b981">QM9700 spine</text>
+        <text x="730" y="30" text-anchor="middle" class="swmodel">NDR 400G · 1:1</text>
+        <text x="730" y="44" text-anchor="middle" class="swmodel" style="fill:#10b981">64p · 1→NVL · 63 unused</text>
       </g>
 
       <!-- spine-to-rail lines (1:1 each) -->
@@ -191,17 +201,21 @@
 
       <!-- 4 NVLink Switch units (one per rail) -->
       <g>
-        <rect x="40" y="80" width="180" height="32" rx="5" class="nvlsw"/>
-        <text x="130" y="100" text-anchor="middle" class="swlabel">NVLink Switch R1</text>
+        <rect x="40" y="80" width="180" height="44" rx="5" class="nvlsw"/>
+        <text x="130" y="98" text-anchor="middle" class="swlabel">NVLink Switch R1</text>
+        <text x="130" y="115" text-anchor="middle" class="swmodel" style="fill:#22d3ee">128p · 128→host · 0→sw</text>
 
-        <rect x="240" y="80" width="180" height="32" rx="5" class="nvlsw"/>
-        <text x="330" y="100" text-anchor="middle" class="swlabel">NVLink Switch R2</text>
+        <rect x="240" y="80" width="180" height="44" rx="5" class="nvlsw"/>
+        <text x="330" y="98" text-anchor="middle" class="swlabel">NVLink Switch R2</text>
+        <text x="330" y="115" text-anchor="middle" class="swmodel" style="fill:#22d3ee">128p · 128→host · 0→sw</text>
 
-        <rect x="440" y="80" width="180" height="32" rx="5" class="nvlsw"/>
-        <text x="530" y="100" text-anchor="middle" class="swlabel">NVLink Switch R3</text>
+        <rect x="440" y="80" width="180" height="44" rx="5" class="nvlsw"/>
+        <text x="530" y="98" text-anchor="middle" class="swlabel">NVLink Switch R3</text>
+        <text x="530" y="115" text-anchor="middle" class="swmodel" style="fill:#22d3ee">128p · 128→host · 0→sw</text>
 
-        <rect x="640" y="80" width="180" height="32" rx="5" class="nvlsw"/>
-        <text x="730" y="100" text-anchor="middle" class="swlabel">NVLink Switch R4</text>
+        <rect x="640" y="80" width="180" height="44" rx="5" class="nvlsw"/>
+        <text x="730" y="98" text-anchor="middle" class="swlabel">NVLink Switch R4</text>
+        <text x="730" y="115" text-anchor="middle" class="swmodel" style="fill:#22d3ee">128p · 128→host · 0→sw</text>
       </g>
 
       <!-- 32 hosts (8 per rail) -->
@@ -283,26 +297,31 @@
     <!-- DRAGONFLY+ 256 GPU: 4 group × 64 GPU -->
     <g transform="translate(1180, 570)">
       <!-- 4 group boxes in diamond (each with 4 routers internally shown small) -->
-      <rect x="350" y="0" width="240" height="80" rx="6" class="routersw"/>
-      <text x="470" y="20" text-anchor="middle" class="swlabel">QM9700 ×4 (group A routers)</text>
-      <text x="470" y="38" text-anchor="middle" class="swmodel">NDR 400G · 64-port</text>
-      <text x="470" y="55" text-anchor="middle" class="gpulabel">GROUP A · 64 GPU</text>
-      <text x="470" y="70" text-anchor="middle" class="gpulabel">8 host × 8 GPU</text>
+      <rect x="350" y="0" width="240" height="100" rx="6" class="routersw"/>
+      <text x="470" y="18" text-anchor="middle" class="swlabel">QM9700 ×4 (group A routers)</text>
+      <text x="470" y="32" text-anchor="middle" class="swmodel">NDR 400G · 64-port each</text>
+      <text x="470" y="48" text-anchor="middle" class="gpulabel">GROUP A · 64 GPU</text>
+      <text x="470" y="62" text-anchor="middle" class="gpulabel">8 host × 8 GPU</text>
+      <text x="470" y="80" text-anchor="middle" class="swmodel" style="fill:#fde047">每 router: 8p/64 (2N+3L+3G)</text>
+      <text x="470" y="92" text-anchor="middle" class="swmodel">组内全互联 6 link + 8 跨组 link</text>
 
-      <rect x="700" y="140" width="240" height="80" rx="6" class="routersw"/>
-      <text x="820" y="160" text-anchor="middle" class="swlabel">QM9700 ×4 (group B)</text>
-      <text x="820" y="178" text-anchor="middle" class="swmodel">NDR 400G</text>
-      <text x="820" y="195" text-anchor="middle" class="gpulabel">GROUP B · 64 GPU</text>
+      <rect x="700" y="140" width="240" height="100" rx="6" class="routersw"/>
+      <text x="820" y="158" text-anchor="middle" class="swlabel">QM9700 ×4 (group B)</text>
+      <text x="820" y="172" text-anchor="middle" class="swmodel">NDR 400G · 64-port each</text>
+      <text x="820" y="188" text-anchor="middle" class="gpulabel">GROUP B · 64 GPU</text>
+      <text x="820" y="220" text-anchor="middle" class="swmodel" style="fill:#fde047">每 router: 8p/64 (2N+3L+3G)</text>
 
-      <rect x="350" y="280" width="240" height="80" rx="6" class="routersw"/>
-      <text x="470" y="300" text-anchor="middle" class="swlabel">QM9700 ×4 (group C)</text>
-      <text x="470" y="318" text-anchor="middle" class="swmodel">NDR 400G</text>
-      <text x="470" y="335" text-anchor="middle" class="gpulabel">GROUP C · 64 GPU</text>
+      <rect x="350" y="280" width="240" height="100" rx="6" class="routersw"/>
+      <text x="470" y="298" text-anchor="middle" class="swlabel">QM9700 ×4 (group C)</text>
+      <text x="470" y="312" text-anchor="middle" class="swmodel">NDR 400G · 64-port each</text>
+      <text x="470" y="328" text-anchor="middle" class="gpulabel">GROUP C · 64 GPU</text>
+      <text x="470" y="360" text-anchor="middle" class="swmodel" style="fill:#fde047">每 router: 8p/64 (2N+3L+3G)</text>
 
-      <rect x="0" y="140" width="240" height="80" rx="6" class="routersw"/>
-      <text x="120" y="160" text-anchor="middle" class="swlabel">QM9700 ×4 (group D)</text>
-      <text x="120" y="178" text-anchor="middle" class="swmodel">NDR 400G</text>
-      <text x="120" y="195" text-anchor="middle" class="gpulabel">GROUP D · 64 GPU</text>
+      <rect x="0" y="140" width="240" height="100" rx="6" class="routersw"/>
+      <text x="120" y="158" text-anchor="middle" class="swlabel">QM9700 ×4 (group D)</text>
+      <text x="120" y="172" text-anchor="middle" class="swmodel">NDR 400G · 64-port each</text>
+      <text x="120" y="188" text-anchor="middle" class="gpulabel">GROUP D · 64 GPU</text>
+      <text x="120" y="220" text-anchor="middle" class="swmodel" style="fill:#fde047">每 router: 8p/64 (2N+3L+3G)</text>
 
       <!-- 6 inter-group full-mesh (with oversub indication) -->
       <g class="globalline">
@@ -315,8 +334,8 @@
       </g>
 
       <text x="470" y="395" text-anchor="middle" class="annotation hl">4 group × 64 GPU · full-mesh</text>
-      <text x="470" y="413" text-anchor="middle" class="annotation" style="fill:#ef4444">→ NCCL 100% 走 QM9700</text>
-      <text x="470" y="431" text-anchor="middle" class="annotation" style="fill:#ef4444">→ 跨 group ~16 Gbps/GPU (12:1)</text>
+      <text x="470" y="413" text-anchor="middle" class="annotation" style="fill:#ef4444">→ 6 pair × 4 link = 24 global line (12:1 oversub)</text>
+      <text x="470" y="431" text-anchor="middle" class="annotation" style="fill:#ef4444">→ NCCL 100% 走 QM9700 · 跨 group ~16 Gbps/GPU</text>
     </g>
   </g>
 
@@ -375,8 +394,8 @@
         <text x="780" y="120" text-anchor="middle" class="swlabel">R16</text>
       </g>
 
-      <text x="440" y="160" text-anchor="middle" class="annotation" style="fill:#22d3ee">16 rail × 8 host (×64 GPU)</text>
-      <text x="440" y="180" text-anchor="middle" class="annotation hl">~85% NCCL 走 NVLink (ring 偏局部)</text>
+      <text x="440" y="160" text-anchor="middle" class="annotation" style="fill:#22d3ee">16 rail × 8 host = 128 NVLink line × 16 lane</text>
+      <text x="440" y="180" text-anchor="middle" class="annotation hl">~85% NCCL 走 NVLink (ring 偏局部) · 16 spine line + super-spine</text>
       <text x="440" y="198" text-anchor="middle" class="annotation" style="fill:#10b981">~15% 走 super-spine · 1:1 · 400G</text>
     </g>
 
@@ -422,15 +441,15 @@
       </g>
 
       <text x="370" y="215" text-anchor="middle" class="annotation hl">16 group × 64 GPU · full-mesh inter-group</text>
-      <text x="370" y="233" text-anchor="middle" class="annotation" style="fill:#ef4444">→ NCCL 100% 走 QM9700</text>
-      <text x="370" y="251" text-anchor="middle" class="annotation" style="fill:#ef4444">→ 跨 group 仍 12:1 oversub</text>
+      <text x="370" y="233" text-anchor="middle" class="annotation" style="fill:#ef4444">→ 16×15/2 = 120 group pair · × 4 link = 480 global line</text>
+      <text x="370" y="251" text-anchor="middle" class="annotation" style="fill:#ef4444">→ NCCL 100% 走 QM9700 · 跨 group 12:1 oversub</text>
       <text x="370" y="269" text-anchor="middle" class="swmodel">QM9700 替换 Slingshot 即为 NVIDIA 版本</text>
     </g>
   </g>
 
   <!-- ============ BOTTOM PANEL: Comparison + Explanation ============ -->
   <g id="explanation">
-    <rect x="40" y="1580" width="2120" height="200" rx="8" fill="#082f49" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <rect x="40" y="1580" width="2120" height="320" rx="8" fill="#082f49" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="6 4"/>
 
     <text x="60" y="1610" class="legendtitle">// 三档规模总结</text>
 
@@ -484,5 +503,56 @@
     <text x="1180" y="1732" class="annotation">DGX SuperPOD / Meta / 国内大厂 AI 集群: 全 Fat-Tree</text>
     <text x="1180" y="1750" class="annotation">DF+ 实际部署案例 (Slingshot 200G):</text>
     <text x="1180" y="1768" class="annotation" style="fill:#94a3b8">Frontier / Aurora — 注: AMD GPU,无 NVLink Switch</text>
+
+    <!-- Divider line -->
+    <line x1="60" y1="1795" x2="2140" y2="1795" stroke="#0ea5e9" stroke-width="0.5"/>
+
+    <!-- PORT BREAKDOWN table -->
+    <text x="60" y="1820" class="legendtitle">// 端口明细 (PORT BREAKDOWN)</text>
+
+    <g transform="translate(60, 1845)">
+      <text x="0" y="0" class="legendtitle">交换机</text>
+      <text x="180" y="0" class="legendtitle">总端口</text>
+      <text x="290" y="0" class="legendtitle">→node</text>
+      <text x="380" y="0" class="legendtitle">→local</text>
+      <text x="470" y="0" class="legendtitle">→global</text>
+      <text x="560" y="0" class="legendtitle">→spine</text>
+      <text x="650" y="0" class="legendtitle">unused</text>
+      <text x="760" y="0" class="legendtitle">连接 line 数</text>
+      <text x="960" y="0" class="legendtitle">每行含义</text>
+
+      <!-- NVLink Switch (FT) -->
+      <text x="0" y="20" class="annotation" style="fill:#22d3ee">NVLink Switch</text>
+      <text x="180" y="20" class="annotation">128</text>
+      <text x="290" y="20" class="annotation">128</text>
+      <text x="380" y="20" class="annotation">0</text>
+      <text x="470" y="20" class="annotation">0</text>
+      <text x="560" y="20" class="annotation">0</text>
+      <text x="650" y="20" class="annotation">0</text>
+      <text x="760" y="20" class="annotation">8 host × 16 lane</text>
+      <text x="960" y="20" class="annotation">16 NVLink/host (4 GPU × 4 link)</text>
+
+      <!-- QM9700 spine (FT) -->
+      <text x="0" y="40" class="annotation" style="fill:#10b981">QM9700 spine</text>
+      <text x="180" y="40" class="annotation">64</text>
+      <text x="290" y="40" class="annotation">0</text>
+      <text x="380" y="40" class="annotation">0</text>
+      <text x="470" y="40" class="annotation">0</text>
+      <text x="560" y="40" class="annotation">1→NVL</text>
+      <text x="650" y="40" class="annotation">63</text>
+      <text x="760" y="40" class="annotation">1 line/rail</text>
+      <text x="960" y="40" class="annotation">4 rail · 1:1 (1 spine per NVL)</text>
+
+      <!-- QM9700 router (DF+) -->
+      <text x="0" y="60" class="annotation" style="fill:#f59e0b">QM9700 (DF+ router)</text>
+      <text x="180" y="60" class="annotation">64</text>
+      <text x="290" y="60" class="annotation">2</text>
+      <text x="380" y="60" class="annotation">3 (a-1)</text>
+      <text x="470" y="60" class="annotation">3 (p-1)</text>
+      <text x="560" y="60" class="annotation">-</text>
+      <text x="650" y="60" class="annotation">56</text>
+      <text x="760" y="60" class="annotation">2+3+3=8/64</text>
+      <text x="960" y="60" class="annotation">a=4 routers/group, p=4 group</text>
+    </g>
   </g>
 </svg>
