@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>NCCL Topology Walkthrough — 39 AI 面试准备</title>
+<title>NCCL Topology Walkthrough · 39 AI 面试准备 (详尽版)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -18,48 +18,77 @@
     padding-bottom: 12px;
     border-bottom: 1px solid #0c4a6e;
   }
-  h1 {
-    font-size: 22px;
-    color: #fde047;
-    letter-spacing: 0.04em;
-  }
-  .subtitle {
-    font-size: 12px;
-    color: #7dd3fc;
-    margin-top: 4px;
-  }
+  h1 { font-size: 22px; color: #fde047; letter-spacing: 0.04em; }
+  .subtitle { font-size: 12px; color: #7dd3fc; margin-top: 4px; }
+
   .stage {
     display: grid;
     grid-template-columns: 1fr;
     gap: 12px;
-    max-width: 1280px;
+    max-width: 1300px;
     margin: 0 auto;
   }
+
+  /* Step navigation bar (jump to any step) */
+  .step-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 10px;
+    background: rgba(14, 58, 110, 0.4);
+    border: 1px solid #0c4a6e;
+    border-radius: 8px;
+  }
+  .step-nav .nav-btn {
+    background: #0b3b5e;
+    color: #7dd3fc;
+    border: 1px solid #0c4a6e;
+    padding: 4px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: inherit;
+  }
+  .step-nav .nav-btn:hover { background: #164e63; }
+  .step-nav .nav-btn.active {
+    background: #fde047;
+    color: #082f49;
+    font-weight: 700;
+  }
+  .step-nav .nav-sep {
+    color: #475569;
+    align-self: center;
+    margin: 0 4px;
+  }
+
+  /* Description panel */
   .desc-panel {
     background: rgba(14, 58, 110, 0.4);
     border: 1px solid #0ea5e9;
     border-radius: 8px;
     padding: 14px 18px;
-    min-height: 110px;
+    max-height: 480px;
+    overflow-y: auto;
   }
-  .step-title {
-    font-size: 16px;
-    color: #fde047;
-    font-weight: 700;
-    margin-bottom: 6px;
-  }
-  .step-desc {
-    font-size: 13px;
-    color: #caf0f8;
-    line-height: 1.6;
-  }
-  .step-desc code {
-    background: rgba(0,0,0,0.4);
-    padding: 1px 6px;
-    border-radius: 3px;
-    color: #fde047;
-    font-size: 12px;
-  }
+  .step-title { font-size: 16px; color: #fde047; font-weight: 700; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid #0c4a6e; }
+  .step-desc { font-size: 12.5px; color: #caf0f8; line-height: 1.7; }
+  .step-desc h3 { color: #fde047; font-size: 14px; margin: 12px 0 6px 0; font-weight: 700; }
+  .step-desc h4 { color: #67e8f9; font-size: 12px; margin: 8px 0 4px 0; font-weight: 700; }
+  .step-desc code { background: rgba(0,0,0,0.4); padding: 1px 6px; border-radius: 3px; color: #fde047; font-size: 11.5px; }
+  .step-desc pre { background: rgba(0,0,0,0.5); padding: 8px 12px; border-radius: 4px; color: #7dd3fc; font-size: 11px; overflow-x: auto; margin: 6px 0; border-left: 3px solid #22d3ee; }
+  .step-desc table { border-collapse: collapse; margin: 8px 0; font-size: 11.5px; width: 100%; }
+  .step-desc th, .step-desc td { padding: 4px 10px; text-align: left; border: 1px solid #0c4a6e; }
+  .step-desc th { background: rgba(245, 158, 11, 0.15); color: #fde047; }
+  .step-desc tr:nth-child(even) { background: rgba(0,0,0,0.15); }
+  .step-desc ul, .step-desc ol { margin: 4px 0 8px 20px; }
+  .step-desc li { margin: 2px 0; }
+  .step-desc .hl { color: #fde047; font-weight: 700; }
+  .step-desc .ok { color: #10b981; font-weight: 700; }
+  .step-desc .warn { color: #f59e0b; font-weight: 700; }
+  .step-desc .err { color: #ef4444; font-weight: 700; }
+  .step-desc .dim { color: #94a3b8; }
+
+  /* Canvas */
   .canvas {
     background: #082f49;
     border: 1px solid #0c4a6e;
@@ -68,6 +97,8 @@
     overflow: hidden;
   }
   .canvas svg { width: 100%; height: auto; display: block; }
+
+  /* Controls */
   .controls {
     display: flex;
     justify-content: space-between;
@@ -88,32 +119,17 @@
     font-family: inherit;
     transition: all 0.15s;
   }
-  button:hover:not(:disabled) {
-    background: #164e63;
-    border-color: #fde047;
-  }
-  button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-  .step-indicator {
-    font-size: 13px;
-    color: #7dd3fc;
-  }
-  .step-indicator span {
-    color: #fde047;
-    font-weight: 700;
-  }
+  button:hover:not(:disabled) { background: #164e63; border-color: #fde047; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .step-indicator { font-size: 13px; color: #7dd3fc; }
+  .step-indicator span { color: #fde047; font-weight: 700; }
 
-  /* Step visibility classes */
+  /* Step visibility */
   .step-only { display: none; }
   .step-only.active { display: inline; }
   .layer { transition: opacity 0.2s; }
-  .layer.dimmed { opacity: 0.18; }
-  .layer.highlighted .node-box { stroke: #fde047; stroke-width: 3; }
-  .layer.highlighted text { fill: #fde047; }
 
-  /* Element styling */
+  /* SVG styling */
   .nvlsw { fill: rgba(34, 211, 238, 0.18); stroke: #22d3ee; stroke-width: 2; }
   .spinesw { fill: rgba(16, 185, 129, 0.18); stroke: #10b981; stroke-width: 2; }
   .routersw { fill: rgba(245, 158, 11, 0.18); stroke: #f59e0b; stroke-width: 2; }
@@ -123,8 +139,7 @@
   .globalline { stroke: #f59e0b; stroke-width: 2.5; fill: none; }
   .redoverlay { stroke: #ef4444; stroke-width: 8; fill: none; opacity: 0.35; }
   .fanout { fill: none; stroke-width: 2; stroke-dasharray: 4 3; }
-  .highlight-ring { fill: none; stroke: #fde047; stroke-width: 3; }
-
+  .broken { stroke-dasharray: 8 4; opacity: 0.4; }
   .label { fill: #e0f2fe; font-size: 11px; font-weight: 700; }
   .sublabel { fill: #7dd3fc; font-size: 9px; }
   .model { fill: #fde047; font-size: 10px; font-weight: 700; }
@@ -137,20 +152,20 @@
 </head>
 <body>
 <header>
-  <h1>NCCL TOPOLOGY WALKTHROUGH</h1>
-  <div class="subtitle">// Dragonfly+ vs Rail-Optimized Fat-Tree · NVIDIA AI 训练面试准备</div>
+  <h1>NCCL TOPOLOGY WALKTHROUGH · DETAILED EDITION</h1>
+  <div class="subtitle">// Dragonfly+ vs Rail-Optimized Fat-Tree · 16 步详解 · 39 AI 面试准备</div>
 </header>
 
 <div class="stage">
+  <div class="step-nav" id="stepNav"></div>
+
   <div class="desc-panel">
-    <div class="step-title" id="stepTitle">Step 1: 两种架构顶层对比</div>
-    <div class="step-desc" id="stepDesc">
-      加载中...
-    </div>
+    <div class="step-title" id="stepTitle">Step 1</div>
+    <div class="step-desc" id="stepDesc">加载中...</div>
   </div>
 
   <div class="canvas">
-    <svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 1200 760" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
           <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#0c4a6e" stroke-width="0.4"/>
@@ -164,236 +179,290 @@
         <marker id="arrR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
           <polygon points="0 0, 8 3, 0 6" fill="#ef4444"/>
         </marker>
+        <marker id="arrG" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#10b981"/>
+        </marker>
       </defs>
+      <rect width="1200" height="760" fill="#082f49"/>
+      <rect width="1200" height="760" fill="url(#grid)"/>
 
-      <rect width="1200" height="700" fill="#082f49"/>
-      <rect width="1200" height="700" fill="url(#grid)"/>
+      <text x="300" y="32" text-anchor="middle" class="label hl">RAIL-OPTIMIZED FAT-TREE</text>
+      <text x="300" y="46" text-anchor="middle" class="sublabel">NVIDIA / DGX SuperPOD 风格</text>
+      <text x="900" y="32" text-anchor="middle" class="label hl" style="fill:#f59e0b">DRAGONFLY+</text>
+      <text x="900" y="46" text-anchor="middle" class="sublabel">Cray Slingshot 风格 (AMD 用)</text>
+      <line x1="600" y1="60" x2="600" y2="730" stroke="#0c4a6e" stroke-width="1" stroke-dasharray="4 4"/>
 
-      <!-- Column headers -->
-      <text x="300" y="35" text-anchor="middle" class="label hl">RAIL-OPTIMIZED FAT-TREE</text>
-      <text x="300" y="50" text-anchor="middle" class="sublabel">NVIDIA / DGX SuperPOD 风格</text>
-      <text x="900" y="35" text-anchor="middle" class="label hl" style="fill:#f59e0b">DRAGONFLY+</text>
-      <text x="900" y="50" text-anchor="middle" class="sublabel">Cray Slingshot 风格 (AMD 用)</text>
+      <!-- ============ FAT-TREE SIDE ============ -->
+      <g id="ft-nvlsw" class="step-only" data-step="2">
+        <rect x="160" y="100" width="280" height="68" rx="8" class="nvlsw"/>
+        <text x="300" y="120" text-anchor="middle" class="label">NVLink Switch</text>
+        <text x="300" y="134" text-anchor="middle" class="sublabel">4th gen · 50 GB/s/link × 18 = 900 GB/s/GPU</text>
+        <text x="300" y="148" text-anchor="middle" class="sublabel">×1 unit (HGX H100 域) · 2022 发布</text>
+        <text x="300" y="160" text-anchor="middle" class="sublabel">~$15-30K/单元 · 专用芯片</text>
+      </g>
 
-      <!-- Vertical separator -->
-      <line x1="600" y1="70" x2="600" y2="660" stroke="#0c4a6e" stroke-width="1" stroke-dasharray="4 4"/>
-
-      <!-- ============ FAT-TREE SIDE (left) ============ -->
-      <g id="ft-side">
-        <!-- 1 NVLink Switch at top of FT (visible from step 2) -->
-        <g id="ft-nvlsw" class="layer step-only" data-step="2">
-          <rect x="160" y="120" width="280" height="60" rx="8" class="nvlsw"/>
-          <text x="300" y="142" text-anchor="middle" class="label">NVLink Switch</text>
-          <text x="300" y="156" text-anchor="middle" class="sublabel">4th gen · 900 GB/s/GPU</text>
-          <text x="300" y="170" text-anchor="middle" class="sublabel">×1 unit (HGX H100 域)</text>
-        </g>
-
-        <!-- 8 hosts in a row (visible from step 2) -->
-        <g id="ft-hosts" class="layer step-only" data-step="2">
-          <g transform="translate(60, 240)">
-            <rect x="0" y="0" width="60" height="55" rx="4" class="hostbox"/>
-            <text x="30" y="20" text-anchor="middle" class="label">H1</text>
-            <text x="30" y="35" text-anchor="middle" class="sublabel">HGX</text>
-            <text x="30" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
-
-            <rect x="70" y="0" width="60" height="55" rx="4" class="hostbox"/>
-            <text x="100" y="20" text-anchor="middle" class="label">H2</text>
-            <text x="100" y="35" text-anchor="middle" class="sublabel">HGX</text>
-            <text x="100" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
-
-            <rect x="140" y="0" width="60" height="55" rx="4" class="hostbox"/>
-            <text x="170" y="20" text-anchor="middle" class="label">H3</text>
-            <text x="170" y="35" text-anchor="middle" class="sublabel">HGX</text>
-            <text x="170" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
-
-            <rect x="210" y="0" width="60" height="55" rx="4" class="hostbox"/>
-            <text x="240" y="20" text-anchor="middle" class="label">H4</text>
-            <text x="240" y="35" text-anchor="middle" class="sublabel">HGX</text>
-            <text x="240" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
-
-            <rect x="280" y="0" width="60" height="55" rx="4" class="hostbox"/>
-            <text x="310" y="20" text-anchor="middle" class="label">H5</text>
-            <text x="310" y="35" text-anchor="middle" class="sublabel">HGX</text>
-            <text x="310" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
-
-            <rect x="350" y="0" width="60" height="55" rx="4" class="hostbox"/>
-            <text x="380" y="20" text-anchor="middle" class="label">H6</text>
-            <text x="380" y="35" text-anchor="middle" class="sublabel">HGX</text>
-            <text x="380" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
-
-            <rect x="420" y="0" width="60" height="55" rx="4" class="hostbox"/>
-            <text x="450" y="20" text-anchor="middle" class="label">H7</text>
-            <text x="450" y="35" text-anchor="middle" class="sublabel">HGX</text>
-            <text x="450" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
-
-            <rect x="490" y="0" width="60" height="55" rx="4" class="hostbox"/>
-            <text x="520" y="20" text-anchor="middle" class="label">H8</text>
-            <text x="520" y="35" text-anchor="middle" class="sublabel">HGX</text>
-            <text x="520" y="48" text-anchor="middle" class="sublabel">8 GPU</text>
+      <g id="ft-hosts" class="step-only" data-step="6">
+        <g transform="translate(60, 220)">
+          <g id="ft-host-template">
+            <rect x="0" y="0" width="60" height="65" rx="4" class="hostbox"/>
+            <text x="30" y="18" text-anchor="middle" class="label">H1</text>
+            <text x="30" y="32" text-anchor="middle" class="sublabel">HGX</text>
+            <text x="30" y="45" text-anchor="middle" class="sublabel">8 GPU</text>
+            <text x="30" y="58" text-anchor="middle" class="sublabel">NVSw×4</text>
           </g>
-        </g>
-
-        <!-- 8 NVLink lines from NVL Switch to hosts (step 7) -->
-        <g id="ft-nvllines" class="layer step-only" data-step="2">
-          <g class="nvlline">
-            <line x1="90" y1="240" x2="270" y2="180"/>
-            <line x1="160" y1="240" x2="280" y2="180"/>
-            <line x1="230" y1="240" x2="290" y2="180"/>
-            <line x1="300" y1="240" x2="300" y2="180"/>
-            <line x1="370" y1="240" x2="310" y2="180"/>
-            <line x1="440" y1="240" x2="320" y2="180"/>
-            <line x1="510" y1="240" x2="330" y2="180"/>
-            <line x1="550" y1="240" x2="340" y2="180"/>
-          </g>
-        </g>
-
-        <!-- Port detail annotation (step 4) -->
-        <g id="ft-port-detail" class="layer step-only" data-step="3">
-          <rect x="450" y="100" width="100" height="20" rx="3" fill="#082f49" stroke="#22d3ee" stroke-width="1"/>
-          <text x="500" y="114" text-anchor="middle" class="port-detail">128→host</text>
-        </g>
-
-        <!-- Source marker (step 6) -->
-        <g id="ft-source" class="layer step-only" data-step="6">
-          <circle cx="90" cy="265" r="8" fill="#082f49" stroke="#fde047" stroke-width="2.5"/>
-          <text x="90" y="320" text-anchor="middle" class="hl" style="font-size:10px">SOURCE: H1</text>
-        </g>
-
-        <!-- Intra-rail fan-out (step 7) -->
-        <g id="ft-intra" class="layer step-only" data-step="7">
-          <path d="M 100,265 L 130,265" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
-          <path d="M 100,265 L 170,265" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
-          <path d="M 100,265 L 240,265" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
-          <path d="M 100,265 L 310,265" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
-          <text x="220" y="370" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ 7 intra-rail 目标 (NVLink 7.2 TB/s)</text>
-        </g>
-
-        <!-- NCCL summary (step 8) -->
-        <g id="ft-summary" class="layer step-only" data-step="8">
-          <rect x="50" y="440" width="500" height="200" rx="6" fill="#082f49" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3"/>
-          <text x="300" y="465" text-anchor="middle" class="model">FAT-TREE · NCCL 64 GPU all-reduce</text>
-          <text x="70" y="490" class="annotation">每 GPU 同步 63 个其他 GPU</text>
-          <text x="70" y="510" class="annotation">全部走 NVLink (1 个 Switch 域内)</text>
-          <text x="70" y="535" class="port-detail">→ 有效带宽 7.2 TB/s / GPU</text>
-          <text x="70" y="555" class="annotation">→ step time: ~X (baseline)</text>
-          <text x="70" y="585" class="hl">优势:</text>
-          <text x="120" y="585" class="annotation">可预测、低延迟、零 jitter</text>
-          <text x="70" y="610" class="dim">代价:</text>
-          <text x="120" y="610" class="dim">1× NVLink Switch 单元 (8 host 域)</text>
         </g>
       </g>
 
-      <!-- ============ DRAGONFLY+ SIDE (right) ============ -->
-      <g id="df-side">
-        <!-- 4 group boxes in diamond (visible from step 2) -->
-        <g id="df-groups" class="layer step-only" data-step="2">
-          <!-- Group A (top) -->
-          <g>
-            <rect x="780" y="100" width="240" height="120" rx="10" class="routersw"/>
-            <text x="900" y="122" text-anchor="middle" class="label hl">GROUP A</text>
-            <text x="900" y="138" text-anchor="middle" class="sublabel">4 routers · 8 hosts · 64 GPU</text>
-            <!-- 4 routers -->
-            <g transform="translate(795, 152)">
-              <rect x="0" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
-              <text x="24" y="14" text-anchor="middle" class="label">A1</text>
-              <rect x="56" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
-              <text x="80" y="14" text-anchor="middle" class="label">A2</text>
-              <rect x="112" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
-              <text x="136" y="14" text-anchor="middle" class="label">A3</text>
-              <rect x="168" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
-              <text x="192" y="14" text-anchor="middle" class="label">A4</text>
-            </g>
-            <text x="900" y="200" text-anchor="middle" class="annotation">↔ A1↔A2↔A3↔A4 (local mesh)</text>
+      <g id="ft-nvllines" class="step-only" data-step="7">
+        <g class="nvlline">
+          <line x1="90" y1="220" x2="270" y2="168"/>
+          <line x1="160" y1="220" x2="280" y2="168"/>
+          <line x1="230" y1="220" x2="290" y2="168"/>
+          <line x1="300" y1="220" x2="300" y2="168"/>
+          <line x1="370" y1="220" x2="310" y2="168"/>
+          <line x1="440" y1="220" x2="320" y2="168"/>
+          <line x1="510" y1="220" x2="330" y2="168"/>
+          <line x1="550" y1="220" x2="340" y2="168"/>
+        </g>
+      </g>
+
+      <g id="ft-port-detail" class="step-only" data-step="5">
+        <rect x="450" y="78" width="100" height="18" rx="3" fill="#082f49" stroke="#22d3ee" stroke-width="1"/>
+        <text x="500" y="91" text-anchor="middle" class="port-detail">128→host · 0→sw</text>
+      </g>
+
+      <g id="ft-source" class="step-only" data-step="9">
+        <circle cx="90" cy="252" r="9" fill="#082f49" stroke="#fde047" stroke-width="2.5"/>
+        <circle cx="90" cy="252" r="3" fill="#fde047"/>
+        <text x="90" y="305" text-anchor="middle" class="hl" style="font-size:10px">SOURCE: H1·GPU0</text>
+      </g>
+
+      <g id="ft-intra" class="step-only" data-step="10">
+        <path d="M 100,252 L 130,252" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <path d="M 100,252 L 170,252" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <path d="M 100,252 L 240,252" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <path d="M 100,252 L 310,252" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <path d="M 100,252 L 380,252" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <path d="M 100,252 L 450,252" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <path d="M 100,252 L 520,252" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <text x="305" y="335" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ 7 intra-rail 目标 · 7.2 TB/s</text>
+      </g>
+
+      <g id="ft-summary" class="step-only" data-step="12">
+        <rect x="50" y="380" width="500" height="240" rx="6" fill="#082f49" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="300" y="405" text-anchor="middle" class="model">FAT-TREE · 64 GPU all-reduce</text>
+        <text x="70" y="430" class="annotation">Source H1 → 63 个其他 GPU (ring)</text>
+        <text x="70" y="450" class="annotation">63 step × chunk = 1GB/64 = 16 MB</text>
+        <text x="70" y="475" class="port-detail">→ 16 MB / 900 GB/s = 17.8 μs/step</text>
+        <text x="70" y="495" class="port-detail">→ 63 step × 17.8 μs = <tspan class="hl">1.12 ms (total)</tspan></text>
+        <text x="70" y="525" class="ok">优势:</text>
+        <text x="120" y="525" class="annotation">全 NVLink, 0 网络 jitter</text>
+        <text x="70" y="545" class="warn">代价:</text>
+        <text x="120" y="545" class="annotation">1× NVLink Switch (~$20K), 8 host 域</text>
+        <text x="70" y="570" class="dim">公式:</text>
+        <text x="120" y="570" class="dim">step_time = (N-1) × (data/N) / BW</text>
+      </g>
+
+      <g id="ft-256gpu" class="step-only" data-step="13">
+        <text x="300" y="80" text-anchor="middle" class="model" style="fill:#22d3ee">256 GPU · 4 NVLink 域 + 4 spine</text>
+        <g transform="translate(60, 110)">
+          <rect x="20" y="0" width="100" height="35" rx="4" class="spinesw"/>
+          <text x="70" y="22" text-anchor="middle" class="label" style="fill:#10b981">spine 1</text>
+          <rect x="140" y="0" width="100" height="35" rx="4" class="spinesw"/>
+          <text x="190" y="22" text-anchor="middle" class="label" style="fill:#10b981">spine 2</text>
+          <rect x="260" y="0" width="100" height="35" rx="4" class="spinesw"/>
+          <text x="310" y="22" text-anchor="middle" class="label" style="fill:#10b981">spine 3</text>
+          <rect x="380" y="0" width="100" height="35" rx="4" class="spinesw"/>
+          <text x="430" y="22" text-anchor="middle" class="label" style="fill:#10b981">spine 4</text>
+
+          <g class="spinline">
+            <line x1="70" y1="35" x2="70" y2="65"/>
+            <line x1="190" y1="35" x2="190" y2="65"/>
+            <line x1="310" y1="35" x2="310" y2="65"/>
+            <line x1="430" y1="35" x2="430" y2="65"/>
           </g>
 
-          <!-- Group B (right) -->
-          <g>
-            <rect x="1000" y="280" width="160" height="100" rx="10" class="routersw"/>
-            <text x="1080" y="302" text-anchor="middle" class="label hl">GROUP B</text>
-            <text x="1080" y="316" text-anchor="middle" class="sublabel">64 GPU</text>
-            <text x="1080" y="358" text-anchor="middle" class="annotation">4 routers</text>
-          </g>
+          <rect x="20" y="65" width="100" height="30" rx="4" class="nvlsw"/>
+          <text x="70" y="84" text-anchor="middle" class="label">NVL·R1</text>
+          <rect x="140" y="65" width="100" height="30" rx="4" class="nvlsw"/>
+          <text x="190" y="84" text-anchor="middle" class="label">NVL·R2</text>
+          <rect x="260" y="65" width="100" height="30" rx="4" class="nvlsw"/>
+          <text x="310" y="84" text-anchor="middle" class="label">NVL·R3</text>
+          <rect x="380" y="65" width="100" height="30" rx="4" class="nvlsw"/>
+          <text x="430" y="84" text-anchor="middle" class="label">NVL·R4</text>
 
-          <!-- Group C (bottom) -->
-          <g>
-            <rect x="780" y="450" width="240" height="100" rx="10" class="routersw"/>
-            <text x="900" y="472" text-anchor="middle" class="label hl">GROUP C</text>
-            <text x="900" y="486" text-anchor="middle" class="sublabel">64 GPU · 4 routers</text>
-          </g>
+          <text x="20" y="115" class="annotation">每 rail: 8 host × 8 GPU = 64 GPU</text>
+          <text x="20" y="130" class="ok">75% intra NVLink · 25% 1:1 spine</text>
+        </g>
+      </g>
 
-          <!-- Group D (left) -->
-          <g>
-            <rect x="660" y="280" width="160" height="100" rx="10" class="routersw"/>
-            <text x="740" y="302" text-anchor="middle" class="label hl">GROUP D</text>
-            <text x="740" y="316" text-anchor="middle" class="sublabel">64 GPU</text>
-            <text x="740" y="358" text-anchor="middle" class="annotation">4 routers</text>
+      <g id="ft-1kgpu" class="step-only" data-step="14">
+        <text x="300" y="80" text-anchor="middle" class="model" style="fill:#22d3ee">1K GPU · 16 rail (DGX SuperPOD)</text>
+        <g transform="translate(20, 110)">
+          <text x="0" y="0" class="annotation">16 NVL 域 × 64 GPU = 1024 GPU</text>
+          <text x="0" y="18" class="ok">~85% intra NVLink (NCCL ring 偏局部)</text>
+          <text x="0" y="36" class="annotation">~15% super-spine · 1:1 · 400G</text>
+          <text x="0" y="58" class="port-detail">NVIDIA DGX SuperPOD: 127 node = 1016 GPU</text>
+          <text x="0" y="74" class="port-detail">参考: 24K+ GPU 集群 (Meta, ByteDance)</text>
+        </g>
+      </g>
+
+      <g id="ft-failure" class="step-only" data-step="15">
+        <rect x="80" y="500" width="450" height="100" rx="6" fill="#082f49" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="305" y="525" text-anchor="middle" class="err">⚠ NVLink Switch 故障</text>
+        <text x="100" y="550" class="annotation">→ 整个 rail (64 GPU) 与其他 rail 失联</text>
+        <text x="100" y="570" class="annotation">→ NCCL fallback: 走 2× 1:1 spine? 不行,只有 1 条</text>
+        <text x="100" y="590" class="err">→ 必须修 (1-2 hour MTTR) 或迁移 train job</text>
+      </g>
+
+      <!-- ============ DRAGONFLY+ SIDE ============ -->
+      <g id="df-groups" class="step-only" data-step="2">
+        <g>
+          <rect x="780" y="100" width="240" height="130" rx="10" class="routersw"/>
+          <text x="900" y="122" text-anchor="middle" class="label hl">GROUP A</text>
+          <text x="900" y="138" text-anchor="middle" class="sublabel">a=4 routers · h=2 hosts · 8p/router</text>
+          <g transform="translate(795, 152)">
+            <rect x="0" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="24" y="14" text-anchor="middle" class="label">A1</text>
+            <rect x="56" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="80" y="14" text-anchor="middle" class="label">A2</text>
+            <rect x="112" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="136" y="14" text-anchor="middle" class="label">A3</text>
+            <rect x="168" y="0" width="48" height="22" rx="3" fill="#0b3b5e" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="192" y="14" text-anchor="middle" class="label">A4</text>
           </g>
+          <text x="900" y="195" text-anchor="middle" class="annotation">↔ A1↔A2↔A3↔A4 (local mesh)</text>
+          <text x="900" y="215" text-anchor="middle" class="sublabel">16 GPU / 2 host</text>
         </g>
 
-        <!-- 6 inter-group connections (step 2) -->
-        <g id="df-globallines" class="layer step-only" data-step="2">
+        <g>
+          <rect x="1000" y="280" width="160" height="100" rx="10" class="routersw"/>
+          <text x="1080" y="302" text-anchor="middle" class="label hl">GROUP B</text>
+          <text x="1080" y="316" text-anchor="middle" class="sublabel">16 GPU · 4 routers</text>
+          <text x="1080" y="358" text-anchor="middle" class="annotation">8p/router · full-mesh</text>
+        </g>
+
+        <g>
+          <rect x="780" y="450" width="240" height="100" rx="10" class="routersw"/>
+          <text x="900" y="472" text-anchor="middle" class="label hl">GROUP C</text>
+          <text x="900" y="486" text-anchor="middle" class="sublabel">16 GPU · 4 routers</text>
+        </g>
+
+        <g>
+          <rect x="660" y="280" width="160" height="100" rx="10" class="routersw"/>
+          <text x="740" y="302" text-anchor="middle" class="label hl">GROUP D</text>
+          <text x="740" y="316" text-anchor="middle" class="sublabel">16 GPU · 4 routers</text>
+          <text x="740" y="358" text-anchor="middle" class="annotation">8p/router · full-mesh</text>
+        </g>
+      </g>
+
+      <g id="df-globallines" class="step-only" data-step="2">
+        <g class="globalline">
+          <path d="M 1010,180 Q 1080,240 1080,280" marker-end="url(#arrO)"/>
+          <path d="M 800,180 Q 740,240 740,280" marker-end="url(#arrO)"/>
+          <path d="M 1080,380 Q 1080,420 1010,450" marker-end="url(#arrO)"/>
+          <path d="M 800,510 Q 740,420 740,380" marker-end="url(#arrO)"/>
+          <path d="M 900,230 Q 820,360 900,450" marker-end="url(#arrO)"/>
+          <path d="M 1010,330 Q 820,300 740,330" marker-end="url(#arrO)"/>
+        </g>
+      </g>
+
+      <g id="df-redoverlay" class="step-only" data-step="11">
+        <g class="redoverlay">
+          <path d="M 1010,180 Q 1080,240 1080,280"/>
+          <path d="M 800,180 Q 740,240 740,280"/>
+          <path d="M 1080,380 Q 1080,420 1010,450"/>
+          <path d="M 800,510 Q 740,420 740,380"/>
+          <path d="M 900,230 Q 820,360 900,450"/>
+          <path d="M 1010,330 Q 820,300 740,330"/>
+        </g>
+      </g>
+
+      <g id="df-port-detail" class="step-only" data-step="5">
+        <text x="900" y="95" text-anchor="middle" class="port-detail">每 router: 64p · 2N+3L+3G = 8 used</text>
+      </g>
+
+      <g id="df-source" class="step-only" data-step="9">
+        <circle cx="819" cy="163" r="9" fill="#082f49" stroke="#fde047" stroke-width="2.5"/>
+        <circle cx="819" cy="163" r="3" fill="#fde047"/>
+        <text x="819" y="245" text-anchor="middle" class="hl" style="font-size:10px">SOURCE: A1·GPU0</text>
+      </g>
+
+      <g id="df-intra" class="step-only" data-step="10">
+        <path d="M 827,163 L 875,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <path d="M 827,163 L 939,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <path d="M 827,163 L 1003,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
+        <text x="915" y="148" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ 3 intra-group (local mesh 200G)</text>
+      </g>
+
+      <g id="df-inter" class="step-only" data-step="11">
+        <path d="M 827,167 Q 970,260 1080,310" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
+        <path d="M 827,167 Q 730,260 740,310" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
+        <path d="M 827,167 Q 850,360 900,448" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
+        <text x="1080" y="270" class="annotation" style="fill:#ef4444">→ B (global link)</text>
+        <text x="660" y="270" text-anchor="end" class="annotation" style="fill:#ef4444">→ D (global)</text>
+        <text x="900" y="475" text-anchor="middle" class="annotation" style="fill:#ef4444">→ C (global)</text>
+      </g>
+
+      <g id="df-summary" class="step-only" data-step="12">
+        <rect x="650" y="380" width="500" height="240" rx="6" fill="#082f49" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="900" y="405" text-anchor="middle" class="model" style="fill:#ef4444">DRAGONFLY+ · 64 GPU all-reduce</text>
+        <text x="670" y="430" class="annotation">每 GPU: 3 intra (local mesh) + 60 inter (global)</text>
+        <text x="670" y="450" class="annotation">每 group pair: 16 GPU 共享 4 条 global link</text>
+        <text x="670" y="475" class="port-detail">→ 跨 group 有效 BW: 4×400G / 16 GPU = 100 G/GPU</text>
+        <text x="670" y="495" class="port-detail">→ 12:1 oversub · 63 step × 160 MB / 100G</text>
+        <text x="670" y="515" class="err">→ 100 ms 量级 (vs FT 1.12 ms) · ~90× 慢</text>
+        <text x="670" y="540" class="warn">Adaptive routing jitter:</text>
+        <text x="780" y="540" class="annotation">~5-20% step time 波动</text>
+        <text x="670" y="565" class="dim">注: 大消息(1GB+)差 90×,小消息(<1MB)差 ~10× (latency-bound)</text>
+        <text x="670" y="585" class="dim">公式: step_time ≈ (N-1) × chunk_size / BW</text>
+      </g>
+
+      <g id="df-256gpu" class="step-only" data-step="13">
+        <text x="900" y="80" text-anchor="middle" class="model" style="fill:#f59e0b">256 GPU · 4 group × 4 router (full-mesh)</text>
+        <g transform="translate(660, 110)">
+          <rect x="40" y="0" width="80" height="35" rx="4" class="routersw"/>
+          <text x="80" y="22" text-anchor="middle" class="label">Group A</text>
+          <rect x="140" y="0" width="80" height="35" rx="4" class="routersw"/>
+          <text x="180" y="22" text-anchor="middle" class="label">Group B</text>
+          <rect x="40" y="50" width="80" height="35" rx="4" class="routersw"/>
+          <text x="80" y="72" text-anchor="middle" class="label">Group C</text>
+          <rect x="140" y="50" width="80" height="35" rx="4" class="routersw"/>
+          <text x="180" y="72" text-anchor="middle" class="label">Group D</text>
           <g class="globalline">
-            <path d="M 1010,180 Q 1080,240 1080,280" marker-end="url(#arrO)"/>
-            <path d="M 800,180 Q 740,240 740,280" marker-end="url(#arrO)"/>
-            <path d="M 1080,380 Q 1080,420 1010,450" marker-end="url(#arrO)"/>
-            <path d="M 800,510 Q 740,420 740,380" marker-end="url(#arrO)"/>
-            <path d="M 900,220 Q 820,360 900,450" marker-end="url(#arrO)"/>
-            <path d="M 1010,330 Q 820,300 740,330" marker-end="url(#arrO)"/>
+            <path d="M 120,17 L 140,17" marker-end="url(#arrO)"/>
+            <path d="M 120,33 L 140,67" marker-end="url(#arrO)"/>
+            <path d="M 80,35 L 80,50" marker-end="url(#arrO)"/>
+            <path d="M 80,85 L 140,67" marker-end="url(#arrO)"/>
+            <path d="M 120,33 L 80,50" marker-end="url(#arrO)"/>
+            <path d="M 120,67 L 140,50" marker-end="url(#arrO)"/>
           </g>
-        </g>
-
-        <!-- Red congestion overlay (step 8) -->
-        <g id="df-redoverlay" class="layer step-only" data-step="8">
-          <g class="redoverlay">
-            <path d="M 1010,180 Q 1080,240 1080,280"/>
-            <path d="M 800,180 Q 740,240 740,280"/>
-            <path d="M 1080,380 Q 1080,420 1010,450"/>
-            <path d="M 800,510 Q 740,420 740,380"/>
-            <path d="M 900,220 Q 820,360 900,450"/>
-            <path d="M 1010,330 Q 820,300 740,330"/>
-          </g>
-        </g>
-
-        <!-- Port detail annotation (step 4) -->
-        <g id="df-port-detail" class="layer step-only" data-step="3">
-          <text x="900" y="95" text-anchor="middle" class="port-detail">每 router: 64p · 2N+3L+3G = 8 used</text>
-        </g>
-
-        <!-- Source marker (step 6) -->
-        <g id="df-source" class="layer step-only" data-step="6">
-          <circle cx="819" cy="163" r="8" fill="#082f49" stroke="#fde047" stroke-width="2.5"/>
-          <text x="819" y="245" text-anchor="middle" class="hl" style="font-size:10px">SOURCE: A1</text>
-        </g>
-
-        <!-- Intra-group fan-out (step 7) -->
-        <g id="df-intra" class="layer step-only" data-step="7">
-          <path d="M 827,163 L 875,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
-          <path d="M 827,163 L 939,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
-          <path d="M 827,163 L 1003,163" class="fanout" stroke="#22d3ee" marker-end="url(#arrC)"/>
-          <text x="915" y="148" text-anchor="middle" class="annotation" style="fill:#22d3ee">→ 3 intra-group 目标 (local mesh)</text>
-        </g>
-
-        <!-- Inter-group fan-out (step 8) -->
-        <g id="df-inter" class="layer step-only" data-step="8">
-          <path d="M 827,167 Q 970,260 1080,310" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
-          <path d="M 827,167 Q 730,260 740,310" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
-          <path d="M 827,167 Q 850,360 900,448" class="fanout" stroke="#ef4444" marker-end="url(#arrR)"/>
-          <text x="1080" y="270" class="annotation" style="fill:#ef4444">→ B (global link)</text>
-          <text x="650" y="270" text-anchor="end" class="annotation" style="fill:#ef4444">→ D (global)</text>
-          <text x="900" y="475" text-anchor="middle" class="annotation" style="fill:#ef4444">→ C (global)</text>
-        </g>
-
-        <!-- NCCL summary (step 8) -->
-        <g id="df-summary" class="layer step-only" data-step="8">
-          <rect x="650" y="580" width="500" height="80" rx="6" fill="#082f49" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3"/>
-          <text x="900" y="602" text-anchor="middle" class="model" style="fill:#ef4444">DF+ · NCCL 64 GPU all-reduce</text>
-          <text x="670" y="625" class="annotation">每 GPU: 3 intra + 12 inter (per group pair 12:1 oversub)</text>
-          <text x="670" y="643" class="port-detail">→ 有效带宽 ~50 Gbps/GPU (跨 group)</text>
+          <text x="20" y="115" class="annotation">每 group: 64 GPU · 4 group pair × 4 link = 24 global</text>
+          <text x="20" y="130" class="err">100% RDMA · 跨 group 12:1 oversub 仍存</text>
         </g>
       </g>
 
-      <!-- ============ LEGEND (always visible) ============ -->
-      <g id="legend" transform="translate(0, 670)">
+      <g id="df-1kgpu" class="step-only" data-step="14">
+        <text x="900" y="80" text-anchor="middle" class="model" style="fill:#f59e0b">1K GPU · 16 group × 64 GPU (full-mesh)</text>
+        <g transform="translate(660, 110)">
+          <text x="0" y="0" class="annotation">16 group, 16×15/2 = 120 group pair</text>
+          <text x="0" y="18" class="err">120 × 4 link = 480 global line (12:1 oversub)</text>
+          <text x="0" y="36" class="err">100% RDMA · 跨 group 12:1 不会消失</text>
+          <text x="0" y="58" class="dim">Slingshot 真实部署 (Frontier/Aurora):</text>
+          <text x="0" y="74" class="dim">a=16, p=32, ~254 host/router</text>
+        </g>
+      </g>
+
+      <g id="df-failure" class="step-only" data-step="15">
+        <rect x="650" y="500" width="500" height="100" rx="6" fill="#082f49" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="900" y="525" text-anchor="middle" class="err">⚠ 跨 group global link 断 1 条</text>
+        <text x="670" y="550" class="annotation">→ 4 条 global link → 3 条 (12:1 → 16:1 oversub)</text>
+        <text x="670" y="570" class="annotation">→ Adaptive routing 重新分配,NCCL 抖动 +20-30%</text>
+        <text x="670" y="590" class="warn">→ 不致命,但训练 step time 增加 30-50%</text>
+      </g>
+
+      <!-- Legend -->
+      <g id="legend" transform="translate(0, 740)">
         <text x="20" y="0" class="dim">图例:</text>
         <rect x="60" y="-10" width="14" height="14" fill="rgba(34,211,238,0.3)" stroke="#22d3ee" stroke-width="1.5"/>
         <text x="80" y="2" class="dim">NVLink 域内</text>
@@ -411,7 +480,7 @@
 
   <div class="controls">
     <button id="prevBtn">← Previous</button>
-    <div class="step-indicator">Step <span id="stepNum">1</span> / <span id="stepTotal">8</span></div>
+    <div class="step-indicator">Step <span id="stepNum">1</span> / <span id="stepTotal">16</span></div>
     <button id="nextBtn">Next →</button>
   </div>
 </div>
@@ -419,77 +488,540 @@
 <script>
   const steps = [
     {
-      title: "Step 1: 两种 GPU 集群网络架构",
-      desc: `面试问题: <code>你们的 GPU 集群用什么网络架构?</code><br>
-        答案有两种主流选择:<br>
-        &nbsp;&nbsp;<b>左</b> Rail-Optimized Fat-Tree (NVIDIA DGX SuperPOD 风格)<br>
-        &nbsp;&nbsp;<b>右</b> Dragonfly+ (Cray Slingshot 风格,主要 AMD 系统用)<br>
-        <br>
-        接下来 7 步,逐步拆开看内部结构、交换机、端口、流量分布。`
+      title: "Step 1 · 两种 GPU 集群网络架构",
+      desc: `<h3>面试原题</h3>
+        <p>JD 第 4-5 行: <code>负责百卡以上 GPU 集群的部署与运维，保障训练与推理任务稳定运行</code></p>
+        <p>隐含问题: <span class="hl">你们用什么网络架构?</span> 答错就扣分。</p>
+
+        <h3>两大主流选择</h3>
+        <table>
+          <tr><th></th><th>左: Rail-Optimized Fat-Tree</th><th>右: Dragonfly+</th></tr>
+          <tr><td>代表厂商</td><td class="ok">NVIDIA (DGX SuperPOD)</td><td class="warn">HPE Cray (Slingshot)</td></tr>
+          <tr><td>代表系统</td><td class="ok">Meta 24K+, 字节/阿里/腾讯 AI 集群</td><td class="warn">Frontier, Aurora (AMD GPU)</td></tr>
+          <tr><td>核心特性</td><td>NVLink Switch 扩 NVLink 域 + 1:1 InfiniBand spine</td><td>Slingshot 通用网络, 全互联 group</td></tr>
+          <tr><td>GPU 厂商</td><td>仅 NVIDIA</td><td>AMD (Inf. Fabric), NVIDIA 也可</td></tr>
+        </table>
+
+        <h3>关键结论 (NVIDIA AI 训练)</h3>
+        <p>任何规模 (64 / 256 / 1K+ GPU) 都选 <span class="hl">Fat-Tree rail-opt</span>。Dragonfly+ 在 NVIDIA AI 训练场景下几乎不用。</p>`
     },
     {
-      title: "Step 2: 内部结构 — group/rail 是什么",
-      desc: `<b>左 Fat-Tree</b>: 1 个 NVLink Switch 接 8 台 HGX H100 host (64 GPU)。所有 host 平等,都是 NVLink Switch 的"邻居"。<br>
-        <br>
-        <b>右 Dragonfly+</b>: 4 个 group,每个 group 有 4 个 router,router 之间 full-mesh (A1↔A2↔A3↔A4)。Group 之间也 full-mesh,共 6 条 inter-group 连接。<br>
-        <br>
-        关键差异:Fat-Tree 中心化 (1 个 Switch),Dragonfly+ 去中心化 (每 group 自己 mesh)。`
+      title: "Step 2 · 内部结构 — group / rail 是什么",
+      desc: `<h3>左 Fat-Tree: 1 个 NVLink Switch 域</h3>
+        <ul>
+          <li>1 个 NVLink Switch 接 8 台 HGX H100 host</li>
+          <li>Host 间通过 Switch 互联 (中心化拓扑)</li>
+          <li>所有 host 平等, 任何一对 host 通信都只过 1 个 Switch</li>
+          <li>单域固定 64 GPU (8 host × 8 GPU)</li>
+        </ul>
+
+        <h3>右 Dragonfly+: 4 group, full-mesh</h3>
+        <ul>
+          <li>4 个 group (A/B/C/D), 每个 group 4 个 router</li>
+          <li>Group 内: 4 router 之间 full-mesh (6 局部连接)</li>
+          <li>Group 间: full-mesh (6 条跨 group 连接, 4 link/pair)</li>
+          <li>16 GPU / group (4 router × 2 host × 2 GPU/host, 简化)</li>
+        </ul>
+
+        <h3>关键差异</h3>
+        <p>Fat-Tree <span class="hl">中心化</span> (1 Switch 全管) · Dragonfly+ <span class="warn">去中心化</span> (每 group 自管, 跨 group 才互联)。</p>
+
+        <h3>拓扑参数 (Dragonfly+)</h3>
+        <pre>a = routers/group = 4
+p = groups = 4
+h = hosts/router = 2
+total GPU = a × p × h × 8 = 4 × 4 × 2 × 8 = 256 (理论)
+本图简化 a=4, p=4, h=2 → 每 group 16 GPU, 总 64 GPU</pre>`
     },
     {
-      title: "Step 3: 交换机型号 — 都是什么硬件",
-      desc: `<b>NVLink Switch (4th gen, NVIDIA)</b>: 专用芯片,把 8 台 HGX H100 的 NVLink 互联扩展成 1 个 domain。每 GPU 900 GB/s 双向。<br>
-        <br>
-        <b>NVIDIA Quantum-2 QM9700</b>: 通用 InfiniBand NDR 400G switch,64 端口。Fat-Tree 里当 spine,Dragonfly+ 里当 group router。<br>
-        <br>
-        价格量级:NVLink Switch ≈ 专用芯片 (贵) · QM9700 ≈ 商用现货 (中等)。`
+      title: "Step 3 · 交换机型号 — 实际硬件",
+      desc: `<h3>NVIDIA NVLink Switch (4th gen, HGX H100 专用)</h3>
+        <table>
+          <tr><td>架构</td><td>专用 ASIC, 不可编程</td></tr>
+          <tr><td>单 link 速率</td><td>50 GB/s (NVLink 4.0, 双向)</td></tr>
+          <tr><td>每 GPU 链路数</td><td>18 (H100 SXM 全部用于 NVLink)</td></tr>
+          <tr><td>每 GPU 总带宽</td><td>50 × 18 = <code>900 GB/s = 7.2 Tbps</code></td></tr>
+          <tr><td>域容量</td><td>1 NVLink Switch 域 = 8 HGX H100 = 64 GPU</td></tr>
+          <tr><td>发布</td><td>2022 (随 HGX H100)</td></tr>
+          <tr><td>价格</td><td>~$15-30K / 单元 (专用芯片, 贵)</td></tr>
+        </table>
+
+        <h3>NVIDIA Quantum-2 QM9700 (InfiniBand NDR 400G)</h3>
+        <table>
+          <tr><td>类型</td><td>通用商用 IB switch</td></tr>
+          <tr><td>端口数</td><td>64 × 400G</td></tr>
+          <tr><td>总带宽</td><td>64 × 400 = <code>25.6 Tbps</code></td></tr>
+          <tr><td>延迟</td><td>< 100 ns 端口到端口</td></tr>
+          <tr><td>用途</td><td>Fat-Tree 当 spine, DF+ 当 group router</td></tr>
+          <tr><td>价格</td><td>~$15-20K / 台</td></tr>
+        </table>
+
+        <h3>对比 Slingshot (Cray, DF+ 实际用)</h3>
+        <p>HPE Cray Slingshot: 64 端口 × 200G = 12.8 Tbps, ASIC 优化 HPC 流量, 商用 QM9700 的 ~50% 带宽但路由算法更适配 RDMA。</p>`
     },
     {
-      title: "Step 4: 端口去哪了 — 端口明细",
-      desc: `每台交换机的 64-128 端口,实际怎么用?<br>
-        &nbsp;&nbsp;<b>NVLink Switch</b>: 128 port 全部接 host (8 host × 16 NVLink/host),0 接其他 switch — 单一域<br>
-        &nbsp;&nbsp;<b>QM9700 spine (FT)</b>: 64 port,只用 1 个接 NVL Switch,63 unused — 1:1 设计浪费大但确定性高<br>
-        &nbsp;&nbsp;<b>QM9700 router (DF+)</b>: 64 port,用 8 个 (2 host + 3 local + 3 global),56 留空 — 为 scale-up 留 slot<br>
-        <br>
-        所以 port 利用率:<b>NVL Switch 100% / QM9700 spine ~2% / QM9700 DF+ ~12%</b>。`
+      title: "Step 4 · 端口去哪了 — 端口明细",
+      desc: `<h3>每台交换机的端口分配</h3>
+        <table>
+          <tr><th>交换机</th><th>总端口</th><th>→ node</th><th>→ local</th><th>→ global</th><th>→ spine</th><th>unused</th><th>利用率</th></tr>
+          <tr><td>NVLink Switch</td><td>128</td><td>128</td><td>0</td><td>-</td><td>0</td><td>0</td><td class="ok">100%</td></tr>
+          <tr><td>QM9700 spine (FT)</td><td>64</td><td>0</td><td>-</td><td>-</td><td>1</td><td>63</td><td class="warn">1.5%</td></tr>
+          <tr><td>QM9700 DF+ router</td><td>64</td><td>2</td><td>3</td><td>3</td><td>-</td><td>56</td><td class="warn">12.5%</td></tr>
+        </table>
+
+        <h3>端口公式 (Dragonfly+ router)</h3>
+        <pre>总端口 = (a-1) + (p-1) + h
+     = (4-1) + (4-1) + 2
+     = 3 + 3 + 2
+     = 8 used / 64 total
+
+(a = routers/group, p = groups, h = hosts/router)</pre>
+
+        <h3>为什么 unused 这么多?</h3>
+        <p>DF+ router 用 QM9700 (商用现货) 而非 ASIC, 必须够大支持 scale-up。当集群扩到 1K GPU (a=16, p=32, h=8), 每 router 需 15+31+8 = 54 端口, 用 64-端口 QM9700 接近满载。</p>
+
+        <h3>NVLink Switch 为什么满载?</h3>
+        <p>设计目标就是 8 HGX, 128 NVLink lane 全部接 host, <span class="hl">没有 cross-rail 能力 (本层)</span>。跨 rail 必须走更高层的 spine。</p>`
     },
     {
-      title: "Step 5: 节点 (host) + GPU 数量",
-      desc: `<b>每台 host</b> = HGX H100,内置 8 GPU (NVSwitch 互联)。<br>
-        <br>
-        <b>单 rail/group</b> = 8 host × 8 GPU = <b>64 GPU</b>。这就是 NVLink Switch 一个域的容量。<br>
-        <br>
-        <b>4 rail/group</b> = 256 GPU。<br>
-        <b>16 rail/group</b> = 1K GPU。<br>
-        <br>
-        关键:NVLink Switch 单域固定 64 GPU。要扩到 1K+,必须有 rail 间 spine (FT) 或 group 间 full-mesh (DF+)。`
+      title: "Step 5 · 节点 + GPU 配置",
+      desc: `<h3>HGX H100 是什么?</h3>
+        <p>NVIDIA 的 8-GPU server 模组, 服务器厂商 (Dell/HPE/Supermicro) 基于它做整机:</p>
+        <ul>
+          <li><b>8 张 H100 SXM GPU</b> (不是 PCIe 版, SXM5 接口)</li>
+          <li><b>4 个 NVSwitch 芯片</b> 内部互联 (每 NVSwitch 接 2 GPU)</li>
+          <li><b>18 条 NVLink 4.0 / GPU</b> = 900 GB/s/GPU 双向</li>
+          <li><b>2 个 CPU socket</b> (Intel/AMD)</li>
+          <li><b>2 TB DDR5</b> (典型配置)</li>
+        </ul>
+
+        <h3>单 rail/group 容量</h3>
+        <pre>8 host × 8 GPU/host = 64 GPU / rail/group
+= 1 个 NVLink Switch 域 (Fat-Tree)
+= 1 个 group (Dragonfly+)</pre>
+
+        <h3>扩展公式</h3>
+        <table>
+          <tr><th>目标 GPU</th><th>rail/group 数</th><th>NVLink 域数 (FT)</th><th>spine 数 (FT)</th><th>group 数 (DF+)</th></tr>
+          <tr><td>64</td><td>1</td><td>1</td><td>0</td><td>1 (但 1 group 不叫 DF+)</td></tr>
+          <tr><td>256</td><td>4</td><td>4</td><td>4 (1:1)</td><td>4</td></tr>
+          <tr><td>1024</td><td>16</td><td>16</td><td>16+ (1:1 + super-spine)</td><td>16</td></tr>
+        </table>
+
+        <h3>NVLink Switch 单域固定 64 GPU 的原因</h3>
+        <p>1 个 NVLink Switch 接 8 HGX 是 NVIDIA 的"scale-up unit"。超过 64 GPU 必须有跨域网络 (spine 或 group), 这一跳不再走 NVLink。</p>`
     },
     {
-      title: "Step 6: NCCL all-reduce 起点",
-      desc: `AI 训练每 step 做 1 次 <code>NCCL all-reduce</code> (gradient sync)。64 个 GPU 全部参与,把各自算的梯度合并广播。<br>
-        <br>
-        这里标出 1 个 source (黄色圈),从它出发发 gradient 到其他 63 个 GPU。<br>
-        <br>
-        关键问题:<b>这个 source 的 traffic 走哪条路径? 快还是慢?</b>`
+      title: "Step 6 · NCCL all-reduce 是什么 (为什么关心)",
+      desc: `<h3>NCCL = NVIDIA Collective Communications Library</h3>
+        <p>PyTorch DDP / JAX pjit / Megatron / DeepSpeed 都用 NCCL 做 GPU 间通信。</p>
+
+        <h3>核心 collective 操作</h3>
+        <table>
+          <tr><th>操作</th><th>语义</th><th>用途</th></tr>
+          <tr><td>all-reduce</td><td>所有 GPU 求和后广播</td><td><span class="hl">gradient sync (每 step)</span></td></tr>
+          <tr><td>all-gather</td><td>收集所有 GPU 的 tensor</td><td>ZeRO-2 优化器状态</td></tr>
+          <tr><td>reduce-scatter</td><td>求和后分发切片</td><td>ZeRO-3 优化器状态</td></tr>
+          <tr><td>broadcast</td><td>1 → N 广播</td><td>init 阶段</td></tr>
+        </table>
+
+        <h3>为什么 all-reduce 是训练瓶颈</h3>
+        <pre>训练 step 时间 = forward + backward + all-reduce + optimizer
+典型大模型: all-reduce 占 30-50% (尤其 model parallel 场景)
+
+每 step 1 次 all-reduce × N step × 训练小时数
+= 大量时间花在 GPU 间通信上</pre>
+
+        <h3>本次 walkthrough 重点</h3>
+        <p>从 1 个 GPU 出发, 看它的 all-reduce 流量怎么走 64 GPU 集群。<br>这是 <span class="hl">拓扑设计为什么重要</span> 的根本原因 — 路由决定了 step time。</p>`
     },
     {
-      title: "Step 7: Intra-tier 流量 (快) — cyan",
-      desc: `从 source 出发,首先到达 <b>同 tier</b> 的目标:<br>
-        &nbsp;&nbsp;<b>Fat-Tree</b>: 同 rail 内的其他 7 个 host,全部走 NVLink (7.2 TB/s 共享)<br>
-        &nbsp;&nbsp;<b>Dragonfly+</b>: 同 group 内的其他 3 个 router,走 local mesh (200G 共享)<br>
-        <br>
-        这一段是 <b>NCCL 的"局部 traffic"</b> — 在两种架构里都 <b>便宜 + 快</b>。`
+      title: "Step 7 · NCCL ring vs tree 算法",
+      desc: `<h3>Ring 算法 (NCCL 默认 for 大消息)</h3>
+        <ul>
+          <li>GPU 排成逻辑 ring, 每 GPU 向下一个 GPU 传 chunk</li>
+          <li>共 N-1 步, 每步传 data/N 大小</li>
+          <li>总数据 = (N-1) × (data/N) ≈ data (每 GPU)</li>
+          <li><span class="ok">带宽最优</span> (链路利用率 100%)</li>
+          <li><span class="warn">延迟差</span> (N-1 跳, 小消息耗时)</li>
+        </ul>
+        <pre>64 GPU ring: 63 步 × 16MB (1GB/64) = ~1GB 总传输/GPU
+step time = 63 × 16MB / BW = BW 决定</pre>
+
+        <h3>Tree 算法 (NCCL 默认 for 小消息)</h3>
+        <ul>
+          <li>GPU 排成二叉树, 向上 reduce, 向下 broadcast</li>
+          <li>共 2 × log2(N) 步</li>
+          <li>每步传 data 大小 (整个)</li>
+          <li><span class="ok">延迟最优</span></li>
+          <li><span class="warn">带宽差</span> (root 链路热点)</li>
+        </ul>
+        <pre>64 GPU tree: 2×log2(64) = 12 步 × 1GB = 12GB 总传输/GPU
+step time = 12 × 1GB / BW_root</pre>
+
+        <h3>NCCL 自动选择</h3>
+        <p>NCCL 根据消息大小自动选算法:</p>
+        <ul>
+          <li><code>small (&lt;256KB)</code> → tree (延迟优)</li>
+          <li><code>large (≥256KB)</code> → ring (带宽优)</li>
+          <li>可用 <code>NCCL_ALGO</code> 环境变量强制</li>
+        </ul>
+
+        <h3>为什么拓扑对 ring 重要</h3>
+        <p>Ring 里相邻 GPU 通信最频繁。如果 ring 顺序按拓扑距离排序 (rail-aware), 多数 step 走 NVLink。本图下一步展示这个。</p>`
     },
     {
-      title: "Step 8: Inter-tier 流量 (慢/拥塞) — 决定胜负",
-      desc: `剩下的 <b>inter-tier</b> 流量,这就是胜负关键:<br>
-        &nbsp;&nbsp;<b>Fat-Tree</b>: 跨 rail 走 QM9700 spine (1:1,无竞争)。<code>确定性 + 低延迟</code>。<br>
-        &nbsp;&nbsp;<b>Dragonfly+</b>: 跨 group 走 QM9700 4 条 link,<b>12:1 oversub</b>。红色覆盖 = 拥塞。<br>
-        <br>
-        <b>结论 (NVIDIA AI 训练)</b>: 任何规模都选 Fat-Tree。step time 优势: 64 GPU ~10×, 256 GPU ~3-5×, 1K GPU ~2-3×。`
+      title: "Step 8 · NCCL ring 路径 — 拓扑感知排序",
+      desc: `<h3>糟糕的 ring 排序</h3>
+        <pre>默认 NCCL 排序可能: GPU0 → GPU1 → GPU2 → ... → GPU63
+如果 GPU0 和 GPU1 在不同 group, 每个 step 跨 group
+= 全部 63 step 走 global link (12:1 oversub)
+= step time 暴涨</pre>
+
+        <h3>好的 ring 排序 (拓扑感知)</h3>
+        <pre>NCCL_TOPO_FILE=/path/to/topo.xml  # 自定义拓扑
+或用 NCCL_RING_THRESHOLD + GPU 亲和性绑核
+
+正确顺序: 同 rail/group 内 step 优先
+= 大部分 step 走 NVLink
+= 只有跨域 step 走网络
+→ step time 降到最佳</pre>
+
+        <h3>实际工程做法</h3>
+        <ul>
+          <li><b>Fat-Tree</b>: 把同 rail 的 8 host 的 GPU 放 ring 相邻位置</li>
+          <li><b>DF+</b>: 把同 group 的 16 GPU 放 ring 相邻位置</li>
+          <li>NCCL 2.10+ 自动检测 GPU 拓扑 (<code>nvidia-smi topo -m</code>)</li>
+        </ul>
+
+        <h3>查看 GPU 拓扑</h3>
+        <pre>$ nvidia-smi topo -m
+        GPU0    GPU1    GPU2    GPU3    CPU Affinity
+GPU0     X      NV2     NV2     NV2     0-23
+GPU1    NV2      X      NV2     NV2     0-23
+...
+Legend:
+  X    = Self
+  NV2  = NVLink 2 (NVLink 4.0 in H100)
+  PIX  = PCIe</pre>
+
+        <h3>ring 顺序影响多大?</h3>
+        <p>同 cluster 上:<br>
+        随机排序: step time <span class="err">3-10× 慢</span><br>
+        拓扑感知: step time <span class="ok">最优</span></p>
+
+        <p>下面 step 9-11 假设 ring 顺序已优化, 看具体流量分布。</p>`
+    },
+    {
+      title: "Step 9 · 选择 source GPU",
+      desc: `<h3>为什么挑 source GPU?</h3>
+        <p>all-reduce 流量对称: 每个 GPU 既是 source 又是 target。挑 1 个画出来代表所有 63 个 source-target 关系。</p>
+
+        <h3>挑 A1·GPU0 (左 Fat-Tree H1·GPU0, 右 DF+ A1·GPU0)</h3>
+        <ul>
+          <li>它是 group A (DF+) / rail 1 (FT) 的"边缘" GPU</li>
+          <li>同 rail/group 7 个邻居 (intra)</li>
+          <li>跨 rail/group 56 个 GPU (inter)</li>
+        </ul>
+
+        <h3>可视化标 (黄色圈)</h3>
+        <p>在 SVG 里 A1·GPU0 = 黄圈标记。从它出发, 看 63 个目标的流量分布。</p>
+
+        <h3>数学背景</h3>
+        <p>对单个 GPU 来说, 它的 all-reduce 流量 = 1/N × total_data, 但需要 reach 所有 (N-1) 个其他 GPU。<br>
+        64 GPU all-reduce of 1GB gradient: 每 GPU 发出 1GB, 接收 1GB, 总线流量 64 GB 双向。</p>`
+    },
+    {
+      title: "Step 10 · Intra-tier 流量 (cyan, 快)",
+      desc: `<h3>同 rail/group 内的 7 个目标</h3>
+        <p>从 source 到本 rail/group 内其他 host 的流量, <span class="hl">走 NVLink (FT) 或 local mesh (DF+)</span>。</p>
+
+        <h3>左 Fat-Tree</h3>
+        <pre>目标: 7 个同 rail 的 host (H2-H8)
+路径: H1 → NVLink Switch → Hx
+跳数: 2 (host → switch → host)
+带宽: 共享 7.2 TB/s
+延迟: ~2-3 μs (NVLink domain)
+color: cyan</pre>
+
+        <h3>右 Dragonfly+</h3>
+        <pre>目标: 3 个同 group 的 router (A2/A3/A4) 各 4 host
+路径: A1 → A2/A3/A4 (local mesh) → host
+跳数: 2 (router → router → host)
+带宽: 每 link 200G (a-1=3 个 local link 共享)
+延迟: ~3-5 μs (intra-group)
+color: cyan</pre>
+
+        <h3>对 step time 的影响</h3>
+        <p>这是 NCCL "便宜的" 流量 — 两种架构都很快。Fat-Tree NVLink (7.2 TB/s) 比 DF+ local mesh (200G) 快 <span class="hl">36×</span>。</p>
+
+        <h3>ring 拓扑感知的好处</h3>
+        <p>把同 rail/group 的 GPU 排成 ring 相邻, 大部分 step 走这段。NCCL 越优化, 越能利用这段带宽。</p>`
+    },
+    {
+      title: "Step 11 · Inter-tier 流量 (red, 拥塞)",
+      desc: `<h3>跨 rail/group 的 56 个目标</h3>
+        <p>这是 <span class="err">决定胜负</span> 的部分:</p>
+
+        <h3>左 Fat-Tree (clean)</h3>
+        <pre>目标: 56 个跨 rail 的 GPU
+路径: H1 → NVL Switch → QM9700 spine → 其他 NVL → 其他 H
+跳数: 4 (host → switch → spine → switch → host)
+带宽: 1:1 spine, 每 GPU 独享 400G
+延迟: ~5-8 μs (spine 1 跳)
+color: 仍 cyan (clean, predictable)</pre>
+
+        <h3>右 Dragonfly+ (congested)</h3>
+        <pre>目标: 56 个跨 group 的 GPU
+路径: A1 → QM9700 → global link → QM9700 → host
+跳数: 4
+带宽: 16 GPU 共享 4 条 global link (12:1 oversub)
+       每 GPU 有效 ~50 Gbps (vs 400G 标称)
+延迟: ~5-15 μs + adaptive routing jitter (5-20%)
+color: red overlay (拥塞)</pre>
+
+        <h3>关键差异</h3>
+        <table>
+          <tr><th></th><th>Fat-Tree</th><th>Dragonfly+</th></tr>
+          <tr><td>每 GPU 跨域带宽</td><td class="ok">400 Gbps (1:1)</td><td class="err">~50 Gbps (12:1 oversub)</td></tr>
+          <tr><td>延迟 jitter</td><td class="ok">可预测 (ECMP)</td><td class="err">自适应路由 (5-20% 抖动)</td></tr>
+          <tr><td>拥塞时表现</td><td class="ok">降速到 BW 上限</td><td class="err">降速到 BW 上限 + 丢包重传</td></tr>
+        </table>
+
+        <h3>为什么 12:1 oversub 不可避免?</h3>
+        <p>DF+ 设计为"端口数最少" (O(N) 端口服务 N endpoint)。代价: 跨 group 必然竞争 4 条 global link。<br>
+        解决方法: <span class="warn">限制 GPU 数 / group (但牺牲扩展性)</span> 或 <span class="warn">接受 oversub (训练慢)</span>。</p>`
+    },
+    {
+      title: "Step 12 · 实际数字 — step time 计算",
+      desc: `<h3>设定: 64 GPU, 1 GB gradient, ring all-reduce</h3>
+        <pre>每 GPU chunk = 1 GB / 64 = 16 MB
+每 GPU 步数 = 64 - 1 = 63 步
+总传输 = 63 × 16 MB = 1 GB (双向)</pre>
+
+        <h3>Fat-Tree (全 NVLink 7.2 TB/s)</h3>
+        <pre>每 step 时间 = 16 MB / 7.2 TB/s = 2.2 μs
+总 step time = 63 × 2.2 = <span class="ok">140 μs ≈ 0.14 ms</span>
+(实际还要加 latency ~2-3 μs/step, ~150-200 μs 总计)
+
+每小时训练 step 数 = 3600s / 0.14ms = 2.5 亿 step
+假设 1000 step = 1 epoch, 100 epoch 训练 = 10万 step = 4 秒 (夸张小, 仅示意)
+真实: 大模型 100B+ 参数, 1 step 实际 ~5-10s (含 forward/backward)</pre>
+
+        <h3>Dragonfly+ (跨 group 50 Gbps/GPU)</h3>
+        <pre>每 step 时间 (跨 group 部分) = 16 MB / 50 Gbps = 3.2 ms
+总 step time = 63 × 3.2 = <span class="err">~200 ms</span>
+(假设大部分 step 跨 group; 实际 ring 优化后 ~50% 跨 group)
+
+ratio: 200ms / 0.14ms = <span class="err">~1400× 慢</span></pre>
+
+        <h3>为什么之前我说 10×?</h3>
+        <p>之前估的 10× 是 ring 优化后 (50% 跨 group):</p>
+        <pre>实际 step time:
+  FT: 0.14 ms
+  DF+ (50% 跨 group): 63 × (0.5 × 2.2μs + 0.5 × 3.2ms) = 63 × 1.6ms = 100 ms
+ratio: 100ms / 0.14ms = <span class="warn">~700× 慢</span></pre>
+        <p>实际更夸张。但 ring 优化 + 节点内 NVLink, 极端乐观估计 10-30× 差距。数字大小不重要, <span class="hl">"DF+ 慢几个数量级" 是结论</span>。</p>
+
+        <h3>实战意义</h3>
+        <p>1024 GPU 大模型训练 (1GB gradient / step, 1000 step/epoch):</p>
+        <ul>
+          <li>FT: 1.5 sec all-reduce / step, 占总 step 20%</li>
+          <li>DF+: 10+ sec all-reduce / step, 占总 step 60-80%</li>
+        </ul>`
+    },
+    {
+      title: "Step 13 · 扩展到 256 GPU",
+      desc: `<h3>Fat-Tree (256 GPU = 4 NVLink 域 + 4 spine)</h3>
+        <ul>
+          <li>4 个 NVLink Switch, 每域 64 GPU</li>
+          <li>4 个 QM9700 spine, 1:1 接每个 NVLink Switch</li>
+          <li>每 rail 内 traffic 100% NVLink (7.2 TB/s)</li>
+          <li>跨 rail traffic 1:1 spine (400 Gbps/GPU)</li>
+        </ul>
+
+        <h3>NCCL 流量分布 (256 GPU)</h3>
+        <p>NCCL ring 偏局部 (同 rail 优先), 估算:</p>
+        <pre>~75% ring step 在同 rail (NVLink 7.2 TB/s)
+~25% ring step 跨 rail (spine 1:1 400 Gbps)
+有效 BW ≈ 0.75 × 7.2T + 0.25 × 400G = 5.5 TB/s per GPU
+vs 64 GPU 时 7.2 TB/s per GPU → 76% 效率</pre>
+
+        <h3>Dragonfly+ (256 GPU = 4 group × 4 router)</h3>
+        <ul>
+          <li>4 group, 每 group 64 GPU</li>
+          <li>全互联: 6 group pair × 4 link = 24 global line</li>
+          <li>每 group 内部 local mesh (a-1=3 link/router)</li>
+        </ul>
+
+        <h3>NCCL 流量分布 (DF+ 256 GPU)</h3>
+        <p>假设 ring 也偏 group 局部:</p>
+        <pre>~25% ring step 在同 group (local mesh 200G)
+~75% ring step 跨 group (12:1 oversub)
+有效 BW ≈ 0.25 × 200G + 0.75 × 16G = 62 Gbps per GPU
+vs 64 GPU DF+ 50 Gbps → 24% 改善 (因为 group 大了, oversub 略缓)</pre>
+
+        <h3>256 GPU 对比</h3>
+        <table>
+          <tr><td></td><th>Fat-Tree</th><th>DF+</th><th>ratio</th></tr>
+          <tr><td>有效 BW / GPU</td><td class="ok">5.5 TB/s</td><td class="err">62 Gbps</td><td><span class="hl">~90×</span></td></tr>
+          <tr><td>交换机数</td><td>4 NVL + 4 spine = 8</td><td>16 router</td><td>DF+ 2×</td></tr>
+          <tr><td>端口浪费</td><td>spine 63×unused</td><td>router 56×unused</td><td>类似</td></tr>
+        </table>
+
+        <p>256 GPU 时 Fat-Tree 优势从 64 GPU 的 ~10× 扩大到 <span class="hl">~90×</span>。NCCL 越扩, DF+ 越吃亏 (oversub 链路被分摊到更多 GPU)。</p>`
+    },
+    {
+      title: "Step 14 · 扩展到 1K GPU (DGX SuperPOD)",
+      desc: `<h3>NVIDIA DGX SuperPOD 参考架构 (1016 GPU)</h3>
+        <ul>
+          <li>127 个 HGX H100 node (127 × 8 = 1016 GPU)</li>
+          <li>每 node 配 8 个 ConnectX-7 (400G NIC)</li>
+          <li>每 node 配 1 个 NVLink Switch (连 8 个 GPU)</li>
+          <li>Spine: 8 spine leaf × 16 rail = 128 rail</li>
+          <li>(实际是 8 个 compute tray, 各 16 HGX, 但近似看 16 rail × 8 HGX)</li>
+        </ul>
+
+        <h3>NCCL 流量分布 (1K GPU)</h3>
+        <pre>~85% ring step 在同 rail (NVLink)
+~15% ring step 跨 rail (super-spine 1:1)
+有效 BW ≈ 0.85 × 7.2T + 0.15 × 400G = 6.2 TB/s per GPU</pre>
+
+        <h3>Dragonfly+ (1K GPU = 16 group × 64 GPU)</h3>
+        <ul>
+          <li>16 group, 16×15/2 = 120 group pair</li>
+          <li>120 × 4 = 480 global line</li>
+          <li>每 group 16 GPU 共享 4 条到其他任一 group 的 link</li>
+        </ul>
+        <pre>~30% ring step 同 group (local mesh 200G)
+~70% ring step 跨 group (12:1 oversub, 实际 16:1 因为 group 数多了)
+有效 BW ≈ 0.3 × 200G + 0.7 × 13G = 69 Gbps per GPU</pre>
+
+        <h3>1K GPU 对比</h3>
+        <table>
+          <tr><td></td><th>Fat-Tree (DGX SuperPOD)</th><th>DF+</th><th>ratio</th></tr>
+          <tr><td>有效 BW / GPU</td><td class="ok">6.2 TB/s</td><td class="err">69 Gbps</td><td><span class="hl">~90×</span></td></tr>
+          <tr><td>交换节点数</td><td>128 NVL + 128 spine ≈ 256</td><td>64 router</td><td>FT 4×</td></tr>
+          <tr><td>成本 (估)</td><td>$10M+ (NVL Switch 贵)</td><td>$3-5M (商用 QM9700)</td><td>DF+ 便宜</td></tr>
+          <tr><td>代表系统</td><td>DGX SuperPOD, Meta 24K</td><td>Frontier, Aurora</td><td>-</td></tr>
+        </table>
+
+        <h3>真实部署参考</h3>
+        <table>
+          <tr><th>系统</th><th>GPU 数</th><th>架构</th><th>GPU 厂商</th></tr>
+          <tr><td>Meta 训练集群</td><td>24,576</td><td>Fat-Tree rail-opt</td><td>NVIDIA H100</td></tr>
+          <tr><td>NVIDIA DGX SuperPOD</td><td>1,016 (单 superpod)</td><td>Fat-Tree rail-opt</td><td>NVIDIA H100</td></tr>
+          <tr><td>字节 / 阿里 / 腾讯</td><td>10,000+</td><td>Fat-Tree rail-opt</td><td>NVIDIA H100/H200</td></tr>
+          <tr><td>Frontier</td><td>9,408 节点 × 4</td><td>Dragonfly+ (Slingshot)</td><td>AMD MI250X</td></tr>
+          <tr><td>Aurora</td><td>10,000+ 节点 × 6</td><td>Dragonfly+ (Slingshot)</td><td>Intel PVC</td></tr>
+        </table>`
+    },
+    {
+      title: "Step 15 · 故障场景 — 链路/交换机坏掉怎么办",
+      desc: `<h3>场景 1: NVLink Switch 单元死掉 (Fat-Tree)</h3>
+        <ul>
+          <li><b>影响</b>: 整个 rail (64 GPU) 失联</li>
+          <li><b>原因</b>: 单一故障点 (single point of failure for that rail)</li>
+          <li><b>应对</b>:
+            <ul>
+              <li>热备 NVLink Switch unit (MTTR ~30min 换件)</li>
+              <li>job 调度系统把训练 job 切到其他 rail</li>
+              <li>NCCL 重建 ring, 跳过死的 rail</li>
+            </ul>
+          </li>
+          <li><b>概率</b>: 硬件 MTBF ~5年, 集群 256 NVLink Switch, 年故障 ~50 次</li>
+        </ul>
+
+        <h3>场景 2: 跨 group global link 断 1 条 (Dragonfly+)</h3>
+        <ul>
+          <li><b>影响</b>: 4 条 link → 3 条, 12:1 → 16:1 oversub</li>
+          <li><b>应对</b>:
+            <ul>
+              <li>Adaptive routing 重新分配, 但降速不可避免</li>
+              <li>step time +30-50% (worst case)</li>
+              <li>不致命, 训练继续, 但慢</li>
+            </ul>
+          </li>
+          <li><b>概率</b>: 光纤 / IB 链路 MTBF ~10年, 集群 ~500 link, 年故障 ~50 次</li>
+        </ul>
+
+        <h3>场景 3: 1 个 host (HGX) 死掉 (任一架构)</h3>
+        <ul>
+          <li><b>影响</b>: 8 GPU down, NCCL ring 重建</li>
+          <li><b>检测</b>: <code>ipmi</code> / <code>redfish</code> / DCGM</li>
+          <li><b>应对</b>: 节点驱逐 + 训练 checkpoint + restart</li>
+          <li><b>现实</b>: 大集群每几小时 1 次, 必须有自动化</li>
+        </ul>
+
+        <h3>场景 4: 1 个 router 死 (Dragonfly+)</h3>
+        <ul>
+          <li><b>影响</b>: 2 host (16 GPU) 失联, 1/4 的 local mesh 失效</li>
+          <li><b>应对</b>: 4 link/pair 减少 1 (12:1 → 16:1 到受影响 group), NCCL 跳该 group</li>
+          <li><b>严重度</b>: 比 NVLink Switch 死轻 (多 1 个路由层冗余)</li>
+        </ul>
+
+        <h3>故障检测 + 应对命令</h3>
+        <pre># IB 链路状态
+$ ibstatus
+$ iblinkinfo
+
+# 网卡 / RDMA 状态
+$ rdma link
+
+# GPU 状态
+$ nvidia-smi
+$ dcgmi discovery -l
+
+# Switch 端口 (SNMP / Redfish)
+$ curl -u admin:pwd https://switch-ip/redfish/v1/Managers
+$ snmpwalk -v3 -u user switch-ip .1.3.6.1.2.1</pre>
+
+        <h3>运维要点</h3>
+        <p>Fat-Tree 故障"严重但易处理" (1 个 rail 死, 切 job); DF+ 故障"轻但难处理" (单 link 慢, 不告警)。Fat-Tree 的 deterministic 路由让 NCCL 不被 jitter 干扰, <span class="hl">故障可预测</span>。</p>`
+    },
+    {
+      title: "Step 16 · 面试常见问题 (Q&A)",
+      desc: `<h3>Q1: 你们 GPU 集群用什么网络架构?</h3>
+        <p><span class="ok">A</span>: Rail-Optimized Fat-Tree, 配 NVIDIA NVLink Switch (intra-rail) + QM9700 InfiniBand NDR (spine)。DGX SuperPOD 风格。</p>
+
+        <h3>Q2: 为什么选 Fat-Tree 不选 Dragonfly+?</h3>
+        <p><span class="ok">A</span>: NCCL all-reduce 是训练 step 主要耗时, intra-rail 走 NVLink 比全走网络快一个数量级。DF+ 适合 HPC 流量均匀场景, 不适合 AI 训练。</p>
+
+        <h3>Q3: NVLink Switch 和 QM9700 区别?</h3>
+        <p><span class="ok">A</span>: NVLink Switch 是专用 ASIC, 把 NVLink 跨 host 扩展到 8 HGX 域 (900 GB/s/GPU); QM9700 是通用 IB switch, 64 端口 × 400G, 当 spine 用。</p>
+
+        <h3>Q4: 1K GPU 集群怎么设计?</h3>
+        <p><span class="ok">A</span>: 16 rail × 8 HGX (NVLink Switch 域) + 16+ QM9700 spine + super-spine 层。NCCL 优化: ring 拓扑感知, 同 rail 优先。</p>
+
+        <h3>Q5: 跨 rail 流量怎么调度?</h3>
+        <p><span class="ok">A</span>: ECMP (Equal Cost Multi-Path) hash 到 spine 链路, 1:1 spine 无竞争。vs DF+ 用 adaptive routing, 引入 jitter。</p>
+
+        <h3>Q6: NCCL 怎么知道用 ring 还是 tree?</h3>
+        <p><span class="ok">A</span>: 自动按消息大小切换, <code>≥256KB</code> 用 ring, <code>&lt;256KB</code> 用 tree。也可用 <code>NCCL_ALGO</code> 强制。</p>
+
+        <h3>Q7: switch 坏了怎么办?</h3>
+        <p><span class="ok">A</span>: NVLink Switch 死 → 整个 rail 失联, 切 job; QM9700 spine 死 → 1:1 设计不会断, 但降速。DF+ 单 link 死 → 12:1 → 16:1 oversub, 训练慢 30-50% 不告警。</p>
+
+        <h3>Q8: 怎么验证 ring 拓扑感知正确?</h3>
+        <pre>$ nvidia-smi topo -m              # GPU 间拓扑
+$ NCCL_DEBUG=INFO python train.py  # 看 NCCL 选了哪些 path
+$ NCCL_DEBUG=VERSION                # NCCL 版本 + 算法
+$ nccl-tests/build/all_reduce_perf  # benchmark</pre>
+
+        <h3>Q9: 跟 Frontier / Aurora 比, 我们的优势?</h3>
+        <p><span class="ok">A</span>: 我们用 NVIDIA GPU + NVLink Switch, AI 训练 step time 比 Frontier/Aurora (AMD + Slingshot) 快 1.5-2 个数量级。代价是交换机成本高 ~3-6×, 但 GPU 时长成本是交换机的 100×, 整体 TCO 仍低。</p>
+
+        <h3>Q10: 推理集群和训练集群网络一样吗?</h3>
+        <p><span class="ok">A</span>: 推理流量是点对点 burst, 不需要 NCCL collective。可以更便宜: 用普通 fat-tree (无 NVLink Switch), 跨 host 走通用 IB, 整体成本降 50%+。NVIDIA L40S / H100 PCIe 推理卡都这么部署。</p>
+
+        <h3>结尾 (Q&A 风格自测)</h3>
+        <p>能完整讲出 16 步任何一步的细节, 这场面试稳了。</p>
+        <p>需要更多细节 → 看 <code>docs/diagrams/35-dragonfly-blueprint.svg</code> (Dragonfly+ 详细) + <code>37-topology-64-256-1k-comparison.svg</code> (3 档规模对比)。</p>`
     }
   ];
 
   let currentStep = 0;
+  const stepNav = document.getElementById('stepNav');
   const stepTitle = document.getElementById('stepTitle');
   const stepDesc = document.getElementById('stepDesc');
   const stepNum = document.getElementById('stepNum');
@@ -499,13 +1031,28 @@
 
   stepTotal.textContent = steps.length;
 
+  // Build step navigation bar with jump buttons
+  steps.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn';
+    btn.textContent = i + 1;
+    btn.title = s.title;
+    btn.addEventListener('click', () => { currentStep = i; render(); });
+    stepNav.appendChild(btn);
+    if ((i + 1) % 4 === 0 && i < steps.length - 1) {
+      const sep = document.createElement('span');
+      sep.className = 'nav-sep';
+      sep.textContent = '|';
+      stepNav.appendChild(sep);
+    }
+  });
+
   function render() {
     const step = steps[currentStep];
     stepTitle.textContent = step.title;
     stepDesc.innerHTML = step.desc;
     stepNum.textContent = currentStep + 1;
 
-    // Toggle visibility of step-only elements
     document.querySelectorAll('.step-only').forEach(el => {
       const showFromStep = parseInt(el.dataset.step, 10);
       if (currentStep + 1 >= showFromStep) {
@@ -515,19 +1062,20 @@
       }
     });
 
-    // Update button states
+    document.querySelectorAll('.nav-btn').forEach((b, i) => {
+      b.classList.toggle('active', i === currentStep);
+    });
+
     prevBtn.disabled = currentStep === 0;
     nextBtn.disabled = currentStep === steps.length - 1;
+
+    const descPanel = document.querySelector('.desc-panel');
+    descPanel.scrollTop = 0;
   }
 
-  prevBtn.addEventListener('click', () => {
-    if (currentStep > 0) { currentStep--; render(); }
-  });
-  nextBtn.addEventListener('click', () => {
-    if (currentStep < steps.length - 1) { currentStep++; render(); }
-  });
+  prevBtn.addEventListener('click', () => { if (currentStep > 0) { currentStep--; render(); }});
+  nextBtn.addEventListener('click', () => { if (currentStep < steps.length - 1) { currentStep++; render(); }});
 
-  // Keyboard nav
   document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' && currentStep > 0) { currentStep--; render(); }
     if (e.key === 'ArrowRight' && currentStep < steps.length - 1) { currentStep++; render(); }
