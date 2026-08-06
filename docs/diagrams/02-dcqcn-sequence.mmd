@@ -1,0 +1,22 @@
+%% DCQCN Sequence - Data Center Quantized Congestion Notification
+%% Source: docs/05-rdma-and-roce.md §3.3
+%% 用 mmdc 渲染： mmdc -i 02-dcqcn-sequence.mmd -o 02-dcqcn-sequence.svg
+
+sequenceDiagram
+    participant Sender as 发送端 NIC
+    participant Switch as 交换机
+    participant Receiver as 接收端 NIC
+    participant RP as 发送端的 RP
+
+    Sender->>Switch: 1. 发送 RoCE 数据包
+    Note over Switch: 2. buffer 涨到 Kmin 阈值
+    Switch-->>Sender: 3. 在 IP 头标记 ECN bit
+    Switch->>Receiver: 4. 数据包转交
+    Receiver->>Sender: 5. 构造 CNP 包
+    Sender->>RP: 6. NIC 触发
+    RP->>RP: 7. PI 控制器降速
+    Note over RP: 8. 经过 alpha/beta 计时器
+
+    rect rgb(220, 240, 255)
+        Note over Sender,RP: 这是 DCQCN 算法的反馈环
+    end rect

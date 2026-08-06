@@ -1,0 +1,79 @@
+name: Mermaid Block Lint
+# 校验 docs/ 下所有 .md 文件中的 ```mermaid``` 块能正确解析。
+# 用 parse 库而非 chromium 渲染（更快、更稳定、更易调试）。
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'docs/**/*.md'
+      - 'docs/diagrams/**/*.mmd'
+      - '.github/workflows/mermaid-lint.yml'
+      - 'docs/scripts/lint-mermaid.mjs'
+      - 'docs/scripts/package.json'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'docs/**/*.md'
+      - 'docs/diagrams/**/*.mmd'
+      - '.github/workflows/mermaid-lint.yml'
+
+# 防止 cancel 与上一任务冲突
+concurrency:
+  group: mermaid-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Validate Mermaid Blocks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: docs/scripts/package.json
+
+      - name: Install dependencies
+        working-directory: docs/scripts
+        run: npm install --no-audit --no-fund
+
+      - name: Run mermaid lint (human-readable)
+        working-directory: docs/scripts
+        run: npm run lint
+
+      - name: Generate JSON report
+        if: always()
+        working-directory: docs/scripts
+        run: npm run lint:json > mermaid-report.json || true
+
+      - name: Upload report as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mermaid-lint-report
+          path: docs/scripts/mermaid-report.json
+          if-no-files-found: ignore
+
+      # 可选：发评论到 PR（用 github-script 或 gh-cli）
+      - name: Comment on PR
+        if: failure() && github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: mermaid-lint
+          message: |
+            ❌ **Mermaid block(s) failed to parse.**
+
+            Run this locally to debug:
+            ```bash
+            cd docs/scripts
+            npm run lint
+            ```
+
+            See [README](docs/scripts/README.md#fix-help) for fix patterns.

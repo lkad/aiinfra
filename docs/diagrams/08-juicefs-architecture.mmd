@@ -1,0 +1,49 @@
+%% JuiceFS Architecture - Separate metadata and data
+%% Source: docs/04-alternative-filesystems.md §3.1
+%% 用 mmdc 渲染： mmdc -i 08-juicefs-architecture.mmd -o 08-juicefs-architecture.svg
+
+flowchart TB
+    subgraph App["应用层"]
+        Py[PyTorch / 训练 job]
+        Ak[AI Infra / 模型服务]
+    end
+
+    subgraph Client["JuiceFS Client（FUSE / SDK）"]
+        Mount[POSIX Mount Point]
+        Cache[Chunk Cache<br/>本地 NVMe]
+        Reader[Chunk Reader]
+        Writer[Chunk Writer]
+    end
+
+    subgraph Meta["Metadata 后端"]
+        Redis[Redis<br/>高速 K-V]
+        TiKV[TiKV<br/>分布式 K-V]
+        Self["自带 Meta Service"]
+    end
+
+    subgraph ObjStore["Object Storage（数据层）"]
+        S3[S3]
+        OSS[Aliyun OSS]
+        RGW["Ceph RGW"]
+        MinIO[MinIO]
+    end
+
+    Py --> Mount
+    Ak --> Mount
+    Mount --> Cache
+    Mount --> Reader
+    Mount --> Writer
+
+    Reader -.->|"GET object"| S3
+    Reader -.->|"GET object"| OSS
+    Reader -.->|"GET object"| RGW
+    Reader -.->|"GET object"| MinIO
+
+    Writer -.->|"PUT chunk (64MB)"| S3
+
+    Mount -.->|"GET/SET key"| Redis
+    Mount -.->|"GET/SET key"| TiKV
+    Mount -.->|"GET/SET key"| Self
+
+    style Meta fill:#fc6
+    style ObjStore fill:#9c6

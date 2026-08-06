@@ -1,0 +1,427 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="groupGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fefce8"/><stop offset="1" stop-color="#fef9c3"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="gpuGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/>
+    </linearGradient>
+    <linearGradient id="flowHot" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#dc2626"/>
+      <stop offset="0.5" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#dc2626"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.15"/>
+    </filter>
+    <filter id="glowRed" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#dc2626" flood-opacity="0.7"/>
+    </filter>
+    <marker id="arrowFlow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M0 0 L12 6 L0 12 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M0 0 L12 6 L0 12 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L12 6 L0 12 z" fill="#10b981"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="1180" fill="url(#bg)"/>
+
+  <!-- TITLE -->
+  <text x="640" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">
+    Dragonfly+ 完整拓扑 + 物理连线（port · 电缆 · 模块）
+  </text>
+  <text x="640" y="56" text-anchor="middle" font-size="12" fill="#475569">
+    4 组 × 4 leaf = 16 switch / 256 GPU · Quantum-2 · 12 条 global link · MPO-16 光纤
+  </text>
+
+  <!-- ============= TOP: FULL TOPOLOGY ============= -->
+  <g id="topology">
+
+    <!-- Group 1 (top-left) -->
+    <g id="group-1">
+      <rect x="40" y="90" width="580" height="280" rx="14" fill="url(#groupGrad)" stroke="#ca8a04" stroke-width="2" stroke-dasharray="8 4"/>
+      <text x="60" y="115" font-size="13" font-weight="700" fill="#854d0e">Group A · Rack 1 (机柜 1-2)</text>
+      <text x="60" y="133" font-size="9" fill="#64748b">Quantum-2 · 64× 400G ports · 1U · 全互联</text>
+
+      <!-- 4 leaves with port labels -->
+      <g filter="url(#shadow)">
+        <rect x="100" y="160" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="150" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf A1</text>
+        <text x="150" y="194" text-anchor="middle" font-size="8" fill="#d1fae5">port 0/1↔A2</text>
+        <text x="150" y="206" text-anchor="middle" font-size="8" fill="#d1fae5">port 32↔B1 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="240" y="160" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="290" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf A2</text>
+        <text x="290" y="194" text-anchor="middle" font-size="8" fill="#d1fae5">port 0/1↔A1</text>
+        <text x="290" y="206" text-anchor="middle" font-size="8" fill="#d1fae5">port 33↔B2 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="380" y="160" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="430" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf A3</text>
+        <text x="430" y="194" text-anchor="middle" font-size="8" fill="#d1fae5">port 34↔B3 global</text>
+        <text x="430" y="206" text-anchor="middle" font-size="8" fill="#d1fae5">port 35↔C1 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="520" y="160" width="80" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="560" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf A4</text>
+        <text x="560" y="194" text-anchor="middle" font-size="8" fill="#d1fae5">port 36↔B4 global</text>
+        <text x="560" y="206" text-anchor="middle" font-size="8" fill="#d1fae5">port 37↔C4 global</text>
+      </g>
+
+      <!-- Local links (within Group A) - 6 connections -->
+      <g stroke="#10b981" stroke-width="2" fill="none">
+        <line x1="200" y1="187" x2="240" y2="187"/>
+        <line x1="340" y1="187" x2="380" y2="187"/>
+        <line x1="480" y1="187" x2="520" y2="187"/>
+        <line x1="150" y1="215" x2="290" y2="245"/>
+        <line x1="150" y1="245" x2="430" y2="245"/>
+        <line x1="290" y1="245" x2="430" y2="245"/>
+        <line x1="290" y1="245" x2="560" y2="245"/>
+        <line x1="430" y1="245" x2="560" y2="245"/>
+        <line x1="150" y1="245" x2="560" y2="245"/>
+      </g>
+      <text x="290" y="270" font-size="9" font-style="italic" fill="#065f46" text-anchor="middle">local link · 3m MPO-16 光纤 · 400G SR4 OSFP 模块</text>
+
+      <!-- GPU nodes under each leaf -->
+      <g transform="translate(95, 295)">
+        <rect x="0" y="0" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="14" y="0" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="28" y="0" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="42" y="0" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="56" y="0" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="70" y="0" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="84" y="0" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="98" y="0" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="0" y="18" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="14" y="18" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="28" y="18" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="42" y="18" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="56" y="18" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="70" y="18" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="84" y="18" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+        <rect x="98" y="18" width="12" height="14" rx="2" fill="url(#gpuGrad)"/>
+      </g>
+      <text x="60" y="345" font-size="8" fill="#64748b">16 GPU (HGX H100)</text>
+    </g>
+
+    <!-- Group 2 (top-right) -->
+    <g id="group-2">
+      <rect x="660" y="90" width="580" height="280" rx="14" fill="url(#groupGrad)" stroke="#ca8a04" stroke-width="2" stroke-dasharray="8 4"/>
+      <text x="680" y="115" font-size="13" font-weight="700" fill="#854d0e">Group B · Rack 3-4</text>
+      <text x="680" y="133" font-size="9" fill="#64748b">机柜距离 5-10m（组间相邻）</text>
+
+      <g filter="url(#shadow)">
+        <rect x="720" y="160" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="770" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf B1</text>
+        <text x="770" y="194" text-anchor="middle" font-size="8" fill="#d1fae5">port 32↔A1 global</text>
+        <text x="770" y="206" text-anchor="middle" font-size="8" fill="#d1fae5">port 38↔D1 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="860" y="160" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="910" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf B2</text>
+        <text x="910" y="194" text-anchor="middle" font-size="8" fill="#d1fae5">port 33↔A2 global</text>
+        <text x="910" y="206" text-anchor="middle" font-size="8" fill="#d1fae5">port 39↔D2 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="1000" y="160" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="1050" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf B3</text>
+        <text x="1050" y="194" text-anchor="middle" font-size="8" fill="#d1fae5">port 34↔A3 global</text>
+        <text x="1050" y="206" text-anchor="middle" font-size="8" fill="#d1fae5">port 40↔D3 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="1140" y="160" width="80" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="1180" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf B4</text>
+        <text x="1180" y="194" text-anchor="middle" font-size="8" fill="#d1fae5">port 36↔A4 global</text>
+        <text x="1180" y="206" text-anchor="middle" font-size="8" fill="#d1fae5">port 41↔D4 global</text>
+      </g>
+
+      <g stroke="#10b981" stroke-width="2" fill="none">
+        <line x1="820" y1="187" x2="860" y2="187"/>
+        <line x1="960" y1="187" x2="1000" y2="187"/>
+        <line x1="1100" y1="187" x2="1140" y2="187"/>
+        <line x1="770" y1="215" x2="910" y2="245"/>
+        <line x1="910" y1="245" x2="1050" y2="245"/>
+        <line x1="1050" y1="245" x2="1180" y2="245"/>
+      </g>
+    </g>
+
+    <!-- Group 3 (bottom-left) -->
+    <g id="group-3">
+      <rect x="40" y="400" width="580" height="280" rx="14" fill="url(#groupGrad)" stroke="#ca8a04" stroke-width="2" stroke-dasharray="8 4"/>
+      <text x="60" y="425" font-size="13" font-weight="700" fill="#854d0e">Group C · Rack 5-6</text>
+      <text x="60" y="443" font-size="9" fill="#64748b">机柜距离 10-15m</text>
+
+      <g filter="url(#shadow)">
+        <rect x="100" y="470" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="150" y="490" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf C1</text>
+        <text x="150" y="504" text-anchor="middle" font-size="8" fill="#d1fae5">port 35↔A3 global</text>
+        <text x="150" y="516" text-anchor="middle" font-size="8" fill="#d1fae5">port 42↔D1 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="240" y="470" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="290" y="490" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf C2</text>
+        <text x="290" y="504" text-anchor="middle" font-size="8" fill="#d1fae5">port 43↔D2 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="380" y="470" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="430" y="490" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf C3</text>
+        <text x="430" y="504" text-anchor="middle" font-size="8" fill="#d1fae5">port 44↔D3 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="520" y="470" width="80" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="560" y="490" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf C4</text>
+        <text x="560" y="504" text-anchor="middle" font-size="8" fill="#d1fae5">port 37↔A4 global</text>
+        <text x="560" y="516" text-anchor="middle" font-size="8" fill="#d1fae5">port 45↔D4 global</text>
+      </g>
+
+      <g stroke="#10b981" stroke-width="2" fill="none">
+        <line x1="200" y1="497" x2="240" y2="497"/>
+        <line x1="340" y1="497" x2="380" y2="497"/>
+        <line x1="480" y1="497" x2="520" y2="497"/>
+        <line x1="150" y1="525" x2="290" y2="555"/>
+        <line x1="290" y1="555" x2="430" y2="555"/>
+        <line x1="430" y1="555" x2="560" y2="555"/>
+      </g>
+    </g>
+
+    <!-- Group 4 (bottom-right) -->
+    <g id="group-4">
+      <rect x="660" y="400" width="580" height="280" rx="14" fill="url(#groupGrad)" stroke="#ca8a04" stroke-width="2" stroke-dasharray="8 4"/>
+      <text x="680" y="425" font-size="13" font-weight="700" fill="#854d0e">Group D · Rack 7-8</text>
+
+      <g filter="url(#shadow)">
+        <rect x="720" y="470" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="770" y="490" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf D1</text>
+        <text x="770" y="504" text-anchor="middle" font-size="8" fill="#d1fae5">port 38↔B1 global</text>
+        <text x="770" y="516" text-anchor="middle" font-size="8" fill="#d1fae5">port 42↔C1 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="860" y="470" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="910" y="490" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf D2</text>
+        <text x="910" y="504" text-anchor="middle" font-size="8" fill="#d1fae5">port 39↔B2 global</text>
+        <text x="910" y="516" text-anchor="middle" font-size="8" fill="#d1fae5">port 43↔C2 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="1000" y="470" width="100" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="1050" y="490" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf D3</text>
+        <text x="1050" y="504" text-anchor="middle" font-size="8" fill="#d1fae5">port 40↔B3 global</text>
+        <text x="1050" y="516" text-anchor="middle" font-size="8" fill="#d1fae5">port 44↔C3 global</text>
+      </g>
+      <g filter="url(#shadow)">
+        <rect x="1140" y="470" width="80" height="55" rx="6" fill="url(#leafGrad)"/>
+        <text x="1180" y="490" text-anchor="middle" font-size="11" font-weight="700" fill="white">Leaf D4</text>
+        <text x="1180" y="504" text-anchor="middle" font-size="8" fill="#d1fae5">port 41↔B4 global</text>
+        <text x="1180" y="516" text-anchor="middle" font-size="8" fill="#d1fae5">port 45↔C4 global</text>
+      </g>
+
+      <g stroke="#10b981" stroke-width="2" fill="none">
+        <line x1="820" y1="497" x2="860" y2="497"/>
+        <line x1="960" y1="497" x2="1000" y2="497"/>
+        <line x1="1100" y1="497" x2="1140" y2="497"/>
+        <line x1="770" y1="525" x2="910" y2="555"/>
+        <line x1="910" y1="555" x2="1050" y2="555"/>
+        <line x1="1050" y1="555" x2="1180" y2="555"/>
+      </g>
+    </g>
+
+    <!-- ============= PHYSICAL CABLES: A↔B (Group A to Group B, 4 cables) ============= -->
+    <!-- Group A is at x=40-620, y=90-370. Switch ports at y=160-215 (bottom row of leaves) -->
+    <!-- Group B is at x=660-1240, y=90-370. Switch ports at y=160-215 -->
+    <!-- Global links between A and B at the top: A1↔B1, A2↔B2, A3↔B3, A4↔B4 -->
+
+    <g id="cables-a-b" stroke="#f59e0b" stroke-width="2.5" fill="none" filter="url(#shadow)">
+      <!-- A1 (port 32) ↔ B1 (port 32): curve over the top -->
+      <path d="M 150 160 Q 150 90, 770 160" stroke-dasharray="6 3"/>
+      <!-- A2 (port 33) ↔ B2 (port 33) -->
+      <path d="M 290 160 Q 290 80, 910 160" stroke-dasharray="6 3"/>
+      <!-- A3 (port 34) ↔ B3 (port 34) -->
+      <path d="M 430 160 Q 430 80, 1050 160" stroke-dasharray="6 3"/>
+      <!-- A4 (port 36) ↔ B4 (port 36) -->
+      <path d="M 560 160 Q 560 80, 1180 160" stroke-dasharray="6 3"/>
+    </g>
+
+    <!-- Cable annotations for A↔B -->
+    <g>
+      <rect x="155" y="100" width="80" height="14" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="195" y="111" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">MPO-16 · 5m</text>
+
+      <rect x="295" y="92" width="80" height="14" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="335" y="103" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">MPO-16 · 5m</text>
+
+      <rect x="435" y="92" width="80" height="14" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="475" y="103" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">MPO-16 · 5m</text>
+
+      <rect x="565" y="92" width="80" height="14" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="605" y="103" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">MPO-16 · 5m</text>
+    </g>
+
+    <!-- ============= PHYSICAL CABLES: A↔C (vertical down) ============= -->
+    <g id="cables-a-c" stroke="#f59e0b" stroke-width="2.5" fill="none" filter="url(#shadow)">
+      <!-- A3 (port 35) ↔ C1 (port 35) -->
+      <path d="M 430 215 L 430 470" stroke-dasharray="6 3"/>
+      <!-- A4 (port 37) ↔ C4 (port 37) -->
+      <path d="M 560 215 L 560 470" stroke-dasharray="6 3"/>
+    </g>
+    <g>
+      <rect x="445" y="340" width="70" height="14" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="480" y="351" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">MPO-16 · 10m</text>
+
+      <rect x="575" y="340" width="70" height="14" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="610" y="351" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">MPO-16 · 10m</text>
+    </g>
+
+    <!-- ============= PHYSICAL CABLES: B↔D (vertical down) ============= -->
+    <g id="cables-b-d" stroke="#f59e0b" stroke-width="2.5" fill="none" filter="url(#shadow)">
+      <!-- B1 (port 38) ↔ D1 (port 38) -->
+      <path d="M 770 215 L 770 470" stroke-dasharray="6 3"/>
+      <!-- B2 (port 39) ↔ D2 (port 39) -->
+      <path d="M 910 215 L 910 470" stroke-dasharray="6 3"/>
+      <!-- B3 (port 40) ↔ D3 (port 40) -->
+      <path d="M 1050 215 L 1050 470" stroke-dasharray="6 3"/>
+      <!-- B4 (port 41) ↔ D4 (port 41) -->
+      <path d="M 1180 215 L 1180 470" stroke-dasharray="6 3"/>
+    </g>
+    <g>
+      <rect x="785" y="340" width="70" height="14" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="820" y="351" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">MPO-16 · 10m</text>
+    </g>
+
+    <!-- ============= PHYSICAL CABLES: C↔D (curve over) ============= -->
+    <g id="cables-c-d" stroke="#f59e0b" stroke-width="2.5" fill="none" filter="url(#shadow)">
+      <!-- C1 (port 42) ↔ D1 (port 42) -->
+      <path d="M 150 470 Q 150 400, 770 470" stroke-dasharray="6 3"/>
+      <!-- C2 (port 43) ↔ D2 (port 43) -->
+      <path d="M 290 470 Q 290 390, 910 470" stroke-dasharray="6 3"/>
+      <!-- C3 (port 44) ↔ D3 (port 44) -->
+      <path d="M 430 470 Q 430 390, 1050 470" stroke-dasharray="6 3"/>
+      <!-- C4 (port 45) ↔ D4 (port 45) -->
+      <path d="M 560 470 Q 560 400, 1180 470" stroke-dasharray="6 3"/>
+    </g>
+    <g>
+      <rect x="155" y="420" width="80" height="14" rx="2" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="195" y="431" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">MPO-16 · 5m</text>
+    </g>
+
+    <!-- A↔B curve top label -->
+    <text x="640" y="98" font-size="11" font-weight="700" fill="#92400e" text-anchor="middle">🌐 12 条 global link · 400G FR4 · 5-15m MPO-16 光纤</text>
+
+    <!-- ============= HIGHLIGHTED FLOW: GPU A1 → A1 → global → B3 → GPU B3 ============= -->
+    <g stroke="#dc2626" stroke-width="5" fill="none" filter="url(#glowRed)">
+      <path d="M 110 327 L 110 215" marker-end="url(#arrowFlow)"/>
+      <path d="M 200 187 Q 200 80, 770 187" marker-end="url(#arrowFlow)"/>
+      <path d="M 770 187 L 770 215" marker-end="url(#arrowFlow)"/>
+      <path d="M 770 215 L 1010 470" marker-end="url(#arrowFlow)"/>
+      <path d="M 1010 470 L 1010 488" marker-end="url(#arrowFlow)"/>
+    </g>
+
+    <text x="80" y="370" font-size="9" font-weight="700" fill="#dc2626">★ GPU A1 → A1[port32] → MPO-16 5m → B1 → B3 → GPU B3</text>
+  </g>
+
+  <!-- ============= MIDDLE: ONE PHYSICAL CABLE DETAIL ============= -->
+  <g id="cable-detail">
+    <rect x="40" y="700" width="1200" height="200" rx="10" fill="white" stroke="#cbd5e1"/>
+    <text x="60" y="725" font-size="14" font-weight="700" fill="#0f172a">一条 global link 光纤的物理路径（端到端展开）</text>
+
+    <!-- Left: Switch port (OSFP module) -->
+    <g transform="translate(80, 750)">
+      <rect x="0" y="0" width="180" height="120" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+      <text x="90" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Leaf A1 端口 32</text>
+      <text x="90" y="40" text-anchor="middle" font-size="10" fill="#475569">Quantum-2 OSFP 槽位</text>
+
+      <rect x="40" y="50" width="100" height="22" rx="3" fill="#1e293b"/>
+      <text x="90" y="65" text-anchor="middle" font-size="10" fill="white" font-weight="700">OSFP-400G-SR4</text>
+
+      <text x="90" y="88" text-anchor="middle" font-size="9" fill="#475569">光电转换 + 4×100G PAM4</text>
+      <text x="90" y="103" text-anchor="middle" font-size="8" fill="#64748b">功耗 ~10W/port</text>
+      <text x="90" y="116" font-size="8" fill="#64748b">波长 850nm (VCSEL)</text>
+    </g>
+
+    <!-- Middle: MPO-16 trunk cable -->
+    <g transform="translate(300, 750)">
+      <rect x="0" y="0" width="500" height="120" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+      <text x="250" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">MPO-16 主干光缆 (5m)</text>
+
+      <!-- Outer jacket -->
+      <rect x="20" y="45" width="460" height="30" rx="6" fill="#fb923c"/>
+      <text x="250" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="white">12 根 OM4 多模光纤 (50/125 μm) · 850nm · 衰减 &lt; 3 dB/km</text>
+
+      <!-- Internal fibers -->
+      <g>
+        <rect x="40" y="50" width="40" height="4" fill="#dc2626"/>
+        <rect x="40" y="56" width="40" height="4" fill="#3b82f6"/>
+        <rect x="40" y="62" width="40" height="4" fill="#10b981"/>
+        <rect x="40" y="68" width="40" height="4" fill="#f59e0b"/>
+      </g>
+
+      <text x="250" y="92" text-anchor="middle" font-size="9" fill="#7c2d12">4 lane × 100G = 400G (4 用 4 备 / 8 用 8 备)</text>
+      <text x="250" y="105" text-anchor="middle" font-size="9" fill="#7c2d12">两端 MPO 接头 (1×16) · 通过线槽走</text>
+      <text x="250" y="117" font-size="8" fill="#92400e" font-weight="700">成本 ~$200/根 (5m 短距) / $500/根 (30m 中距)</text>
+    </g>
+
+    <!-- Right: Switch port (other side) -->
+    <g transform="translate(840, 750)">
+      <rect x="0" y="0" width="180" height="120" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+      <text x="90" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Leaf B1 端口 32</text>
+      <text x="90" y="40" text-anchor="middle" font-size="10" fill="#475569">Quantum-2 OSFP 槽位</text>
+
+      <rect x="40" y="50" width="100" height="22" rx="3" fill="#1e293b"/>
+      <text x="90" y="65" text-anchor="middle" font-size="10" fill="white" font-weight="700">OSFP-400G-SR4</text>
+
+      <text x="90" y="88" text-anchor="middle" font-size="9" fill="#475569">光电转换 + 4×100G PAM4</text>
+      <text x="90" y="103" text-anchor="middle" font-size="8" fill="#64748b">⚡ 光功率预算 6 dB</text>
+      <text x="90" y="116" font-size="8" fill="#64748b">链路损耗检测 (DOM)</text>
+    </g>
+
+    <!-- Connection lines between elements -->
+    <g stroke="#94a3b8" stroke-width="3" fill="none" marker-end="url(#arrowGreen)">
+      <line x1="260" y1="800" x2="300" y2="800"/>
+      <line x1="800" y1="800" x2="840" y2="800"/>
+    </g>
+  </g>
+
+  <!-- ============= BOTTOM: PHYSICAL LAYER FACTS ============= -->
+  <g id="physical-facts">
+    <rect x="40" y="920" width="1200" height="240" rx="10" fill="#fff7ed" stroke="#fb923c"/>
+    <text x="60" y="945" font-size="14" font-weight="700" fill="#9a3412">物理层关键事实（布线 + 模块 + 监控）</text>
+
+    <!-- Cable types table -->
+    <g transform="translate(60, 970)">
+      <rect x="0" y="0" width="1160" height="40" rx="6" fill="#fffbeb"/>
+      <text x="15" y="18" font-size="11" font-weight="700" fill="#1e293b">线缆规格:</text>
+      <text x="100" y="18" font-size="10" fill="#1e293b">· 5m: OM4 MPO-16 · ~$200 · 850nm SR4 (VCSEL) · 衰减 0.5 dB</text>
+      <text x="100" y="33" font-size="10" fill="#1e293b">· 30m: OM4 MPO-16 · ~$500 · 850nm SR4 · 衰减 1.5 dB</text>
+    </g>
+
+    <g transform="translate(60, 1020)">
+      <rect x="0" y="0" width="1160" height="40" rx="6" fill="#fffbeb"/>
+      <text x="15" y="18" font-size="11" font-weight="700" fill="#1e293b">模块类型:</text>
+      <text x="100" y="18" font-size="10" fill="#1e293b">· SR4: 短距 (≤100m) · 多模 · 850nm · 4 lane · 4×100G PAM4</text>
+      <text x="100" y="33" font-size="10" fill="#1e293b">· FR4: 中距 (≤2km) · 单模 · 1310nm · 4 lane (WDM) · CWDM4</text>
+    </g>
+
+    <g transform="translate(60, 1070)">
+      <rect x="0" y="0" width="1160" height="40" rx="6" fill="#fffbeb"/>
+      <text x="15" y="18" font-size="11" font-weight="700" fill="#1e293b">走线要求:</text>
+      <text x="100" y="18" font-size="10" fill="#1e293b">· 机柜内: 短跳线 (1-3m) · MPO 接头 · 弯曲半径 ≥ 8× 直径</text>
+      <text x="100" y="33" font-size="10" fill="#1e293b">· 机房间: 主干光缆 · 走架空走线架 (避免踩踏) · 防火等级 OFNP</text>
+    </g>
+
+    <g transform="translate(60, 1120)">
+      <rect x="0" y="0" width="1160" height="40" rx="6" fill="#fffbeb"/>
+      <text x="15" y="18" font-size="11" font-weight="700" fill="#1e293b">监控 (必备):</text>
+      <text x="100" y="18" font-size="10" fill="#1e293b">· DOM (Digital Optical Monitoring): 每端口实时报告光功率 / 温度 / 电压</text>
+      <text x="100" y="33" font-size="10" fill="#1e293b">· BER (Bit Error Rate): 长期 1e-12 · 阈值告警 1e-8 · 超阈值则更换模块</text>
+    </g>
+  </g>
+</svg>

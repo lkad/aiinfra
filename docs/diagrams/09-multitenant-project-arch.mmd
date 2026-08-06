@@ -1,0 +1,71 @@
+%% Multitenant AI Training Sandbox Project - End-to-end Architecture
+%% Source: docs/15-multitenant-training-project.md §1
+%% 用 mmdc 渲染： mmdc -i 09-multitenant-project-arch.mmd -o 09-multitenant-project-arch.svg
+
+flowchart TB
+    subgraph Clients["客户端"]
+        CLI[CLI / SSH<br/>实验人员]
+        UI[Notebook / IDE<br/>数据科学家]
+        PS[PagerDuty / Slack<br/>Oncall]
+    end
+
+    subgraph K8s["K3s / K8s 控制平面"]
+        API[API Server]
+        SCH[Schedulers<br/>Volcano + Kueue]
+        OP[Operators<br/>Kubeflow / Kserve]
+    end
+
+    subgraph ML["AI/ML 工作负载"]
+        TRAINING[PyTorchJob<br/>训练任务]
+        INFERENCE[KServe / vLLM<br/>推理服务]
+        ETL[Argo Workflows<br/>数据 pipeline]
+    end
+
+    subgraph Runtime["运行时"]
+        GPU0[GPU Node 0<br/>4×H100]
+        GPU1[GPU Node 1<br/>4×H100]
+        GPU2[GPU Node 2<br/>4×H100]
+        GPU3[GPU Node 3<br/>4×H100]
+    end
+
+    subgraph Storage["存储"]
+        LONGHORN[Longhorn / PV<br/>快存储]
+        JUICE[JuiceFS / RGW<br/>共享]
+    end
+
+    subgraph Obs["可观测性"]
+        PROM[Prometheus]
+        GRAF[Grafana]
+        DCGM[DCGM exporter]
+        CHAOS[chaos-mesh]
+    end
+
+    CLI --> API
+    UI --> API
+    PS --> GRAF
+
+    API --> SCH
+    SCH --> OP
+
+    OP --> TRAINING
+    OP --> INFERENCE
+
+    TRAINING --> GPU0
+    TRAINING --> GPU1
+    INFERENCE --> GPU2
+
+    TRAINING -.->|load checkpoint| LONGHORN
+    TRAINING -.->|share data| JUICE
+
+    GPU0 --> DCGM
+    GPU1 --> DCGM
+
+    DCGM --> PROM
+    PROM --> GRAF
+
+    CHAOS -.->|故障注入| TRAINING
+    CHAOS -.->|故障注入| INFERENCE
+
+    style SCH fill:#fc6
+    style DCGM fill:#9c6
+    style CHAOS fill:#faa

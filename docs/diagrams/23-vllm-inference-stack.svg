@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 980" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="clientGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/>
+    </linearGradient>
+    <linearGradient id="schedGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/>
+    </linearGradient>
+    <linearGradient id="kernelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="prefillGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="decodeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="kvGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.15"/>
+    </filter>
+    <marker id="arrowFlow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowStream" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#10b981"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="980" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="640" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">
+    vLLM 推理全栈（HTTP → Scheduler → Continuous Batching → PagedAttention → KV Cache）
+  </text>
+  <text x="640" y="55" text-anchor="middle" font-size="12" fill="#475569">
+    7B model · 8× H100 TP · prefix caching · kv-cache fp8_e4m3
+  </text>
+
+  <!-- ============= STEP 1: Client Layer ============= -->
+  <g id="step1">
+    <rect x="40" y="80" width="1200" height="75" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+    <text x="55" y="100" font-size="11" font-weight="700" fill="#1e3a8a">STEP 1 · CLIENT REQUESTS</text>
+
+    <g filter="url(#shadow)">
+      <rect x="60" y="110" width="180" height="38" rx="6" fill="url(#clientGrad)"/>
+      <text x="150" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="white">User / API Gateway</text>
+      <text x="150" y="143" text-anchor="middle" font-size="9" fill="#dbeafe">REST / gRPC client</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="270" y="110" width="200" height="38" rx="6" fill="#0e7490"/>
+      <text x="370" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="white">OpenAI Compatible API</text>
+      <text x="370" y="143" text-anchor="middle" font-size="9" fill="#cffafe">/v1/chat/completions</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="500" y="110" width="180" height="38" rx="6" fill="#0891b2"/>
+      <text x="590" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="white">Token Streaming</text>
+      <text x="590" y="143" text-anchor="middle" font-size="9" fill="#cffafe">SSE / WebSocket</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="710" y="110" width="200" height="38" rx="6" fill="#7c3aed"/>
+      <text x="810" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="white">Auth &amp; Rate Limit</text>
+      <text x="810" y="143" text-anchor="middle" font-size="9" fill="#ede9fe">API key · token bucket</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="940" y="110" width="280" height="38" rx="6" fill="#a855f7"/>
+      <text x="1080" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="white">Request Queue (asyncio)</text>
+      <text x="1080" y="143" text-anchor="middle" font-size="9" fill="#f3e8ff">异步队列 + backpressure</text>
+    </g>
+  </g>
+
+  <text x="640" y="172" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ① HTTP POST 进来 → ② 认证 + 限流 → ③ 解析 messages[] → ④ tokenize → ⑤ 入队
+  </text>
+
+  <!-- ============= STEP 2: Scheduler ============= -->
+  <g id="step2">
+    <rect x="40" y="190" width="1200" height="80" rx="8" fill="#f3e8ff" stroke="#a855f7" stroke-width="1"/>
+    <text x="55" y="210" font-size="11" font-weight="700" fill="#581c87">STEP 2 · SCHEDULER (decide what runs this iteration)</text>
+
+    <g filter="url(#shadow)">
+      <rect x="60" y="220" width="240" height="42" rx="6" fill="url(#schedGrad)"/>
+      <text x="180" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="white">Scheduler</text>
+      <text x="180" y="253" text-anchor="middle" font-size="9" fill="#f3e8ff">FCFS + priority + preempt</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="330" y="220" width="240" height="42" rx="6" fill="#7c3aed"/>
+      <text x="450" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="white">Prefix Cache Lookup</text>
+      <text x="450" y="253" text-anchor="middle" font-size="9" fill="#ede9fe">hash(system prompt) → hit</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="600" y="220" width="240" height="42" rx="6" fill="#9333ea"/>
+      <text x="720" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="white">KV Cache Block Alloc</text>
+      <text x="720" y="253" text-anchor="middle" font-size="9" fill="#ede9fe">paged block pool</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="870" y="220" width="350" height="42" rx="6" fill="#6b21a8"/>
+      <text x="1045" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="white">Continuous Batching Schedule</text>
+      <text x="1045" y="253" text-anchor="middle" font-size="9" fill="#ede9fe">每 step 重排, finished 即填新请求</text>
+    </g>
+  </g>
+
+  <text x="640" y="288" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ⑥ scheduler 每 ~30ms 决定这一轮跑哪批 seqs (prefill + decode 混合)  ⑦ 分配 KV cache blocks
+  </text>
+
+  <!-- ============= STEP 3: Continuous Batching (timeline) ============= -->
+  <g id="step3">
+    <rect x="40" y="305" width="1200" height="170" rx="8" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+    <text x="55" y="325" font-size="11" font-weight="700" fill="#064e3b">STEP 3 · CONTINUOUS BATCHING (传统 static vs vLLM 对比)</text>
+
+    <!-- Static batching timeline (old) -->
+    <text x="60" y="348" font-size="10" font-weight="600" fill="#64748b">传统 Static Batching (HuggingFace TGI 旧版)</text>
+    <g>
+      <rect x="60" y="356" width="80" height="22" rx="3" fill="#cbd5e1"/>
+      <text x="100" y="371" text-anchor="middle" font-size="9" fill="white" font-weight="700">Seq A</text>
+      <rect x="140" y="356" width="80" height="22" rx="3" fill="#cbd5e1"/>
+      <text x="180" y="371" text-anchor="middle" font-size="9" fill="white" font-weight="700">Seq B</text>
+      <rect x="220" y="356" width="80" height="22" rx="3" fill="#cbd5e1"/>
+      <text x="260" y="371" text-anchor="middle" font-size="9" fill="white" font-weight="700">Seq C</text>
+      <rect x="300" y="356" width="80" height="22" rx="3" fill="#f1f5f9"/>
+      <text x="340" y="378" text-anchor="middle" font-size="8" fill="#94a3b8">(等 C 完成)</text>
+      <rect x="380" y="356" width="80" height="22" rx="3" fill="#f1f5f9"/>
+      <text x="420" y="378" text-anchor="middle" font-size="8" fill="#94a3b8">(等 C 完成)</text>
+      <text x="180" y="395" text-anchor="middle" font-size="9" fill="#dc2626">⏱ GPU 空转 (Seq C 长, 其它已完成)</text>
+    </g>
+
+    <!-- Continuous batching (vLLM) -->
+    <text x="60" y="420" font-size="10" font-weight="600" fill="#047857">vLLM Continuous Batching</text>
+    <g>
+      <rect x="60" y="428" width="40" height="22" rx="3" fill="#10b981"/><text x="80" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">A</text>
+      <rect x="100" y="428" width="40" height="22" rx="3" fill="#10b981"/><text x="120" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">A</text>
+      <rect x="140" y="428" width="40" height="22" rx="3" fill="#10b981"/><text x="160" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">A</text>
+      <rect x="180" y="428" width="40" height="22" rx="3" fill="#10b981"/><text x="200" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">A</text>
+      <rect x="220" y="428" width="40" height="22" rx="3" fill="#10b981"/><text x="240" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">A</text>
+      <rect x="260" y="428" width="40" height="22" rx="3" fill="#94a3b8"/><text x="280" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">C</text>
+      <rect x="300" y="428" width="40" height="22" rx="3" fill="#f59e0b"/><text x="320" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">D</text>
+      <rect x="340" y="428" width="40" height="22" rx="3" fill="#f59e0b"/><text x="360" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">D</text>
+      <rect x="380" y="428" width="40" height="22" rx="3" fill="#f59e0b"/><text x="400" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">D</text>
+      <rect x="420" y="428" width="40" height="22" rx="3" fill="#f59e0b"/><text x="440" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">D</text>
+      <rect x="460" y="428" width="40" height="22" rx="3" fill="#f59e0b"/><text x="480" y="443" text-anchor="middle" font-size="8" fill="white" font-weight="700">D</text>
+
+      <text x="60" y="466" font-size="9" fill="#64748b">B 完成后立即填 D; C 长就多轮; GPU 几乎不空转</text>
+    </g>
+
+    <!-- Right side: numbers -->
+    <g transform="translate(640, 348)">
+      <rect x="0" y="0" width="580" height="105" rx="6" fill="#f0fdf4" stroke="#86efac"/>
+      <text x="290" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">吞吐量对比（vLLM 官方 benchmark）</text>
+      <text x="20" y="42" font-size="10" fill="#1e293b">LLaMA-7B, A100, 同 QPS 下:</text>
+      <text x="20" y="60" font-size="10" fill="#1e293b">  Static batching:    1× QPS</text>
+      <text x="20" y="76" font-size="10" fill="#16a34a" font-weight="700">  Continuous batching:  8-23× QPS ↑</text>
+      <text x="20" y="92" font-size="10" fill="#1e293b">  p99 latency:        3-5× ↓ (没有 GPU 空转等长尾)</text>
+    </g>
+  </g>
+
+  <text x="640" y="493" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ⑧ 每个 step scheduler 选当前 batch 里的 seqs (prefill 接 decode)  ⑨ 完成的 seq 立即释放，槽位填新 seq
+  </text>
+
+  <!-- ============= STEP 4: PagedAttention KV Cache ============= -->
+  <g id="step4">
+    <rect x="40" y="510" width="1200" height="160" rx="8" fill="#cffafe" stroke="#06b6d4" stroke-width="1"/>
+    <text x="55" y="530" font-size="11" font-weight="700" fill="#164e63">STEP 4 · PAGED ATTENTION + KV CACHE (动态分页, 显存利用率 30% → 90%)</text>
+
+    <!-- Block pool -->
+    <g filter="url(#shadow)">
+      <rect x="60" y="545" width="280" height="115" rx="6" fill="url(#kvGrad)"/>
+      <text x="200" y="565" text-anchor="middle" font-size="13" font-weight="700" fill="white">KV Cache Block Pool (HBM)</text>
+      <text x="200" y="582" text-anchor="middle" font-size="10" fill="#cffafe">每块 = 16 token × head_dim × 2 (K+V)</text>
+      <text x="200" y="598" text-anchor="middle" font-size="10" fill="#cffafe">每块 128 KB (fp8_e4m3) 或 256 KB (fp16)</text>
+
+      <g transform="translate(70, 610)">
+        <rect x="0"   y="0" width="30" height="38" rx="2" fill="#06b6d4"/><text x="15" y="22" text-anchor="middle" font-size="8" fill="white" font-weight="700">B1</text>
+        <rect x="34"  y="0" width="30" height="38" rx="2" fill="#06b6d4"/><text x="49" y="22" text-anchor="middle" font-size="8" fill="white" font-weight="700">B2</text>
+        <rect x="68"  y="0" width="30" height="38" rx="2" fill="#22d3ee"/><text x="83" y="22" text-anchor="middle" font-size="8" fill="white" font-weight="700">B3</text>
+        <rect x="102" y="0" width="30" height="38" rx="2" fill="#22d3ee"/><text x="117" y="22" text-anchor="middle" font-size="8" fill="white" font-weight="700">B4</text>
+        <rect x="136" y="0" width="30" height="38" rx="2" fill="#0891b2"/><text x="151" y="22" text-anchor="middle" font-size="8" fill="white" font-weight="700">B5</text>
+        <rect x="170" y="0" width="30" height="38" rx="2" fill="#0891b2"/><text x="185" y="22" text-anchor="middle" font-size="8" fill="white" font-weight="700">B6</text>
+        <rect x="204" y="0" width="30" height="38" rx="2" fill="#67e8f9"/><text x="219" y="22" text-anchor="middle" font-size="8" fill="white" font-weight="700">B7</text>
+        <rect x="238" y="0" width="30" height="38" rx="2" fill="#a5f3fc"/><text x="253" y="22" text-anchor="middle" font-size="8" fill="white" font-weight="700">B8</text>
+      </g>
+    </g>
+
+    <!-- Block table per sequence -->
+    <g filter="url(#shadow)">
+      <rect x="370" y="545" width="320" height="115" rx="6" fill="#0e7490"/>
+      <text x="530" y="565" text-anchor="middle" font-size="13" font-weight="700" fill="white">Block Tables (per sequence)</text>
+      <text x="385" y="585" font-size="10" fill="#cffafe" font-weight="600">Seq A: [B1, B3, B5]</text>
+      <text x="385" y="600" font-size="10" fill="#cffafe" font-weight="600">Seq B: [B2, B6, B8, B4]</text>
+      <text x="385" y="615" font-size="10" fill="#cffafe" font-weight="600">Seq C: [B7]</text>
+      <text x="385" y="635" font-size="9" fill="#a5f3fc">动态分配, 按需增长</text>
+      <text x="385" y="650" font-size="9" fill="#a5f3fc">block 16 token 对齐, O(1) 寻址</text>
+    </g>
+
+    <!-- Paged attention kernel -->
+    <g filter="url(#shadow)">
+      <rect x="720" y="545" width="500" height="115" rx="6" fill="#164e63"/>
+      <text x="970" y="565" text-anchor="middle" font-size="13" font-weight="700" fill="white">Paged Attention Kernel (GPU)</text>
+      <text x="970" y="585" text-anchor="middle" font-size="10" fill="#a5f3fc">1. 收集当前 seq 的 block 表</text>
+      <text x="970" y="600" text-anchor="middle" font-size="10" fill="#a5f3fc">2. 计算每个 block 的 attention (Q × K^T → softmax × V)</text>
+      <text x="970" y="615" text-anchor="middle" font-size="10" fill="#a5f3fc">3. 跨 block 拼接为完整 context</text>
+      <text x="970" y="635" font-size="9" fill="#cffafe" font-weight="600">对比: 传统连续 KV cache 显存利用率 30-60%</text>
+      <text x="970" y="650" text-size="9" font-size="10" fill="#22d3ee" font-weight="700">PagedAttention: 利用率 90%+ ↑↑</text>
+    </g>
+  </g>
+
+  <text x="640" y="688" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ⑩ 每个新 token 触发一次 paged attention  ⑪ 新 KV 写入空闲 block (或分配新 block)  ⑫ block 满了 → 自动申请新 block
+  </text>
+
+  <!-- ============= STEP 5: GPU Kernels + Streaming ============= -->
+  <g id="step5">
+    <rect x="40" y="700" width="1200" height="160" rx="8" fill="#fef3c7" stroke="#fbbf24" stroke-width="1"/>
+    <text x="55" y="720" font-size="11" font-weight="700" fill="#92400e">STEP 5 · GPU KERNELS + STREAMING (prefill / decode / output)</text>
+
+    <!-- Prefill -->
+    <g filter="url(#shadow)">
+      <rect x="60" y="735" width="270" height="115" rx="6" fill="url(#prefillGrad)"/>
+      <text x="195" y="755" text-anchor="middle" font-size="13" font-weight="700" fill="white">Prefill Kernel</text>
+      <text x="195" y="775" text-anchor="middle" font-size="10" fill="#fef3c7">全量处理输入 prompt</text>
+      <text x="195" y="790" text-anchor="middle" font-size="10" fill="#fef3c7">生成首 token (TTFT)</text>
+      <text x="195" y="810" font-size="9" fill="#fef3c7">优化: chunked prefill,</text>
+      <text x="195" y="823" font-size="9" fill="#fef3c7">prefix caching</text>
+      <text x="195" y="840" font-size="9" font-weight="600" fill="white">典型 TTFT: 100-300ms</text>
+    </g>
+
+    <!-- Decode -->
+    <g filter="url(#shadow)">
+      <rect x="360" y="735" width="270" height="115" rx="6" fill="url(#decodeGrad)"/>
+      <text x="495" y="755" text-anchor="middle" font-size="13" font-weight="700" fill="white">Decode Kernel</text>
+      <text x="495" y="775" text-anchor="middle" font-size="10" fill="#fee2e2">逐 token 自回归</text>
+      <text x="495" y="790" text-anchor="middle" font-size="10" fill="#fee2e2">每 token 一次 forward</text>
+      <text x="495" y="810" font-size="9" fill="#fee2e2">spec decoding 可加速 2-3×</text>
+      <text x="495" y="823" font-size="9" fill="#fee2e2">prefix sharing</text>
+      <text x="495" y="840" font-size="9" font-weight="600" fill="white">典型 TPOT: 30-80ms / token</text>
+    </g>
+
+    <!-- Speculative -->
+    <g filter="url(#shadow)">
+      <rect x="660" y="735" width="270" height="115" rx="6" fill="#d97706"/>
+      <text x="795" y="755" text-anchor="middle" font-size="13" font-weight="700" fill="white">Speculative Decoding</text>
+      <text x="795" y="775" text-anchor="middle" font-size="10" fill="#fef3c7">小模型 draft → 大模型 verify</text>
+      <text x="795" y="790" text-anchor="middle" font-size="10" fill="#fef3c7">一次 forward 验 4-8 tokens</text>
+      <text x="795" y="810" font-size="9" fill="#fef3c7">接受率 60-80% 时加速 2-3×</text>
+      <text x="795" y="823" font-size="9" fill="#fef3c7">例: Llama-70B + Llama-1B</text>
+      <text x="795" y="840" font-size="9" font-weight="600" fill="white">吞吐 +150-300%</text>
+    </g>
+
+    <!-- Streaming -->
+    <g filter="url(#shadow)">
+      <rect x="960" y="735" width="260" height="115" rx="6" fill="url(#kernelGrad)"/>
+      <text x="1090" y="755" text-anchor="middle" font-size="13" font-weight="700" fill="white">SSE Stream</text>
+      <text x="1090" y="775" text-anchor="middle" font-size="10" fill="#d1fae5">每生成 1 token</text>
+      <text x="1090" y="790" font-size="10" fill="#d1fae5">立即 push 到 client</text>
+      <text x="1090" y="810" font-size="9" fill="#d1fae5">event-stream protocol</text>
+      <text x="1090" y="823" font-size="9" fill="#d1fae5">WebSocket 双向</text>
+      <text x="1090" y="840" font-size="9" font-weight="600" fill="white">首 token 后 30ms/token</text>
+    </g>
+  </g>
+
+  <text x="640" y="878" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ⑬ prefill kernel 计算首 token + 写入 KV cache  ⑭ decode kernel 每 token 1 forward + paged attention  ⑮ SSE 流回 client
+  </text>
+
+  <!-- ============= LEGEND ============= -->
+  <g id="legend">
+    <rect x="40" y="900" width="1200" height="70" rx="6" fill="white" stroke="#cbd5e1"/>
+    <text x="55" y="922" font-size="11" font-weight="700" fill="#0f172a">性能数据点（vLLM 0.6.x, LLaMA-3-8B, A100 80GB）</text>
+
+    <text x="55" y="945" font-size="10" fill="#1e293b">· static batching  1× QPS  →  continuous batching  8-23× QPS (相同硬件)</text>
+    <text x="600" y="945" font-size="10" fill="#1e293b">· TTFT 100-300ms (依赖 prefill + prefix cache 命中)</text>
+    <text x="55" y="960" font-size="10" fill="#1e293b">· TPOT 30-80ms/token  →  spec decoding 后 15-30ms/token</text>
+    <text x="600" y="960" font-size="10" fill="#1e293b">· KV cache fp8 量化: 显存减半, 吞吐 +30-50%</text>
+  </g>
+</svg>

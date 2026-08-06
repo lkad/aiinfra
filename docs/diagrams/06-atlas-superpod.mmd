@@ -1,0 +1,61 @@
+%% Atlas 900 SuperPoD Architecture (Domestic GPU)
+%% Source: docs/14-domestic-gpus.md §2.2
+%% 用 mmdc 渲染： mmdc -i 06-atlas-superpod.mmd -o 06-atlas-superpod.svg
+
+flowchart TB
+    subgraph L1["L1: Compute Node（8 NPU）"]
+        NPUs["8 × Ascend 910C<br/>通过 HCCS 互联<br/>900 GB/s"]
+    end
+
+    subgraph L2["L2: Rack（8 Compute Nodes = 64 NPU）"]
+        R0[Node 0]
+        R1[Node 1]
+        R2[Node 2]
+        R3[Node 3]
+        R4[Node 4]
+        R5[Node 5]
+        R6[Node 6]
+        R7[Node 7]
+    end
+
+    NPUs --R0
+    NPUs --R1
+    NPUs --R2
+    NPUs --R3
+    NPUs --R4
+    NPUs --R5
+    NPUs --R6
+    NPUs --R7
+
+    subgraph L3["L3: SuperPoD（384 NPU，6 个 Rack）"]
+        Bus["LingQu Bus<br/>(Photonic interconnect)"]
+        SP["SuperPoD 总资源<br/>384 × 910C<br/>~50TB HBM2e"]
+    end
+
+    L1 --R0
+    L1 --R1
+    L1 --R2
+    L1 --R3
+    L1 --R4
+    L1 --R5
+    L1 --R6
+    L1 --R7
+
+    R0 -.-> Bus
+    R1 -.-> Bus
+    R2 -.-> Bus
+    R3 -.-> Bus
+    R4 -.-> Bus
+    R5 -.-> Bus
+    R6 -.-> Bus
+    R7 -.-> Bus
+
+    subgraph L4["L4: SuperCluster（50 个 SuperPoD ≈ 18,000 NPU）"]
+        Cloud["CloudEngine XH16800<br/>800GE backbone"]
+    end
+
+    L3 --Cloud
+
+    style Bus fill:#fc6
+    style NPUs fill:#9c6
+    style Cloud fill:#f96

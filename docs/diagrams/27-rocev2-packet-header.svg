@@ -1,0 +1,248 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 880" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="ethGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/>
+    </linearGradient>
+    <linearGradient id="ipGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="udpGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/>
+    </linearGradient>
+    <linearGradient id="bthGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="payloadGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+    <linearGradient id="icrcGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dc2626"/><stop offset="1" stop-color="#991b1b"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="880" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="640" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">
+    RoCEv2 包结构（9 层封装，~82 字节总开销）
+  </text>
+  <text x="640" y="58" text-anchor="middle" font-size="13" fill="#475569">
+    以太网帧 → IP → UDP → IB BTH → RDMA payload → ICRC
+  </text>
+
+  <!-- ============= PACKET BAR (left side, big visualization) ============= -->
+  <g id="packet-bar" transform="translate(40, 100)">
+
+    <!-- Outer container: 总包 4KB example -->
+    <rect x="0" y="0" width="1200" height="80" rx="6" fill="white" stroke="#1e293b" stroke-width="2"/>
+
+    <!-- Header strip background -->
+    <rect x="0" y="0" width="1200" height="20" fill="#f1f5f9"/>
+    <text x="600" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">完整 RoCEv2 RDMA Write 包（payload 4KB = 4096 B）</text>
+
+    <!-- Each layer's width proportional to byte size, total ~1200px -->
+
+    <!-- Preamble + SFD: 8 bytes (Ethernet, ~6.7 px) -->
+    <rect x="0" y="20" width="6" height="60" fill="#94a3b8"/>
+    <text x="3" y="80" text-anchor="middle" font-size="7" fill="#475569" transform="rotate(-90 3 80)">Pre</text>
+
+    <!-- Ethernet header: 14 bytes (~9.3 px) -->
+    <rect x="6" y="20" width="12" height="60" fill="url(#ethGrad)"/>
+    <text x="12" y="86" text-anchor="middle" font-size="8" fill="#1e293b">Eth</text>
+    <text x="12" y="96" text-anchor="middle" font-size="7" fill="#475569">14 B</text>
+
+    <!-- VLAN tag: 4 bytes (~2.7 px, optional) -->
+    <rect x="18" y="20" width="3" height="60" fill="#7c3aed" opacity="0.7"/>
+    <text x="19" y="86" text-anchor="middle" font-size="6" fill="#7c2d12" transform="rotate(-90 19 86)">VLAN</text>
+
+    <!-- IP header: 20 bytes (~13.3 px) -->
+    <rect x="21" y="20" width="18" height="60" fill="url(#ipGrad)"/>
+    <text x="30" y="86" text-anchor="middle" font-size="8" fill="#1e293b">IPv4</text>
+    <text x="30" y="96" text-anchor="middle" font-size="7" fill="#475569">20 B</text>
+
+    <!-- UDP header: 8 bytes (~5.3 px) -->
+    <rect x="39" y="20" width="8" height="60" fill="url(#udpGrad)"/>
+    <text x="43" y="86" text-anchor="middle" font-size="8" fill="#1e293b">UDP</text>
+    <text x="43" y="96" text-anchor="middle" font-size="7" fill="#475569">8 B</text>
+
+    <!-- IB BTH: 12 bytes (~8 px) -->
+    <rect x="47" y="20" width="10" height="60" fill="url(#bthGrad)"/>
+    <text x="52" y="86" text-anchor="middle" font-size="8" fill="#1e293b">BTH</text>
+    <text x="52" y="96" text-anchor="middle" font-size="7" fill="#475569">12 B</text>
+
+    <!-- RDMA payload: 4096 bytes -->
+    <rect x="57" y="20" width="1100" height="60" fill="url(#payloadGrad)"/>
+    <text x="600" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">RDMA payload (4096 B) — 训练梯度数据</text>
+    <text x="600" y="68" text-anchor="middle" font-size="10" fill="#78350f">4 KB GPUDirect 写入</text>
+
+    <!-- ICRC: 4 bytes (right end) -->
+    <rect x="1157" y="20" width="6" height="60" fill="url(#icrcGrad)"/>
+    <text x="1160" y="86" text-anchor="middle" font-size="8" fill="#7f1d1d">ICRC</text>
+    <text x="1160" y="96" text-anchor="middle" font-size="7" fill="#7f1d1d">4 B</text>
+
+    <!-- Ethernet FCS/CRC: 4 bytes -->
+    <rect x="1163" y="20" width="6" height="60" fill="#64748b"/>
+    <text x="1166" y="86" text-anchor="middle" font-size="8" fill="#1e293b">CRC</text>
+    <text x="1166" y="96" text-anchor="middle" font-size="7" fill="#475569">4 B</text>
+
+    <!-- Total size indicator -->
+    <line x1="0" y1="110" x2="1169" y2="110" stroke="#475569" stroke-width="1"/>
+    <text x="585" y="125" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">总长 ~4174 B (payload 4096 + overhead 78)</text>
+    <text x="585" y="138" text-anchor="middle" font-size="10" fill="#dc2626" font-weight="600">overhead ≈ 1.9% (低！→ RDMA 高效)</text>
+  </g>
+
+  <!-- ============= DETAILED HEADERS BREAKDOWN (right side grid) ============= -->
+  <g id="header-detail" transform="translate(40, 280)">
+    <text x="0" y="0" font-size="13" font-weight="700" fill="#0f172a">📦 各层 header 字段明细</text>
+
+    <!-- Eth header -->
+    <g transform="translate(0, 20)">
+      <rect x="0" y="0" width="1200" height="100" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+      <text x="20" y="20" font-size="11" font-weight="700" fill="#1e3a8a">L2 · Ethernet Header (14 B + 4 B FCS = 18 B)</text>
+
+      <rect x="20" y="30" width="280" height="22" rx="3" fill="url(#ethGrad)"/>
+      <text x="160" y="46" text-anchor="middle" font-size="10" fill="white" font-weight="700">DA (6 B)</text>
+      <text x="160" y="68" text-anchor="middle" font-size="9" fill="#475569">目的 MAC 地址</text>
+
+      <rect x="310" y="30" width="280" height="22" rx="3" fill="url(#ethGrad)"/>
+      <text x="450" y="46" text-anchor="middle" font-size="10" fill="white" font-weight="700">SA (6 B)</text>
+      <text x="450" y="68" text-anchor="middle" font-size="9" fill="#475569">源 MAC 地址</text>
+
+      <rect x="600" y="30" width="60" height="22" rx="3" fill="#3b82f6"/>
+      <text x="630" y="46" text-anchor="middle" font-size="10" fill="white" font-weight="700">EtherType</text>
+
+      <rect x="670" y="30" width="220" height="22" rx="3" fill="#7c3aed" opacity="0.7"/>
+      <text x="780" y="46" text-anchor="middle" font-size="10" fill="white" font-weight="700">VLAN (4 B, optional)</text>
+
+      <rect x="900" y="30" width="280" height="22" rx="3" fill="#64748b"/>
+      <text x="1040" y="46" text-anchor="middle" font-size="10" fill="white" font-weight="700">FCS / CRC (4 B)</text>
+
+      <text x="630" y="68" text-anchor="middle" font-size="9" fill="#475569">0x0800 (IPv4)</text>
+      <text x="780" y="68" text-anchor="middle" font-size="9" fill="#475569">802.1Q</text>
+      <text x="1040" y="68" text-anchor="middle" font-size="9" fill="#475569">CRC32 校验</text>
+    </g>
+
+    <!-- IPv4 header -->
+    <g transform="translate(0, 130)">
+      <rect x="0" y="0" width="1200" height="80" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+      <text x="20" y="20" font-size="11" font-weight="700" fill="#065f46">L3 · IPv4 Header (20 B, no options)</text>
+
+      <rect x="20" y="30" width="80" height="20" rx="3" fill="url(#ipGrad)"/>
+      <text x="60" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">Ver+IHL (1B)</text>
+
+      <rect x="110" y="30" width="80" height="20" rx="3" fill="url(#ipGrad)"/>
+      <text x="150" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">ToS (1B)</text>
+
+      <rect x="200" y="30" width="120" height="20" rx="3" fill="url(#ipGrad)"/>
+      <text x="260" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">Total Len (2B)</text>
+
+      <rect x="330" y="30" width="120" height="20" rx="3" fill="url(#ipGrad)"/>
+      <text x="390" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">ID (2B)</text>
+
+      <rect x="460" y="30" width="120" height="20" rx="3" fill="url(#ipGrad)"/>
+      <text x="510" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">Flags+Frag (2B)</text>
+
+      <rect x="590" y="30" width="80" height="20" rx="3" fill="#10b981"/>
+      <text x="630" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">TTL (1B)</text>
+
+      <rect x="680" y="30" width="80" height="20" rx="3" fill="#10b981"/>
+      <text x="720" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">Proto (1B)</text>
+
+      <rect x="770" y="30" width="120" height="20" rx="3" fill="#10b981"/>
+      <text x="720" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700"></text>
+
+      <text x="720" y="56" text-anchor="middle" font-size="8" fill="white">17 (UDP)</text>
+
+      <rect x="900" y="30" width="290" height="20" rx="3" fill="url(#ipGrad)"/>
+      <text x="1045" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">Src IP (4B) / Dst IP (4B) / Checksum (2B)</text>
+    </g>
+
+    <!-- UDP header -->
+    <g transform="translate(0, 220)">
+      <rect x="0" y="0" width="1200" height="60" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+      <text x="20" y="20" font-size="11" font-weight="700" fill="#581c87">L4 · UDP Header (8 B)</text>
+
+      <rect x="20" y="28" width="100" height="22" rx="3" fill="url(#udpGrad)"/>
+      <text x="70" y="44" text-anchor="middle" font-size="10" fill="white" font-weight="700">Src Port (2B)</text>
+
+      <rect x="130" y="28" width="180" height="22" rx="3" fill="url(#udpGrad)"/>
+      <text x="220" y="44" text-anchor="middle" font-size="10" fill="white" font-weight="700">Dst Port (2B) = 4791</text>
+
+      <rect x="320" y="28" width="100" height="22" rx="3" fill="url(#udpGrad)"/>
+      <text x="370" y="44" text-anchor="middle" font-size="10" fill="white" font-weight="700">Length (2B)</text>
+
+      <rect x="430" y="28" width="160" height="22" rx="3" fill="url(#udpGrad)"/>
+      <text x="510" y="44" text-anchor="middle" font-size="10" fill="white" font-weight="700">Checksum (2B)</text>
+
+      <text x="70" y="65" text-anchor="middle" font-size="9" fill="#475569">任意</text>
+      <text x="220" y="65" text-anchor="middle" font-size="9" fill="#475569">RoCEv2 固定</text>
+      <text x="370" y="65" text-anchor="middle" font-size="9" fill="#475569">UDP+payload</text>
+      <text x="510" y="65" text-anchor="middle" font-size="9" fill="#475569">必须 (IPv4)</text>
+    </g>
+
+    <!-- IB BTH -->
+    <g transform="translate(0, 290)">
+      <rect x="0" y="0" width="1200" height="100" rx="6" fill="#fffbeb" stroke="#f59e0b"/>
+      <text x="20" y="20" font-size="11" font-weight="700" fill="#92400e">L5 · IB Base Transport Header (BTH, 12 B) ← 关键！</text>
+
+      <rect x="20" y="30" width="100" height="20" rx="3" fill="url(#bthGrad)"/>
+      <text x="70" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">OpCode (1B)</text>
+
+      <rect x="130" y="30" width="100" height="20" rx="3" fill="url(#bthGrad)"/>
+      <text x="180" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">SGE (1B)</text>
+
+      <rect x="240" y="30" width="100" height="20" rx="3" fill="url(#bthGrad)"/>
+      <text x="290" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">Rsvd (1B)</text>
+
+      <rect x="350" y="30" width="180" height="20" rx="3" fill="url(#bthGrad)"/>
+      <text x="440" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">PQN (2B)</text>
+
+      <rect x="540" y="30" width="180" height="20" rx="3" fill="url(#bthGrad)"/>
+      <text x="630" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">AK (1B) + Rsvd (1B)</text>
+
+      <rect x="730" y="30" width="180" height="20" rx="3" fill="url(#bthGrad)"/>
+      <text x="820" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">PSN (3B)</text>
+
+      <rect x="920" y="30" width="80" height="20" rx="3" fill="url(#bthGrad)"/>
+      <text x="960" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">OpCode</text>
+
+      <rect x="1010" y="30" width="170" height="20" rx="3" fill="#dc2626"/>
+      <text x="1095" y="44" text-anchor="middle" font-size="9" fill="white" font-weight="700">AckReq + flags</text>
+
+      <text x="70" y="65" text-anchor="middle" font-size="8" fill="#475569">Write=0x4A</text>
+      <text x="180" y="65" text-anchor="middle" font-size="8" fill="#475569">是否带 data</text>
+      <text x="290" y="65" text-anchor="middle" font-size="8" fill="#475569">0</text>
+      <text x="440" y="65" text-anchor="middle" font-size="8" fill="#475569">目的 QP</text>
+      <text x="630" y="65" text-anchor="middle" font-size="8" fill="#475569">+ credit ack</text>
+      <text x="820" y="65" text-anchor="middle" font-size="8" fill="#475569">包序号 (reorder)</text>
+      <text x="960" y="65" text-anchor="middle" font-size="8" fill="#475569">RC 0x4A</text>
+      <text x="1095" y="65" text-anchor="middle" font-size="8" fill="#475569">需要 ACK</text>
+
+      <text x="20" y="80" font-size="10" fill="#1e293b" font-weight="700">→ BTH 是交换机查找 / ECN 决策 / 拥塞控制的核心字段</text>
+      <text x="20" y="93" font-size="10" fill="#475569">   (DCQCN 看 PSN；ECN 看 SL；LFT 看 DLID via GRH)</text>
+    </g>
+
+    <!-- ICRC -->
+    <g transform="translate(0, 410)">
+      <rect x="0" y="0" width="1200" height="40" rx="6" fill="#fee2e2" stroke="#dc2626"/>
+      <text x="20" y="16" font-size="11" font-weight="700" fill="#7f1d1d">Trailer · ICRC (4 B, Invariant CRC)</text>
+      <text x="20" y="34" font-size="10" fill="#475569">覆盖 BTH + payload (RoCE 完整性校验，NIC 硬件计算)。与 Eth CRC 不同：ICRC 必须覆盖到 BTH 起点</text>
+    </g>
+  </g>
+
+  <!-- ============= Bottom: Layer rules + overlay note ============= -->
+  <g id="rules">
+    <rect x="40" y="780" width="1200" height="80" rx="8" fill="#fef3c7" stroke="#fbbf24" stroke-width="1"/>
+    <text x="60" y="803" font-size="12" font-weight="700" fill="#92400e">⚠️ 关键规则 &amp; 容易踩的坑</text>
+
+    <text x="60" y="825" font-size="10" fill="#1e293b">· <tspan font-weight="700">MTU 必须 ≥ 4174 B</tspan>：RDMA 写 max payload 4096 + 78 overhead = 4174。建议 MTU=4200 或 9000 (jumbo frame)</text>
+    <text x="60" y="843" font-size="10" fill="#1e293b">· <tspan font-weight="700">UDP port 4791</tspan> 是 RoCEv2 IANA 固定端口；中间路由器必须 allow（很多防火墙默认 drop UDP）</text>
+    <text x="60" y="861" font-size="10" fill="#1e293b">· <tspan font-weight="700">IP DSCP 优先</tspan>：RoCE 流量建议 DSCP=46 (EF) 或 48，确保全网 QoS 优先级</text>
+  </g>
+</svg>

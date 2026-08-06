@@ -1,0 +1,21 @@
+%% CRUSH Decision Flow - Ceph Placement Algorithm
+%% Source: docs/03-ceph-deep-dive.md §3.2
+%% 用 mmdc 渲染： mmdc -i 01-crush-decision-flow.mmd -o 01-crush-decision-flow.svg
+
+flowchart TD
+    A[Object 写入] --> B[hash object_id to pg_id]
+    B --> C{CRUSH 算法}
+    C -->|输入| D[cluster map<br/>+ CRUSH rules<br/>+ pg_id]
+    D --> E[traverse bucket tree]
+    E --> F[每个 step 选择 OSD]
+    F --> G{OSD 容量<br/>满足?}
+    G -->|Yes| H[分配 OSD 集合]
+    G -->|No| I[打 backfill 标记]
+    H --> J[写入 primary OSD]
+    I --> J
+    J --> K[replicate 到 replicas]
+    K --> L[Client 收到 ack]
+
+    style C fill:#f9a
+    style H fill:#9f9
+    style L fill:#9cf

@@ -1,0 +1,314 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1000" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="userGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/>
+    </linearGradient>
+    <linearGradient id="schedGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/>
+    </linearGradient>
+    <linearGradient id="k8sGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#326ce5"/><stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="gpuGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="migGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="queenGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ec4899"/><stop offset="1" stop-color="#9d174d"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.15"/>
+    </filter>
+    <marker id="arrowFlow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowOk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrowPreempt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="1000" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="640" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">
+    K8s AI 训练调度全栈（用户提交 → Queue → PodGroup → Gang → 节点）
+  </text>
+  <text x="640" y="55" text-anchor="middle" font-size="12" fill="#475569">
+    Volcano gang scheduling + Kueue 多租户配额 + MIG device plugin + topology spread
+  </text>
+
+  <!-- ============= STEP 1: Users / Tenants ============= -->
+  <g id="step1">
+    <rect x="40" y="80" width="1200" height="100" rx="8" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+    <text x="55" y="100" font-size="11" font-weight="700" fill="#1e3a8a">STEP 1 · 多租户提交训练 job</text>
+
+    <!-- Tenant A -->
+    <g filter="url(#shadow)">
+      <rect x="60" y="110" width="220" height="55" rx="6" fill="url(#userGrad)"/>
+      <text x="170" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="white">Tenant A · LLM Team</text>
+      <text x="170" y="148" text-anchor="middle" font-size="9" fill="#dbeafe">PyTorchJob × 10</text>
+      <text x="170" y="160" text-anchor="middle" font-size="9" fill="#dbeafe">priority: high</text>
+    </g>
+
+    <!-- Tenant B -->
+    <g filter="url(#shadow)">
+      <rect x="310" y="110" width="220" height="55" rx="6" fill="#0891b2"/>
+      <text x="420" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="white">Tenant B · Vision Team</text>
+      <text x="420" y="148" text-anchor="middle" font-size="9" fill="#cffafe">PyTorchJob × 5</text>
+      <text x="420" y="160" text-anchor="middle" font-size="9" fill="#cffafe">priority: normal</text>
+    </g>
+
+    <!-- Tenant C -->
+    <g filter="url(#shadow)">
+      <rect x="560" y="110" width="220" height="55" rx="6" fill="#7c3aed"/>
+      <text x="670" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="white">Tenant C · Research</text>
+      <text x="670" y="148" text-anchor="middle" font-size="9" fill="#ede9fe">PyTorchJob × 3</text>
+      <text x="670" y="160" text-anchor="middle" font-size="9" fill="#ede9fe">priority: low</text>
+    </g>
+
+    <!-- Tenant D -->
+    <g filter="url(#shadow)">
+      <rect x="810" y="110" width="220" height="55" rx="6" fill="#a855f7"/>
+      <text x="920" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="white">Tenant D · Demo</text>
+      <text x="920" y="148" text-anchor="middle" font-size="9" fill="#f3e8ff">PyTorchJob × 1</text>
+      <text x="920" y="160" text-anchor="middle" font-size="9" fill="#f3e8ff">priority: best-effort</text>
+    </g>
+
+    <!-- Inference -->
+    <g filter="url(#shadow)">
+      <rect x="1060" y="110" width="160" height="55" rx="6" fill="url(#queenGrad)"/>
+      <text x="1140" y="130" text-anchor="middle" font-size="12" font-weight="700" fill="white">Inference</text>
+      <text x="1140" y="148" text-anchor="middle" font-size="9" fill="#fce7f3">KServe × 8</text>
+      <text x="1140" y="160" text-anchor="middle" font-size="9" fill="#fce7f3">QPS-driven</text>
+    </g>
+  </g>
+
+  <text x="640" y="195" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ① 用户用 kubectl apply -f pytorchjob.yaml 提交  ② Kueue 加 workload 标签, 配额检查
+  </text>
+
+  <!-- ============= STEP 2: Kueue (Admission) ============= -->
+  <g id="step2">
+    <rect x="40" y="215" width="1200" height="100" rx="8" fill="#f3e8ff" stroke="#a855f7" stroke-width="1"/>
+    <text x="55" y="235" font-size="11" font-weight="700" fill="#581c87">STEP 2 · KUUE ADMISSION (配额闸门, 上限卡死)</text>
+
+    <!-- ClusterQueue A -->
+    <g filter="url(#shadow)">
+      <rect x="60" y="245" width="220" height="55" rx="6" fill="url(#schedGrad)"/>
+      <text x="170" y="263" text-anchor="middle" font-size="11" font-weight="700" fill="white">ClusterQueue: team-a</text>
+      <text x="170" y="280" text-anchor="middle" font-size="9" fill="#f3e8ff">quota: 32 GPU</text>
+      <text x="170" y="293" text-anchor="middle" font-size="9" fill="#f3e8ff">priority: 100 · FIFO</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="310" y="245" width="220" height="55" rx="6" fill="#9333ea"/>
+      <text x="420" y="263" text-anchor="middle" font-size="11" font-weight="700" fill="white">ClusterQueue: team-b</text>
+      <text x="420" y="280" text-anchor="middle" font-size="9" fill="#ede9fe">quota: 16 GPU</text>
+      <text x="420" y="293" text-anchor="middle" font-size="9" fill="#ede9fe">priority: 50</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="560" y="245" width="220" height="55" rx="6" fill="#7c3aed"/>
+      <text x="670" y="263" text-anchor="middle" font-size="11" font-weight="700" fill="white">ClusterQueue: team-c</text>
+      <text x="670" y="280" text-anchor="middle" font-size="9" fill="#ede9fe">quota: 8 GPU</text>
+      <text x="670" y="293" text-anchor="middle" font-size="9" fill="#ede9fe">priority: 20</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="810" y="245" width="220" height="55" rx="6" fill="#6b21a8"/>
+      <text x="920" y="263" text-anchor="middle" font-size="11" font-weight="700" fill="white">ClusterQueue: team-d</text>
+      <text x="920" y="280" text-anchor="middle" font-size="9" fill="#ede9fe">quota: 4 GPU</text>
+      <text x="920" y="293" text-anchor="middle" font-size="9" fill="#ede9fe">priority: 10 · BestEffort</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="1060" y="245" width="160" height="55" rx="6" fill="url(#queenGrad)"/>
+      <text x="1140" y="263" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cohort: prod</text>
+      <text x="1140" y="280" text-anchor="middle" font-size="9" fill="#fce7f3">fair share across</text>
+      <text x="1140" y="293" text-anchor="middle" font-size="9" fill="#fce7f3">CQ members</text>
+    </g>
+  </g>
+
+  <text x="640" y="330" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ③ Kueue admission webhook 查 quota → 配额够就 admit（Workload.status=Admitted）, 不够就 Pending
+  </text>
+
+  <!-- ============= STEP 3: Volcano Gang Scheduling ============= -->
+  <g id="step3">
+    <rect x="40" y="350" width="1200" height="180" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1"/>
+    <text x="55" y="370" font-size="11" font-weight="700" fill="#7f1d1d">STEP 3 · VOLCANO GANG SCHEDULING (8 卡训练 = 8 卡原子分配)</text>
+
+    <!-- Static (wrong) -->
+    <g>
+      <text x="60" y="395" font-size="10" font-weight="600" fill="#dc2626">❌ 默认 K8s scheduler (静态调度, NCCL hang 风险)</text>
+      <rect x="60" y="402" width="100" height="36" rx="4" fill="#fef2f2" stroke="#dc2626"/>
+      <text x="110" y="424" text-anchor="middle" font-size="10" fill="#7f1d1d">Pod-1: Running</text>
+      <rect x="170" y="402" width="100" height="36" rx="4" fill="#fef2f2" stroke="#dc2626"/>
+      <text x="220" y="424" text-anchor="middle" font-size="10" fill="#7f1d1d">Pod-2: Running</text>
+      <rect x="280" y="402" width="100" height="36" rx="4" fill="#f3f4f6" stroke="#94a3b8"/>
+      <text x="330" y="424" text-anchor="middle" font-size="10" fill="#94a3b8">Pod-3: Pending</text>
+      <rect x="390" y="402" width="100" height="36" rx="4" fill="#f3f4f6" stroke="#94a3b8"/>
+      <text x="440" y="424" text-anchor="middle" font-size="10" fill="#94a3b8">Pod-4: Pending</text>
+      <text x="245" y="455" text-anchor="middle" font-size="9" fill="#dc2626">Pod 1/2 等同伴 → NCCL hang 30+ 分钟</text>
+    </g>
+
+    <!-- Volcano (correct) -->
+    <g>
+      <text x="570" y="395" font-size="10" font-weight="600" fill="#16a34a">✅ Volcano gang (整组同时起)</text>
+      <rect x="570" y="402" width="100" height="36" rx="4" fill="#10b981"/>
+      <text x="620" y="424" text-anchor="middle" font-size="10" fill="white" font-weight="700">Pod-1</text>
+      <rect x="680" y="402" width="100" height="36" rx="4" fill="#10b981"/>
+      <text x="730" y="424" text-anchor="middle" font-size="10" fill="white" font-weight="700">Pod-2</text>
+      <rect x="790" y="402" width="100" height="36" rx="4" fill="#10b981"/>
+      <text x="840" y="424" text-anchor="middle" font-size="10" fill="white" font-weight="700">Pod-3</text>
+      <rect x="900" y="402" width="100" height="36" rx="4" fill="#10b981"/>
+      <text x="950" y="424" text-anchor="middle" font-size="10" fill="white" font-weight="700">Pod-4</text>
+      <text x="755" y="455" text-anchor="middle" font-size="9" fill="#16a34a">要么全部 Pending, 要么全部 Running</text>
+    </g>
+
+    <!-- PodGroup spec -->
+    <g filter="url(#shadow)">
+      <rect x="1020" y="388" width="200" height="60" rx="4" fill="#1e293b"/>
+      <text x="1120" y="406" text-anchor="middle" font-size="10" font-weight="700" fill="white">PodGroup spec</text>
+      <text x="1120" y="421" text-anchor="middle" font-size="9" fill="#cbd5e1">minMember: 8</text>
+      <text x="1120" y="434" text-anchor="middle" font-size="9" fill="#cbd5e1">queue: default</text>
+      <text x="1120" y="446" text-anchor="middle" font-size="9" fill="#cbd5e1">priorityClassName: high</text>
+    </g>
+
+    <!-- Plugins -->
+    <g>
+      <text x="60" y="478" font-size="10" font-weight="600" fill="#7f1d1d">Volcano scheduler plugins:</text>
+      <rect x="60" y="485" width="80" height="20" rx="3" fill="#fecaca"/><text x="100" y="500" text-anchor="middle" font-size="9" fill="#7f1d1d" font-weight="600">gang</text>
+      <rect x="148" y="485" width="80" height="20" rx="3" fill="#fecaca"/><text x="188" y="500" text-anchor="middle" font-size="9" fill="#7f1d1d" font-weight="600">priority</text>
+      <rect x="236" y="485" width="80" height="20" rx="3" fill="#fecaca"/><text x="188" y="500" text-anchor="middle" font-size="9" fill="#7f1d1d" font-weight="600"></text>
+      <rect x="236" y="485" width="80" height="20" rx="3" fill="#fecaca"/><text x="276" y="500" text-anchor="middle" font-size="9" fill="#7f1d1d" font-weight="600">drf</text>
+      <rect x="324" y="485" width="80" height="20" rx="3" fill="#fecaca"/><text x="364" y="500" text-anchor="middle" font-size="9" fill="#7f1d1d" font-weight="600">topology</text>
+      <rect x="412" y="485" width="80" height="20" rx="3" fill="#fecaca"/><text x="452" y="500" text-anchor="middle" font-size="9" fill="#7f1d1d" font-weight="600">capacity</text>
+      <rect x="500" y="485" width="80" height="20" rx="3" fill="#fecaca"/><text x="540" y="500" text-anchor="middle" font-size="9" fill="#7f1d1d" font-weight="600">preempt</text>
+    </g>
+  </g>
+
+  <text x="640" y="525" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ④ Volcano 替换 default scheduler  ⑤ 检查 minMember 个 GPU 同时满足, 不足则整个 PodGroup Pending
+  </text>
+
+  <!-- ============= STEP 4: Device Plugin + MIG ============= -->
+  <g id="step4">
+    <rect x="40" y="545" width="1200" height="155" rx="8" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+    <text x="55" y="565" font-size="11" font-weight="700" fill="#064e3b">STEP 4 · DEVICE PLUGIN + MIG / Time-Slicing (GPU 资源暴露)</text>
+
+    <!-- Time-slicing -->
+    <g filter="url(#shadow)">
+      <rect x="60" y="580" width="290" height="110" rx="6" fill="url(#gpuGrad)"/>
+      <text x="205" y="600" text-anchor="middle" font-size="12" font-weight="700" fill="white">Time-Slicing (推理共享)</text>
+      <text x="205" y="618" text-anchor="middle" font-size="10" fill="#d1fae5">1 张卡分 4 个 "逻辑 GPU"</text>
+      <text x="205" y="633" text-anchor="middle" font-size="10" fill="#d1fae5">每个 pod 跑 250ms 轮流用</text>
+      <text x="205" y="650" font-size="9" fill="#a7f3d0">⚠️ 适合: 推理 / 实验</text>
+      <text x="205" y="664" font-size="9" fill="#a7f3d0">❌ 不适合: 训练 (切换损耗)</text>
+      <text x="205" y="683" font-size="9" fill="#d1fae5" font-weight="600">例: 1 张 A100 → 4 pod</text>
+    </g>
+
+    <!-- MIG -->
+    <g filter="url(#shadow)">
+      <rect x="380" y="580" width="290" height="110" rx="6" fill="url(#migGrad)"/>
+      <text x="525" y="600" text-anchor="middle" font-size="12" font-weight="700" fill="white">MIG (硬隔离, H100/A100)</text>
+      <text x="525" y="618" text-anchor="middle" font-size="10" fill="#fef3c7">1g.10gb profile: 7 个 instance</text>
+      <text x="525" y="633" text-anchor="middle" font-size="10" fill="#fef3c7">每 instance: 10 GB HBM + 14 SM</text>
+      <text x="525" y="650" text-isolate="true" font-size="9" fill="#fde68a">⚠️ 适合: 多租户硬隔离</text>
+      <text x="525" y="664" font-size="9" fill="#fde68a">⚠️ profile 选错: 实例数变</text>
+      <text x="525" y="683" font-size="9" fill="#fef3c7" font-weight="600">例: 1 张 H100 → 7 pod</text>
+    </g>
+
+    <!-- Full GPU -->
+    <g filter="url(#shadow)">
+      <rect x="700" y="580" width="220" height="110" rx="6" fill="url(#gpuGrad)"/>
+      <text x="810" y="600" text-anchor="middle" font-size="12" font-weight="700" fill="white">Full GPU (训练)</text>
+      <text x="810" y="618" text-anchor="middle" font-size="10" fill="#d1fae5">1 pod 独占 1 卡</text>
+      <text x="810" y="633" text-anchor="middle" font-size="10" fill="#d1fae5">nvidia.com/gpu: 1</text>
+      <text x="810" y="650" font-size="9" fill="#a7f3d0">✓ 默认模式</text>
+      <text x="810" y="664" font-size="9" fill="#a7f3d0">✓ 性能最优</text>
+      <text x="810" y="683" font-size="9" fill="#d1fae5" font-weight="600">K8s 资源: GPU=1</text>
+    </g>
+
+    <!-- GPU Operator -->
+    <g filter="url(#shadow)">
+      <rect x="950" y="580" width="270" height="110" rx="6" fill="#059669"/>
+      <text x="1085" y="600" text-anchor="middle" font-size="12" font-weight="700" fill="white">NVIDIA GPU Operator</text>
+      <text x="1085" y="618" text-anchor="middle" font-size="10" fill="#d1fae5">driver · container toolkit</text>
+      <text x="1085" y="633" text-anchor="middle" font-size="10" fill="#d1fae5">device plugin · DCGM · MIG mgr</text>
+      <text x="1085" y="650" text-size="9" fill="#a7f3d0">✓ 装一次管所有 GPU lifecycle</text>
+      <text x="1085" y="664" font-size="9" fill="#a7f3d0">✓ 国产 GPU 单独 device plugin</text>
+      <text x="1085" y="683" font-size="9" fill="#d1fae5" font-weight="600">Ascend: huawei.com/Ascend910</text>
+    </g>
+  </g>
+
+  <text x="640" y="718" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ⑥ kubelet 拉起 container, device plugin 注入 /dev/nvidia*  ⑦ pod 看到 nvidia.com/gpu=N 个 GPU 资源
+  </text>
+
+  <!-- ============= STEP 5: Topology + Scheduling ============= -->
+  <g id="step5">
+    <rect x="40" y="735" width="1200" height="155" rx="8" fill="#fef3c7" stroke="#fbbf24" stroke-width="1"/>
+    <text x="55" y="755" font-size="11" font-weight="700" fill="#92400e">STEP 5 · TOPOLOGY-AWARE SCHEDULING (NUMA / NVLink / IB)</text>
+
+    <!-- Topology constraints -->
+    <g filter="url(#shadow)">
+      <rect x="60" y="770" width="380" height="110" rx="6" fill="#fbbf24"/>
+      <text x="250" y="790" text-anchor="middle" font-size="12" font-weight="700" fill="white">Topology Constraints</text>
+      <text x="250" y="808" text-anchor="middle" font-size="9" fill="#78350f">nodeAffinity: rack=zone-A</text>
+      <text x="250" y="822" text-anchor="middle" font-size="9" fill="#78350f">podAffinity: 同 PodGroup 同 zone</text>
+      <text x="250" y="836" text-anchor="middle" font-size="9" fill="#78350f">topologySpreadConstraint: 跨 zone 散</text>
+      <text x="250" y="850" text-anchor="middle" font-size="9" fill="#78350f">NUMA: pod 绑 NUMA 节点</text>
+      <text x="250" y="868" text-anchor="middle" font-size="9" fill="#fef3c7" font-weight="600">避免: 跨 zone 通信 → 30 μs 延迟</text>
+    </g>
+
+    <!-- Preemption -->
+    <g filter="url(#shadow)">
+      <rect x="470" y="770" width="350" height="110" rx="6" fill="#dc2626"/>
+      <text x="645" y="790" text-anchor="middle" font-size="12" font-weight="700" fill="white">Priority + Preemption</text>
+      <text x="645" y="808" text-anchor="middle" font-size="10" fill="#fee2e2">高优 PodGroup → 抢占低优</text>
+      <text x="645" y="822" text-anchor="middle" font-size="10" fill="#fee2e2">PreemptMode: Requeue (重新排队)</text>
+      <text x="645" y="836" text-anchor="middle" font-size="10" fill="#fee2e2">低优 pod: SIGTERM → graceful shutdown</text>
+      <text x="645" y="854" text-anchor="9" font-size="9" fill="#fecaca">⚠️ 抢占触发: checkpoint 写入</text>
+      <text x="645" y="868" text-anchor="9" font-size="9" fill="#fecaca">⚠️ 数据可能丢: 用 --requeue</text>
+    </g>
+
+    <!-- 调度决策 -->
+    <g filter="url(#shadow)">
+      <rect x="850" y="770" width="370" height="110" rx="6" fill="#0e7490"/>
+      <text x="1035" y="790" text-anchor="middle" font-size="12" font-weight="700" fill="white">调度决策树</text>
+      <text x="1035" y="808" text-anchor="middle" font-size="9" fill="#cffafe">1. Gang: minMember 资源够?</text>
+      <text x="1035" y="822" text-anchor="middle" font-size="9" fill="#cffafe">2. Topology: NUMA / zone 匹配?</text>
+      <text x="1035" y="823" text-anchor="middle" font-size="9" fill="#cffafe">3. Priority: 同资源低优可抢占?</text>
+      <text x="1035" y="836" text-anchor="middle" font-size="9" fill="#cffafe">4. Capacity: queue 配额够?</text>
+      <text x="1035" y="850" text-anchor="middle" font-size="9" fill="#cffafe">5. Affinity: 同 PodGroup 同 rack?</text>
+      <text x="1035" y="868" text-anchor="9" font-size="9" fill="#a5f3fc">→ bind → kubelet 拉起</text>
+    </g>
+  </g>
+
+  <text x="640" y="908" text-anchor="middle" font-size="10" fill="#475569" font-style="italic">
+    ⑧ Volcano plugin chain: gang → drf → capacity → preempt → topology  ⑨ bind 后 kubelet 启 container
+  </text>
+
+  <!-- ============= LEGEND ============= -->
+  <g id="legend">
+    <rect x="40" y="930" width="1200" height="60" rx="6" fill="white" stroke="#cbd5e1"/>
+    <text x="55" y="952" font-size="11" font-weight="700" fill="#0f172a">关键时延</text>
+
+    <text x="160" y="952" font-size="10" fill="#1e293b">submit → admitted:     1-5s</text>
+    <text x="430" y="952" font-size="10" fill="#1e293b">admitted → bind:      5-30s (依赖资源)</text>
+    <text x="730" y="952" font-size="10" fill="#1e293b">bind → running:       30-60s (image pull + init)</text>
+    <text x="1010" y="952" font-size="10" fill="#1e293b">total P50:            1-3 分钟</text>
+
+    <text x="55" y="975" font-size="10" fill="#1e293b">⚠️ gang failure = NCCL hang 30+ 分钟 (Pod 1 起来但 8 卡没齐, 等同伴永远)</text>
+    <text x="600" y="975" font-size="10" fill="#1e293b">⚠️ preempt = checkpoint 写入 + 重排队 (数据可能丢)</text>
+  </g>
+</svg>

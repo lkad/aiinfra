@@ -1,0 +1,56 @@
+%% AllReduce & Related Collectives - NCCL Operations
+%% Source: docs/06-nccl-and-collectives.md §3.1
+%% 用 mmdc 渲染： mmdc -i 03-allreduce-collectives.mmd -o 03-allreduce-collectives.svg
+
+flowchart LR
+    subgraph AllReduce
+        A1[Rank 0<br/>a=1]
+        A2[Rank 1<br/>b=2]
+        A3[Rank 2<br/>c=3]
+    end
+
+    subgraph AllReduceAfter["After: 每个 rank 拿 sum"]
+        B1[Rank 0<br/>sum=6]
+        B2[Rank 1<br/>sum=6]
+        B3[Rank 2<br/>sum=6]
+    end
+
+    A1 -.->|AllReduce| B1
+    A2 -.->|AllReduce| B2
+    A3 -.->|AllReduce| B3
+
+    subgraph AllGatherBefore
+        C1[Rank 0 [a]]
+        C2[Rank 1 [b]]
+        C3[Rank 2 [c]]
+    end
+
+    subgraph AllGatherAfter
+        D1[Rank 0 [a,b,c]]
+        D2[Rank 1 [a,b,c]]
+        D3[Rank 2 [a,b,c]]
+    end
+
+    C1 -.->|AllGather| D1
+    C2 -.->|AllGather| D2
+    C3 -.->|AllGather| D3
+
+    subgraph ReduceScatterBefore
+        E1[Rank 0 [a1,a2,a3]]
+        E2[Rank 1 [b1,b2,b3]]
+        E3[Rank 2 [c1,c2,c3]]
+    end
+
+    subgraph ReduceScatterAfter
+        F1[Rank 0 [sum_1]]
+        F2[Rank 1 [sum_2]]
+        F3[Rank 2 [sum_3]]
+    end
+
+    E1 -.->|Reduce-Scatter| F1
+    E2 -.->|Reduce-Scatter| F2
+    E3 -.->|Reduce-Scatter| F3
+
+    style AllReduceAfter fill:#9f9
+    style AllGatherAfter fill:#fc6
+    style ReduceScatterAfter fill:#f96

@@ -1,0 +1,251 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 880" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="srcGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/>
+    </linearGradient>
+    <linearGradient id="hashGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/>
+    </linearGradient>
+    <linearGradient id="path1Grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dc2626"/><stop offset="1" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="path2Grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.15"/>
+    </filter>
+    <marker id="arrowFlow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="880" fill="url(#bg)"/>
+
+  <!-- Title -->
+  <text x="640" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">
+    ECMP 5-Tuple Hash 计算（流量怎么分到 2 条 spine 路径）
+  </text>
+  <text x="640" y="58" text-anchor="middle" font-size="13" fill="#475569">
+    5 个字段 → CRC32 hash → mod 2 → Spine-1 或 Spine-2
+  </text>
+
+  <!-- ============= STEP 1: 5-TUPLE INPUT ============= -->
+  <g id="five-tuple">
+    <rect x="40" y="100" width="1200" height="120" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+    <text x="60" y="125" font-size="14" font-weight="700" fill="#1e3a8a">5-Tuple（RoCEv2 包头中提取）</text>
+
+    <!-- 5 fields as boxes -->
+    <g transform="translate(60, 140)">
+      <rect x="0" y="0" width="180" height="60" rx="6" fill="url(#srcGrad)"/>
+      <text x="90" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="white">Source IP</text>
+      <text x="90" y="42" text-anchor="middle" font-size="13" fill="#dbeafe" font-family="monospace">10.0.1.5</text>
+      <text x="90" y="55" text-anchor="middle" font-size="8" fill="#bfdbfe">(32 bits)</text>
+    </g>
+
+    <g transform="translate(260, 140)">
+      <rect x="0" y="0" width="180" height="60" rx="6" fill="url(#srcGrad)"/>
+      <text x="90" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="white">Destination IP</text>
+      <text x="90" y="42" text-anchor="middle" font-size="13" fill="#dbeafe" font-family="monospace">10.0.5.4</text>
+      <text x="90" y="55" text-anchor="middle" font-size="8" fill="#bfdbfe">(32 bits)</text>
+    </g>
+
+    <g transform="translate(460, 140)">
+      <rect x="0" y="0" width="120" height="60" rx="6" fill="url(#srcGrad)"/>
+      <text x="60" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="white">Protocol</text>
+      <text x="60" y="42" text-anchor="middle" font-size="13" fill="#dbeafe" font-family="monospace">17</text>
+      <text x="60" y="55" text-anchor="middle" font-size="8" fill="#bfdbfe">(8 bits, UDP)</text>
+    </g>
+
+    <g transform="translate(600, 140)">
+      <rect x="0" y="0" width="180" height="60" rx="6" fill="url(#srcGrad)"/>
+      <text x="90" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="white">Source Port</text>
+      <text x="90" y="42" text-anchor="middle" font-size="13" fill="#dbeafe" font-family="monospace">4792</text>
+      <text x="90" y="55" text-anchor="middle" font-size="8" fill="#bfdbfe">(16 bits, QP#)</text>
+    </g>
+
+    <g transform="translate(800, 140)">
+      <rect x="0" y="0" width="180" height="60" rx="6" fill="url(#srcGrad)"/>
+      <text x="90" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="white">Dest Port</text>
+      <text x="90" y="42" text-anchor="middle" font-size="13" fill="#dbeafe" font-family="monospace">4791</text>
+      <text x="90" y="55" text-anchor="middle" font-size="8" fill="#bfdbfe">(16 bits, RoCEv2 fixed)</text>
+    </g>
+
+    <text x="1020" y="160" font-size="11" font-weight="700" fill="#1e3a8a">合计 104 bits</text>
+    <text x="1020" y="180" font-size="10" fill="#475569">13 字节原始数据</text>
+
+    <!-- Bit labels -->
+    <text x="150" y="80" text-anchor="middle" font-size="9" fill="#64748b" font-family="monospace">32 bits</text>
+    <text x="350" y="80" text-anchor="middle" font-size="9" fill="#64748b" font-family="monospace">32 bits</text>
+    <text x="520" y="80" text-anchor="middle" font-size="9" fill="#64748b" font-family="monospace">8 bits</text>
+    <text x="690" y="80" text-anchor="middle" font-size="9" fill="#64748b" font-family="monospace">16 bits</text>
+    <text x="890" y="80" text-anchor="middle" font-size="9" fill="#64748b" font-family="monospace">16 bits</text>
+  </g>
+
+  <!-- ============= STEP 2: HASH FUNCTION ============= -->
+  <g id="hash-func">
+    <rect x="40" y="250" width="1200" height="180" rx="8" fill="#f3e8ff" stroke="#a855f7" stroke-width="1"/>
+    <text x="60" y="275" font-size="14" font-weight="700" fill="#581c87">Hash Function（CRC32 Toeplitz）</text>
+
+    <!-- Input bytes visualization -->
+    <text x="60" y="305" font-size="11" font-weight="600" fill="#1e293b">5-Tuple 拼接为 13 字节输入：</text>
+
+    <g transform="translate(60, 315)" font-family="monospace">
+      <rect x="0" y="0" width="40" height="20" fill="#3b82f6"/>
+      <text x="20" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">10</text>
+      <rect x="40" y="0" width="40" height="20" fill="#3b82f6"/>
+      <text x="60" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">0</text>
+      <rect x="80" y="0" width="40" height="20" fill="#3b82f6"/>
+      <text x="100" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">0</text>
+      <rect x="120" y="0" width="40" height="20" fill="#3b82f6"/>
+      <text x="140" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">1</text>
+
+      <rect x="160" y="0" width="40" height="20" fill="#10b981"/>
+      <text x="180" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">10</text>
+      <rect x="200" y="0" width="40" height="20" fill="#10b981"/>
+      <text x="220" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">0</text>
+      <rect x="240" y="0" width="40" height="20" fill="#10b981"/>
+      <text x="260" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">5</text>
+      <rect x="280" y="0" width="40" height="20" fill="#10b981"/>
+      <text x="300" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">4</text>
+
+      <rect x="320" y="0" width="40" height="20" fill="#a855f7"/>
+      <text x="340" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">17</text>
+
+      <rect x="360" y="0" width="40" height="20" fill="#f59e0b"/>
+      <text x="380" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">12</text>
+      <rect x="400" y="0" width="40" height="20" fill="#f59e0b"/>
+      <text x="400" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700"></text>
+      <text x="420" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">A8</text>
+
+      <rect x="440" y="0" width="40" height="20" fill="#dc2626"/>
+      <text x="460" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">12</text>
+      <rect x="480" y="0" width="40" height="20" fill="#dc2626"/>
+      <text x="500" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="700">AF</text>
+
+      <!-- byte labels -->
+      <text x="20" y="34" text-anchor="middle" font-size="8" fill="#475569">src IP</text>
+      <text x="180" y="34" text-anchor="middle" font-size="8" fill="#475569">dst IP</text>
+      <text x="340" y="34" text-anchor="middle" font-size="8" fill="#475569">proto</text>
+      <text x="420" y="34" text-anchor="middle" font-size="8" fill="#475569">src port</text>
+      <text x="500" y="34" text-anchor="middle" font-size="8" fill="#475569">dst port</text>
+
+      <text x="600" y="14" font-size="10" fill="#475569" font-style="italic">→ 拼成 13 字节</text>
+    </g>
+
+    <!-- Hash function box -->
+    <g transform="translate(700, 290)">
+      <rect x="0" y="0" width="280" height="80" rx="6" fill="url(#hashGrad)"/>
+      <text x="140" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="white">CRC32 Toeplitz</text>
+      <text x="140" y="42" text-anchor="middle" font-size="10" fill="#f3e8ff">Hash = Σ(key[i] × random[i]) mod 2^32</text>
+      <text x="140" y="60" text-anchor="middle" font-size="10" fill="#f3e8ff">硬件实现（交换机 ASIC）</text>
+      <text x="140" y="76" text-anchor="middle" font-size="8" fill="#e9d5ff">~50 ns</text>
+    </g>
+
+    <!-- arrow from input to hash -->
+    <line x1="570" y1="330" x2="700" y2="330" stroke="#475569" stroke-width="2" marker-end="url(#arrowFlow)"/>
+
+    <text x="60" y="380" font-size="10" fill="#475569" font-style="italic">
+      注：Toeplitz 是 Mellanox / Cisco 默认；不同厂家可能用 CRC32 / DJB / xor 等不同 hash
+    </text>
+    <text x="60" y="398" font-size="10" fill="#475569" font-style="italic">
+      关键：必须用 sym_hash（同一个流的所有包 hash 到同一条路径，避免乱序）
+    </text>
+
+    <!-- Output sample -->
+    <g transform="translate(1000, 290)">
+      <rect x="0" y="0" width="200" height="80" rx="6" fill="#fbbf24"/>
+      <text x="100" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="white">示例输出</text>
+      <text x="100" y="44" text-anchor="middle" font-size="14" fill="white" font-family="monospace" font-weight="700">0x7E4A3B12</text>
+      <text x="100" y="62" text-anchor="middle" font-size="9" fill="#fef3c7">32-bit 随机分布</text>
+      <text x="100" y="78" text-anchor="middle" font-size="9" fill="#fef3c7">每包 1 次</text>
+    </g>
+    <line x1="980" y1="330" x2="1000" y2="330" stroke="#475569" stroke-width="2" marker-end="url(#arrowFlow)"/>
+  </g>
+
+  <!-- ============= STEP 3: MOD 2 → PATH SELECTION ============= -->
+  <g id="mod-2">
+    <rect x="40" y="460" width="1200" height="180" rx="8" fill="#fef3c7" stroke="#fbbf24" stroke-width="1"/>
+    <text x="60" y="485" font-size="14" font-weight="700" fill="#92400e">mod 2（取最后 1 bit）→ 选路径</text>
+
+    <!-- Hash mod 2 visualization -->
+    <g transform="translate(60, 510)">
+      <rect x="0" y="0" width="380" height="60" rx="6" fill="#fde68a" stroke="#fbbf24" stroke-width="2"/>
+      <text x="190" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e" font-family="monospace">0x7E4A3B12</text>
+      <text x="190" y="45" text-anchor="middle" font-size="11" fill="#7c2d12" font-family="monospace">...0001 0010</text>
+      <text x="350" y="25" text-anchor="middle" font-size="11" fill="#92400e" font-weight="700">LSB</text>
+      <text x="350" y="45" text-anchor="middle" font-size="9" fill="#7c2d12">取末 1 bit</text>
+    </g>
+
+    <!-- mod 2 -->
+    <g transform="translate(460, 510)">
+      <rect x="0" y="0" width="120" height="60" rx="6" fill="#dc2626"/>
+      <text x="60" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="white">mod 2</text>
+      <text x="60" y="45" text-anchor="middle" font-size="11" fill="#fef2f2" font-family="monospace">= 0</text>
+    </g>
+
+    <g transform="translate(460, 590)">
+      <rect x="0" y="0" width="120" height="40" rx="6" fill="#10b981"/>
+      <text x="60" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="white">mod 2</text>
+      <text x="60" y="35" text-anchor="middle" font-size="11" fill="#f0fdf4" font-family="monospace">= 1</text>
+    </g>
+
+    <!-- = 0 → Spine-1 -->
+    <g transform="translate(620, 500)">
+      <rect x="0" y="0" width="280" height="80" rx="8" fill="url(#path1Grad)" filter="url(#shadow)"/>
+      <text x="140" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="white">→ Spine-1</text>
+      <text x="140" y="45" text-anchor="middle" font-size="10" fill="#fee2e2">hash mod 2 = 0</text>
+      <text x="140" y="60" text-anchor="middle" font-size="9" fill="#fecaca">port 0-3 of Leaf-1 uplink</text>
+      <text x="140" y="75" text-anchor="middle" font-size="9" fill="#fecaca">400G × 4 = 1.6 T 路径</text>
+    </g>
+
+    <!-- = 1 → Spine-2 -->
+    <g transform="translate(940, 500)">
+      <rect x="0" y="0" width="280" height="80" rx="8" fill="url(#path2Grad)" filter="url(#shadow)"/>
+      <text x="140" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="white">→ Spine-2</text>
+      <text x="140" y="45" text-anchor="middle" font-size="10" fill="#d1fae5">hash mod 2 = 1</text>
+      <text x="140" y="45" text-anchor="middle" font-size="10" fill="#d1fae5"></text>
+      <text x="140" y="60" text-anchor="middle" font-size="9" fill="#a7f3d0">port 4-7 of Leaf-1 uplink</text>
+      <text x="140" y="75" text-anchor="middle" font-size="9" fill="#a7f3d0">400G × 4 = 1.6 T 路径</text>
+    </g>
+
+    <!-- Arrows -->
+    <line x1="580" y1="530" x2="620" y2="530" stroke="#dc2626" stroke-width="3" marker-end="url(#arrowFlow)"/>
+    <line x1="580" y1="610" x2="940" y2="610" stroke="#10b981" stroke-width="3" marker-end="url(#arrowFlow)"/>
+    <line x1="440" y1="540" x2="460" y2="540" stroke="#475569" stroke-width="2" marker-end="url(#arrowFlow)"/>
+    <line x1="440" y1="610" x2="460" y2="610" stroke="#475569" stroke-width="2" marker-end="url(#arrowFlow)"/>
+  </g>
+
+  <!-- ============= STEP 4: TRAFFIC DISTRIBUTION ============= -->
+  <g id="distribution">
+    <rect x="40" y="670" width="1200" height="100" rx="8" fill="#f0fdf4" stroke="#10b981" stroke-width="1"/>
+    <text x="60" y="695" font-size="14" font-weight="700" fill="#065f46">实测流量分布（64 卡 NCCL Ring AllReduce 场景）</text>
+
+    <g transform="translate(60, 715)">
+      <rect x="0" y="0" width="280" height="40" rx="4" fill="#dc2626" opacity="0.85"/>
+      <text x="140" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="white">→ Spine-1</text>
+      <text x="140" y="34" text-anchor="middle" font-size="10" fill="#fee2e2">~50%</text>
+
+      <rect x="290" y="0" width="280" height="40" rx="4" fill="#10b981" opacity="0.85"/>
+      <text x="140" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="white">→ Spine-2</text>
+      <text x="140" y="34" text-anchor="middle" font-size="10" fill="#d1fae5">~50%</text>
+
+      <text x="600" y="22" font-size="11" fill="#065f46">✓ 5-tuple hash 让 NCCL 多 QP 流分散到 2 spine</text>
+      <text x="600" y="38" font-size="11" fill="#065f46">✓ 同一 QP 的所有包 hash 到同一条路径（sym_hash 防乱序）</text>
+      <text x="60" y="58" font-size="10" fill="#16a34a" font-weight="700">5-tuple 比 3-tuple（src/dst IP + proto）分布均匀得多</text>
+      <text x="500" y="58" font-size="10" fill="#16a34a" font-weight="700">3-tuple 时 NCCL 流少 → hash 集中 → 单 spine 拥塞</text>
+    </g>
+  </g>
+
+  <!-- ============= LEGEND / BOTTOM ============= -->
+  <g id="legend">
+    <rect x="40" y="800" width="1200" height="60" rx="8" fill="white" stroke="#cbd5e1"/>
+    <text x="60" y="822" font-size="12" font-weight="700" fill="#0f172a">⚠️ 容易踩的坑</text>
+
+    <text x="60" y="843" font-size="10" fill="#1e293b">· 不同厂家 hash 算法可能不同：Mellanox ToEplitz、Cisco CRC、NVIDIA xor。混用设备会乱序 → 必须全网一致</text>
+    <text x="60" y="858" font-size="10" fill="#1e293b">· Resilient Hashing 必备：单条 spine 故障时，flow 自动 remap 到剩余路径，不中断业务（MLNX SHIELD 等）</text>
+  </g>
+</svg>

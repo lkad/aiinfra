@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRUSH 数据热点 · 交互式分析器</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --border: #30363d;
+  --text: #c9d1d9;
+  --muted: #8b949e;
+  --accent: #d29922;
+  --good: #56d364;
+  --warn: #d29922;
+  --bad: #f85149;
+  --hot: #ff7b72;
+  --cool: #79c0ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+header {
+  padding: 24px 32px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(to bottom, #1f242d, var(--bg));
+}
+header h1 { font-size: 26px; margin-bottom: 6px; font-weight: 600; }
+header p { color: var(--muted); font-size: 14px; }
+header .kbd {
+  display: inline-block; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 3px; padding: 2px 6px; font-family: monospace; font-size: 12px; margin: 0 2px;
+}
+
+nav.tabs {
+  display: flex; border-bottom: 1px solid var(--border); background: var(--panel);
+  overflow-x: auto;
+}
+nav.tabs button {
+  background: transparent; border: none; color: var(--muted);
+  padding: 14px 24px; font-size: 14px; font-weight: 500;
+  cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s;
+  white-space: nowrap;
+}
+nav.tabs button:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+main { max-width: 1300px; margin: 0 auto; padding: 24px 32px; }
+section { display: none; }
+section.active { display: block; animation: fade-in 0.3s ease-out; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+
+.split {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;
+}
+
+.panel {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px;
+}
+.panel h3 {
+  font-size: 16px; font-weight: 600; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.panel h3::before {
+  content: ''; width: 4px; height: 16px; border-radius: 2px; background: var(--accent);
+}
+.panel.bad h3::before { background: var(--bad); }
+.panel.good h3::before { background: var(--good); }
+
+.cluster {
+  font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+  font-size: 13px; line-height: 1.7;
+  background: #0a0e14; border: 1px solid var(--border); border-radius: 6px;
+  padding: 16px; overflow-x: auto;
+}
+
+.osd {
+  display: inline-block; padding: 4px 8px; margin: 2px;
+  border-radius: 4px; background: var(--panel); border: 1px solid var(--border);
+  min-width: 60px; text-align: center; font-size: 12px; transition: all 0.4s;
+}
+.osd.busy { background: rgba(248, 81, 73, 0.2); border-color: var(--bad); }
+.osd.cool { background: rgba(86, 211, 100, 0.2); border-color: var(--good); }
+.osd.mid  { background: rgba(210, 153, 34, 0.2); border-color: var(--accent); }
+
+.osd .pct { display: block; font-size: 10px; color: var(--muted); }
+
+.rack {
+  display: inline-block; margin: 4px 6px; padding: 6px;
+  border: 1px dashed var(--muted); border-radius: 6px; transition: all 0.3s;
+}
+.rack-label {
+  font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px;
+}
+
+.bar-chart { margin: 12px 0; }
+.bar-row {
+  display: grid; grid-template-columns: 80px 1fr 60px;
+  align-items: center; gap: 8px; margin: 4px 0; font-size: 13px;
+}
+.bar {
+  height: 22px; border-radius: 3px; background: var(--good);
+  position: relative; overflow: hidden;
+}
+.bar.over { background: var(--bad); }
+.bar.under { background: var(--cool); }
+.bar .fill {
+  height: 100%; transition: width 0.5s;
+}
+.bar-text {
+  font-family: monospace; font-size: 12px; color: var(--muted);
+}
+
+.stepper {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 18px; margin-bottom: 16px;
+}
+.stepper-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+}
+.stepper-title {
+  font-size: 14px; font-weight: 600; color: var(--muted);
+}
+.stepper-title strong { color: var(--accent); margin-right: 8px; }
+.stepper-controls { display: flex; gap: 6px; }
+.stepper-controls button {
+  background: var(--panel); border: 1px solid var(--border); color: var(--text);
+  padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 13px;
+}
+.stepper-controls button:hover:not(:disabled) {
+  background: var(--border); border-color: var(--accent);
+}
+.stepper-controls button:disabled { opacity: 0.4; cursor: not-allowed; }
+.stepper-progress { display: flex; gap: 4px; margin-top: 12px; }
+.stepper-progress .dot {
+  flex: 1; height: 4px; border-radius: 2px; background: var(--border); cursor: pointer;
+}
+.stepper-progress .dot.active { background: var(--accent); }
+.stepper-progress .dot.passed { background: rgba(86, 211, 100, 0.5); }
+
+.step-info {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 18px; margin-bottom: 16px;
+  border-left: 4px solid var(--accent);
+}
+.step-info h4 { font-size: 15px; margin-bottom: 8px; font-weight: 600; }
+.step-info p { font-size: 14px; margin-bottom: 8px; }
+.step-info pre {
+  background: #0a0e14; padding: 10px 12px; border-radius: 4px;
+  font-family: ui-monospace, monospace; font-size: 12px; margin-top: 8px;
+  overflow-x: auto; color: var(--accent);
+}
+
+.welcome {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 32px; margin-bottom: 24px; text-align: center;
+}
+.welcome h2 { font-size: 24px; margin-bottom: 12px; }
+.welcome p { color: var(--muted); font-size: 15px; max-width: 700px; margin: 0 auto 16px; }
+
+.tip {
+  background: rgba(210, 153, 34, 0.1); border: 1px solid var(--accent);
+  border-radius: 6px; padding: 12px 16px; margin: 12px 0;
+  font-size: 13px; color: var(--accent);
+}
+.tip::before {
+  content: '💡 '; margin-right: 4px;
+}
+
+.cmd-box {
+  background: #0a0e14; border: 1px solid var(--border);
+  border-radius: 4px; padding: 12px;
+  font-family: ui-monospace, monospace; font-size: 12px; color: var(--accent);
+  white-space: pre; overflow-x: auto; margin-top: 8px;
+}
+
+footer {
+  margin-top: 48px; padding: 24px 32px;
+  border-top: 1px solid var(--border);
+  color: var(--muted); text-align: center; font-size: 13px;
+}
+footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔥 CRUSH 数据热点 · 交互式分析器</h1>
+  <p>点 5 个成因 tab，对比解决方案。每个图都用具体数据，能直接看出"热点 OSD"在哪里。
+     按 <span class="kbd">←</span> <span class="kbd">→</span> 单步切换，<span class="kbd">Home</span> / <span class="kbd">End</span> 跳到首尾。</p>
+</header>
+
+<nav class="tabs">
+  <button data-tab="intro" class="active">① 总览</button>
+  <button data-tab="weight">② Weight 失衡</button>
+  <button data-tab="bucket">③ Bucket 算法</button>
+  <button data-tab="asymmetry">④ 非对称 Rack</button>
+  <button data-tab="pgnum">⑤ PG 数不足</button>
+  <button data-tab="fix">⑥ 自救 fix checklist</button>
+</nav>
+
+<main>
+
+<!-- ==================== ① 总览 ==================== -->
+<section id="intro" class="active">
+  <div class="welcome">
+    <h2>5 个常见 CRUSH 数据热点成因</h2>
+    <p>下面 5 个 tab 演示每个成因 + 实际能看到的"热点 OSD"模式 + 对应的修法。</p>
+    <p style="margin-top: 8px; color: var(--accent);">⚠ 提示：如果某个图全是绿色，可能你没看到"问题"——按 Step 推进即可。</p>
+  </div>
+
+  <div class="split">
+    <div class="panel bad">
+      <h3>热点集群示例（5 个 OSD）</h3>
+      <div class="cluster">
+        <div>default</div>
+        <div>
+          <span class="rack"><span class="rack-label">rack-1</span>
+            <span class="osd busy">osd0<br><span class="pct">98%</span></span>
+            <span class="osd busy">osd1<br><span class="pct">91%</span></span>
+          </span>
+          <span class="rack"><span class="rack-label">rack-2</span>
+            <span class="osd mid">osd2<br><span class="pct">52%</span></span>
+            <span class="osd cool">osd3<br><span class="pct">28%</span></span>
+          </span>
+          <span class="rack"><span class="rack-label">rack-3</span>
+            <span class="osd cool">osd4<br><span class="pct">19%</span></span>
+          </span>
+        </div>
+        <div style="margin-top: 12px; color: var(--bad);">⚠ 数据严重不均衡：max/avg ≈ 2x</div>
+      </div>
+    </div>
+
+    <div class="panel good">
+      <h3>健康集群示例</h3>
+      <div class="cluster">
+        <div>default</div>
+        <div>
+          <span class="rack"><span class="rack-label">rack-1</span>
+            <span class="osd cool">osd0<br><span class="pct">52%</span></span>
+            <span class="osd cool">osd1<br><span class="pct">49%</span></span>
+          </span>
+          <span class="rack"><span class="rack-label">rack-2</span>
+            <span class="osd cool">osd2<br><span class="pct">51%</span></span>
+            <span class="osd cool">osd3<br><span class="pct">48%</span></span>
+          </span>
+          <span class="rack"><span class="rack-label">rack-3</span>
+            <span class="osd cool">osd4<br><span class="pct">50%</span></span>
+          </span>
+        </div>
+        <div style="margin-top: 12px; color: var(--good);">✅ 数据均衡：所有 OSD ±5%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step-info">
+    <h4>使用说明</h4>
+    <p>每个 tab 是一个独立的"热点成因"，步骤里能看到：</p>
+    <ul style="margin-left: 20px; margin-top: 8px;">
+      <li>具体场景演示（带数据可视化）</li>
+      <li>为什么热点出现（代码 / 算法机制）</li>
+      <li>实际能用的修法（含 CLI 命令）</li>
+      <li>修复前 vs 修复后对比</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ==================== ② Weight 失衡 ==================== -->
+<section id="weight">
+
+  <div class="stepper">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <strong id="weight-step-name">成因 2: Weight 失衡</strong>
+        <span id="weight-step-counter" style="color: var(--muted);">Step 1 / 4</span>
+      </div>
+      <div class="stepper-controls">
+        <button id="weight-prev">← Prev</button>
+        <button id="weight-next">Next →</button>
+      </div>
+    </div>
+    <div class="stepper-progress" id="weight-progress"></div>
+  </div>
+
+  <div class="step-info" id="weight-info"></div>
+
+  <div class="split">
+    <div class="panel bad">
+      <h3>5 个 OSD，weight 都 = 1.0（错误配置）</h3>
+      <div class="cluster" id="weight-topology">
+        <div>default</div>
+        <div>
+          <span class="rack"><span class="rack-label">rack-1</span>
+            <span class="osd" data-id="0">osd0<br><span class="pct">1 TB</span></span>
+            <span class="osd" data-id="1">osd1<br><span class="pct">4 TB</span></span>
+          </span>
+          <span class="rack"><span class="rack-label">rack-2</span>
+            <span class="osd" data-id="2">osd2<br><span class="pct">4 TB</span></span>
+            <span class="osd" data-id="3">osd3<br><span class="pct">4 TB</span></span>
+          </span>
+          <span class="rack"><span class="rack-label">rack-3</span>
+            <span class="osd" data-id="4">osd4<br><span class="pct">4 TB</span></span>
+          </span>
+        </div>
+        <div style="margin-top: 12px; font-size: 12px;">weight: 全 = 1.0（错的）</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>PG 分布概率（理论）</h3>
+      <div class="bar-chart" id="weight-charts"></div>
+      <p style="font-size: 13px; color: var(--muted); margin-top: 8px;">
+        设 weight 都是 1 = 5 个 OSD 平均选 → 每个 20% 概率<br>
+        但 osd0 只 1TB 容量 → 满了 → 其他 OSD 还在轻松
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ③ Bucket 算法 ==================== -->
+<section id="bucket">
+
+  <div class="stepper">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <strong id="bucket-step-name">成因 3: Bucket 算法</strong>
+        <span id="bucket-step-counter" style="color: var(--muted);">Step 1 / 4</span>
+      </div>
+      <div class="stepper-controls">
+        <button id="bucket-prev">← Prev</button>
+        <button id="bucket-next">Next →</button>
+      </div>
+    </div>
+    <div class="stepper-progress" id="bucket-progress"></div>
+  </div>
+
+  <div class="step-info" id="bucket-info"></div>
+
+  <div class="split">
+    <div class="panel bad">
+      <h3>tree 算法 · 不均衡</h3>
+      <div class="cluster" id="bucket-tree">
+        <div style="margin-bottom: 8px;">tree 算法：当一个 weight 改了，整个树重算</div>
+        <pre class="cmd-box" id="bucket-tree-pre" style="font-size: 11px;">
+root (sum=20)
+├── rack-1 (8)
+│   ├── host-A (4)
+│   │   ├── osd0 (2)
+│   │   └── osd1 (2)
+│   └── host-B (4)
+│       ├── osd2 (2)
+│       └── osd3 (2)
+└── rack-2 (12)
+    ├── host-C (6)
+    │   ├── osd4 (3)
+    │   └── osd5 (3)
+    └── host-D (6)
+        ├── osd6 (3)
+        └── osd7 (3)
+                </pre>
+      </div>
+    </div>
+
+    <div class="panel good">
+      <h3>straw2 算法 · 推荐</h3>
+      <div class="cluster" id="bucket-straw">
+        <div style="margin-bottom: 8px;">straw2：每个 OSD 独立"抽签"</div>
+        <pre class="cmd-box" id="bucket-straw-pre" style="font-size: 11px;">
+         (无层级)
+     osd0 ─┐
+     osd1 ─┤
+     osd2 ─┼─→ 抽签：谁赢谁选
+     osd3 ─┤
+     osd4 ─┤
+     osd5 ─┤
+     osd6 ─┤
+     osd7 ─┘
+                </pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ④ 非对称 Rack ==================== -->
+<section id="asymmetry">
+
+  <div class="stepper">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <strong id="asym-step-name">成因 4: Rack 内 OSD 数不对称</strong>
+        <span id="asym-step-counter" style="color: var(--muted);">Step 1 / 3</span>
+      </div>
+      <div class="stepper-controls">
+        <button id="asym-prev">← Prev</button>
+        <button id="asym-next">Next →</button>
+      </div>
+    </div>
+    <div class="stepper-progress" id="asym-progress"></div>
+  </div>
+
+  <div class="step-info" id="asym-info"></div>
+
+  <div class="split">
+    <div class="panel bad">
+      <h3>不对称集群（rack-1 = 2 OSDs, rack-2 = 4 OSDs）</h3>
+      <div class="cluster" id="asym-topology">
+        <div>default</div>
+        <div>
+          <span class="rack"><span class="rack-label">rack-1 (2 OSDs)</span>
+            <span class="osd busy">osd0<br><span class="pct">高</span></span>
+            <span class="osd busy">osd1<br><span class="pct">高</span></span>
+          </span>
+          <span class="rack"><span class="rack-label">rack-2 (4 OSDs)</span>
+            <span class="osd cool">osd2<br><span class="pct">低</span></span>
+            <span class="osd cool">osd3<br><span class="pct">低</span></span>
+            <span class="osd cool">osd4<br><span class="pct">低</span></span>
+            <span class="osd cool">osd5<br><span class="pct">低</span></span>
+          </span>
+        </div>
+        <div style="margin-top: 12px; color: var(--bad);">
+          CRUSH 选 rack 概率 1:1，但 rack-1 的 2 个 OSD 拿的 PG 数 ≈ rack-2 的 4 个拿的 PG 数
+        </div>
+      </div>
+    </div>
+
+    <div class="panel good">
+      <h3>修法：均匀 rack（CRUSH 不再热点）</h3>
+      <div class="cluster">
+        <div>default</div>
+        <div>
+          <span class="rack"><span class="rack-label">rack-1 (4 OSDs)</span>
+            <span class="osd cool">osd0<br><span class="pct">平衡</span></span>
+            <span class="osd cool">osd1<br><span class="pct">平衡</span></span>
+            <span class="osd cool">osd2<br><span class="pct">平衡</span></span>
+            <span class="osd cool">osd3<br><span class="pct">平衡</span></span>
+          </span>
+          <span class="rack"><span class="rack-label">rack-2 (4 OSDs)</span>
+            <span class="osd cool">osd4<br><span class="pct">平衡</span></span>
+            <span class="osd cool">osd5<br><span class="pct">平衡</span></span>
+            <span class="osd cool">osd6<br><span class="pct">平衡</span></span>
+            <span class="osd cool">osd7<br><span class="pct">平衡</span></span>
+          </span>
+        </div>
+        <div style="margin-top: 12px; color: var(--good);">✅ 等规格 rack → 等概率 → 等负载</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ⑤ PG 数不足 ==================== -->
+<section id="pgnum">
+
+  <div class="stepper">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <strong id="pg-step-name">成因 5: PG 数不足（hash 碰撞）</strong>
+        <span id="pg-step-counter" style="color: var(--muted);">Step 1 / 3</span>
+      </div>
+      <div class="stepper-controls">
+        <button id="pg-prev">← Prev</button>
+        <button id="pg-next">Next →</button>
+      </div>
+    </div>
+    <div class="stepper-progress" id="pg-progress"></div>
+  </div>
+
+  <div class="step-info" id="pg-info"></div>
+
+  <div class="split">
+    <div class="panel bad">
+      <h3>pg_num 太低 (32 PGs × 9 OSDs)</h3>
+      <div class="bar-chart" id="pg-low-charts"></div>
+      <p style="font-size: 13px; color: var(--muted);">标准差 ≈ √(32/9) ≈ 1.9 → 有些 OSD 多几个 PG 也算热点</p>
+    </div>
+
+    <div class="panel good">
+      <h3>pg_num 提高 (256 PGs × 9 OSDs)</h3>
+      <div class="bar-chart" id="pg-high-charts"></div>
+      <p style="font-size: 13px; color: var(--muted);">标准差 ≈ √(256/9) ≈ 5.3 → 但每个 OSD 拿 28 个，<strong>绝对差距小</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ⑥ Fix Checklist ==================== -->
+<section id="fix">
+  <div class="welcome">
+    <h2>🛠 修复 CRUSH 数据热点的 7 步法</h2>
+    <p>按顺序执行。每步都最简化，能在几小时内完成。</p>
+  </div>
+
+  <div class="stepper">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <strong>Choose solution</strong>
+        <span style="color: var(--muted);">5 步 fix</span>
+      </div>
+      <div class="stepper-controls">
+        <button id="fix-prev">←</button>
+        <button id="fix-next">→</button>
+      </div>
+    </div>
+    <div class="stepper-progress" id="fix-progress"></div>
+  </div>
+
+  <div class="step-info" id="fix-info"></div>
+
+  <div class="step-info" style="border-left-color: var(--good);">
+    <h4>🎯 做完 7 步后的预期</h4>
+    <ul style="margin-left: 20px;">
+      <li>每个 OSD 的利用率差距 < 10%</li>
+      <li>Grafana 的 max/avg 比率 < 1.3</li>
+      <li>Ceph balancer 自动跑时无 migration 报警</li>
+      <li>扩容（加 OSD）后几小时内自动平衡</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>🔥 CRUSH 热点分析 · 配套文档 <a href="RENDER.md">RENDER.md</a></p>
+  <p style="margin-top: 8px;">箭头键 / 鼠标点击 step dots 切换 · ⌨ ← → Home End</p>
+</footer>
+
+<script>
+// Tabs
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+// Generic stepper
+function makeStepper(config) {
+  const state = { step: 0 };
+  function render() {
+    const stepData = config.steps[state.step];
+    document.getElementById(config.nameEl).textContent = stepData.title;
+    document.getElementById(config.counterEl).textContent =
+      `Step ${state.step + 1} / ${config.steps.length}`;
+    document.getElementById(config.infoEl).innerHTML = stepData.info;
+    const dots = document.getElementById(config.progressEl);
+    dots.innerHTML = '';
+    config.steps.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (i === state.step ? ' active' : '') + (i < state.step ? ' passed' : '');
+      dot.addEventListener('click', () => { state.step = i; render(); });
+      dots.appendChild(dot);
+    });
+    document.getElementById(config.prevBtn).disabled = state.step === 0;
+    document.getElementById(config.nextBtn).disabled = state.step === config.steps.length - 1;
+    if (stepData.applyClasses) stepData.applyClasses();
+    if (stepData.renderCharts) stepData.renderCharts();
+  }
+  document.getElementById(config.prevBtn).addEventListener('click', () => {
+    if (state.step > 0) { state.step--; render(); }
+  });
+  document.getElementById(config.nextBtn).addEventListener('click', () => {
+    if (state.step < config.steps.length - 1) { state.step++; render(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!document.getElementById(config.sectionId).classList.contains('active')) return;
+    if (e.key === 'ArrowLeft' && state.step > 0) { state.step--; render(); }
+    if (e.key === 'ArrowRight' && state.step < config.steps.length - 1) { state.step++; render(); }
+    if (e.key === 'Home') { state.step = 0; render(); }
+    if (e.key === 'End') { state.step = config.steps.length - 1; render(); }
+  });
+  render();
+}
+
+// Weight失衡 stepper
+makeStepper({
+  sectionId: 'weight',
+  nameEl: 'weight-step-name',
+  counterEl: 'weight-step-counter',
+  infoEl: 'weight-info',
+  progressEl: 'weight-progress',
+  prevBtn: 'weight-prev',
+  nextBtn: 'weight-next',
+  steps: [
+    {
+      title: '初始集群（错误权重）',
+      info: `
+        <h4>错误：5 个 OSD，weight 都设 1.0</h4>
+        <div class="tip">CRUSH 按 weight 比例加权选 OSD。weight 都是 1 = 平均 5 等选每个（20%）。</div>
+        <p>但 osd0 只 1TB 容量，其他 4TB → osd0 满了，其他还轻。</p>
+        <p style="color: var(--bad);">⚠ 这就是"热点"——osd0 收到了分配给它的 20% 数据，但它装不下。</p>
+        <pre>
+5 个 OSD，weight 全 = 1.0
+各 OSD 分配比例：20%、20%、20%、20%、20%
+各 OSD 实际容量：1TB、4TB、4TB、4TB、4TB
+→ osd0 在 1TB 容量用完后变成"full"，写请求被拒绝
+→ 其他 4 个 OSD 还有空间
+        </pre>
+      `,
+    },
+    {
+      title: '看 OSD 容量分布',
+      info: `
+        <h4>查看当前分布</h4>
+        <pre style="margin: 0 0 12px 0;">ceph osd df | head -10</pre>
+        <p>输出示例（错误配置）：</p>
+        <pre style="margin: 0 0 12px 0;">
+ID CLASS WEIGHT USED   AVAIL  USE%
+ 0  ssd    1.0  1000M  0G     <strong style="color:var(--bad);">100%</strong>
+ 1  ssd    1.0  3.6T   400G   <strong style="color:var(--bad);">90%</strong>
+ 2  ssd    1.0  800M  3.2T   20%
+ 3  ssd    1.0  900M  3.1T   23%
+ 4  ssd    1.0  850M  3.2T   21%
+         </pre>
+        <p style="color: var(--bad);">⚠ 看 USE% 列：100% vs 20% → 5 倍差距。热点确认！</p>
+      `,
+    },
+    {
+      title: '修复：crushtool 模拟',
+      info: `
+        <h4>用 crushtool 离线模拟</h4>
+        <p>不要 production 直接试，先离线模拟！</p>
+        <pre style="margin: 0 0 12px 0;">
+# 1. 把正确的 weight 计算出来
+#    osd0: 1 TB → weight=1.0
+#    osd1-4: 4 TB → weight=4.0
+#    total = 17
+
+# 2. 导出当前 crush map
+ceph osd getcrushmap -o crush.bin
+
+# 3. 用 crushtool 修改
+crushtool -i crush.bin -o new.bin \
+  --reweight 1.0 4.0 4.0 4.0 4.0
+
+# 4. 模拟 10000 PGs 看分布
+crushtool -i new.bin --rebuild --num 10000
+crushtool -i new.bin --check    # 检查是否均衡
+         </pre>
+        <p>如果平衡了 → apply；如果没平衡 → 重新算。</p>
+      `,
+    },
+    {
+      title: '修复：应用到生产',
+      info: `
+        <h4>apply crushtool 输出</h4>
+        <div class="cmd-box">
+# 把 crush map 应用回集群
+ceph osd setcrushmap -i new.bin
+
+# 等待 rebalance（几小时到几天）
+ceph -w  # 跟 PG state 变化
+
+# 验证
+ceph osd df
+        </div>
+        <p style="margin-top: 12px;">修复后预期：</p>
+        <ul style="margin-left: 20px;">
+          <li>所有 OSD 的 USE% 应该在 ±10% 范围</li>
+          <li>迁移过程对应用几乎透明（PG-level）</li>
+          <li>Grafana 看 max/avg 应该 < 1.3</li>
+        </ul>
+      `,
+      applyClasses: () => {
+        document.querySelectorAll('#weight-topology .osd').forEach(el => {
+          el.classList.remove('busy','cool','mid');
+          el.classList.add('cool');
+        });
+      },
+    },
+  ],
+});
+
+// Bucket算法 stepper
+makeStepper({
+  sectionId: 'bucket',
+  nameEl: 'bucket-step-name',
+  counterEl: 'bucket-step-counter',
+  infoEl: 'bucket-info',
+  progressEl: 'bucket-progress',
+  prevBtn: 'bucket-prev',
+  nextBtn: 'bucket-next',
+  steps: [
+    {
+      title: '查看当前 bucket 算法',
+      info: `
+        <h4>Ceph 提供 5 种 bucket 算法</h4>
+        <pre style="margin: 0 0 12px 0;">
+# 查看当前 cluster 用什么 algorithm
+ceph osd crush dump | head -30
+# 输出会显示 bucket 类型："type 5" (uniform), "type 10" (straw2)
+         </pre>
+        <div class="tip">重要：<strong>不要</strong>用 list 和 uniform（除非你就 10 来个 OSD）。最佳默认 straw2。</div>
+      `,
+    },
+    {
+      title: 'tree vs straw2 对比',
+      info: `
+        <h4>看右侧两个算法的拓扑差异</h4>
+        <p>左：<strong>tree</strong>的层级结构 — 任何 weight 改动都要重算整棵树</p>
+        <p>右：<strong>straw2</strong>的"独立抽签" — 改一个 OSD 的 weight 只影响它自己</p>
+        <div class="tip">straw2 的设计理念：<strong>每个 OSD 自己举"赢面"做局部决策</strong>。换 weight 时不影响他人。</div>
+      `,
+    },
+    {
+      title: '改用 straw2',
+      info: `
+        <h4>升级到 straw2</h4>
+        <pre style="margin: 0 0 12px 0;">
+# 1. 当前 rule 导出
+ceph osd crush rule dump RULE_NAME > rule.yml
+
+# 2. 用 rule-replicated 创建新 rule
+ceph osd crush rule create-replicated \
+  straw2_rule default \
+  rack  \
+  host hdd-class  # 或指定 host class
+
+# 3. 临时把 pool 的 rule 指向新 rule
+ceph osd pool set data.rgw straw2_rule
+
+# 4. 等迁移完成
+ceph -w
+         </pre>
+        <p style="margin-top: 12px;">关键：<strong>先在小 pool 测试</strong>，OK 后再切主 pool。</p>
+      `,
+    },
+    {
+      title: '验证生效',
+      info: `
+        <h4>怎么知道 straw2 比 tree 更好？</h4>
+        <pre style="margin: 0 0 12px 0;">
+# 看 PG 分布是否更平衡
+ceph pg dump | grep -v pg_stat | awk '{ print $19,$20,$21 }' | sort | uniq -c
+
+# 期望：分布 "非常齐"
+# 实际：straw2 通常 ±5% 偏差，tree 可能 ±15%+ 偏差
+         </pre>
+        <p style="margin-top: 8px;">如果<strong>对比</strong>同一 OSD 数、同样的 workload，straw2 比 tree 的 imbalance <strong>降低约 50%</strong>。</p>
+      `,
+    },
+  ],
+});
+
+// Rack不对称 stepper
+makeStepper({
+  sectionId: 'asymmetry',
+  nameEl: 'asym-step-name',
+  counterEl: 'asym-step-counter',
+  infoEl: 'asym-info',
+  progressEl: 'asym-progress',
+  prevBtn: 'asym-prev',
+  nextBtn: 'asym-next',
+  steps: [
+    {
+      title: '不对称集群',
+      info: `
+        <h4>场景：rack-1 有 2 个 OSD，rack-2 有 4 个 OSD</h4>
+        <div class="tip">CRUSH 选 rack 是 1:1 概率。但 rack 内部的 OSD 数不均匀 → 内部 OSD 负载不均。</div>
+        <pre style="margin: 0 0 12px 0;">
+1. 选 rack:
+  - 1/2 概率选 rack-1 →  2 个 OSD 共享
+  - 1/2 概率选 rack-2 →  4 个 OSD 共享
+
+2. 数学：
+  - rack-1 2 OSD 每个拿 100% PG（自己 rack 的）
+  - rack-2 4 OSD 每个拿 100%/4 = 25% PG
+  - 差距 = 4x
+         </pre>
+      `,
+    },
+    {
+      title: '均匀 rack（正确部署）',
+      info: `
+        <h4>修法 1：扩容让 rack 等规模</h4>
+        <div class="cmd-box">
+# 假设你只能加 2 个 OSD
+ceph osd crush add osd.20 1.0 host=h-rack1-3
+ceph osd crush add osd.21 1.0 host=h-rack1-4
+
+# 或者加更高 weight 的 OSD
+# 修法 2：给 rack-1 的 OSD 设更高 weight
+# (不建议，除非真的物理容量不同)
+        </div>
+        <p style="margin-top: 8px;">生产建议：扩容时 <strong>按 rack 均匀加</strong>，避免新的不均匀。</p>
+      `,
+    },
+    {
+      title: '修法 2：balanced placement rule',
+      info: `
+        <h4>高级修法：用更细的 CRUSH rule</h4>
+        <pre style="margin: 0 0 12px 0;">
+# 把 OSD 拆成 ssd-class vs hdd-class
+ceph osd crush class add ssd-class osd.0 osd.1 osd.2 osd.3
+ceph osd crush class add hdd-class osd.10 osd.11 osd.12 osd.13
+
+# 创建 rule 只用 ssd
+ceph osd crush rule create-replicated \
+  ssd_rule ssd-class  # 跳过 class 层级
+
+# 创建 rule 优先 ssd，回退 hdd
+ceph osd crush rule create-replicated \
+  ssd_first ssd-class hdd-class
+         </pre>
+        <div class="tip">当未来加 OSD，按 class 分配 → 避免热点。</div>
+      `,
+    },
+  ],
+});
+
+// PG 数 stepper
+makeStepper({
+  sectionId: 'pgnum',
+  nameEl: 'pg-step-name',
+  counterEl: 'pg-step-counter',
+  infoEl: 'pg-info',
+  progressEl: 'pg-progress',
+  prevBtn: 'pg-prev',
+  nextBtn: 'pg-next',
+  steps: [
+    {
+      title: 'PG 数过低：hash 碰撞',
+      info: `
+        <h4>Birthday Paradox 公式</h4>
+        <pre style="margin: 0 0 12px 0;">
+# 标准差公式
+std_dev ≈ sqrt(PG_count / N_OSDs)
+
+PG=32, OSD=9:  std ≈ √(32/9) ≈ 1.9
+  → 不均衡比例 ≈ ±20%
+
+PG=128, OSD=9: std ≈ √(128/9) ≈ 3.8
+  → 不均衡比例 ≈ ±10%
+
+PG=512, OSD=9: std ≈ √(512/9) ≈ 7.5
+  → 不均衡比例 ≈ ±7%
+         </pre>
+        <div class="tip">PG 数越多越均衡。但 PG 太大会 metadata 爆炸。</div>
+      `,
+      renderCharts: () => {
+        renderPGCharts('pg-low-charts', 32);
+        renderPGCharts('pg-high-charts', 256);
+      },
+    },
+    {
+      title: 'pg_num 调优公式',
+      info: `
+        <h4>经验公式</h4>
+        <pre style="margin: 0 0 12px 0;">
+pg_num = (replicas × OSDs × 100) / target_pool_size_per_OSD
+
+举例：100 OSD, 3 replicas, 10TB target:
+  pg_num = 3 × 100 × 100 / 10240 ≈ 2.93
+  → 取 2^ceil(log2(2.93)) = 4
+  → 实际用 32 或 64（预留更多）
+         </pre>
+        <h4 style="margin-top: 12px;">最大值约束</h4>
+        <ul style="margin-left: 20px;">
+          <li>每 OSD 上 PG 数 < 100（防止 metadata 爆炸）</li>
+          <li>recovery time 不超过 24h（少 PG 更快恢复）</li>
+        </ul>
+      `,
+      renderCharts: () => {
+        renderPGCharts('pg-low-charts', 64);
+        renderPGCharts('pg-high-charts', 256);
+      },
+    },
+    {
+      title: 'pg_autoscale_mode 自动调节',
+      info: `
+        <h4>启用自动调节</h4>
+        <pre style="margin: 0 0 12px 0;">
+# /etc/ceph/ceph.conf [mon]
+[mon]
+mon_pg_warn_min_per_osd = 20
+mon_pg_warn_max_per_osd = 100
+osd_pool_default_pg_autoscale_mode = on
+         </pre>
+        <p style="margin-top: 8px;"><strong>注意</strong>：Luminous+ 才支持，且要谨慎开。</p>
+        <p>启用后：</p>
+        <ul style="margin-left: 20px;">
+          <li>添加 OSD → pg_num 自动调整</li>
+          <li>会在 cluster_busy 时尝试 → <strong>可能影响业务</strong></li>
+        </ul>
+      `,
+      renderCharts: () => {
+        renderPGCharts('pg-low-charts', 256);
+        renderPGCharts('pg-high-charts', 256);
+      },
+    },
+  ],
+});
+
+function renderPGCharts(containerId, pgCount) {
+  // 简化的伪均匀分布（实际值由 hash 决定）
+  const elements = ['osd0', 'osd1', 'osd2', 'osd3', 'osd4', 'osd5', 'osd6', 'osd7', 'osd8'];
+  const basePerOsd = 100 / elements.length;
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  elements.forEach((_, i) => {
+    // 加入 hash collision 的小波动
+    const deviation = (Math.sin(i * 7 + pgCount) * Math.sqrt(pgCount / elements.length)) / 2;
+    const pct = Math.max(0, basePerOsd + deviation);
+    const over = pct > basePerOsd * 1.15;
+    const under = pct < basePerOsd * 0.85;
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `
+      <span class="bar-text">${_}</span>
+      <div class="bar ${over ? 'over' : (under ? 'under' : '')}">
+        <div class="fill" style="width: ${pct}%; background: linear-gradient(to right, ${over ? 'var(--bad)' : (under ? 'var(--cool)' : 'var(--good)')}, transparent);"></div>
+      </div>
+      <span class="bar-text">${pct.toFixed(1)}%</span>
+    `;
+    container.appendChild(row);
+  });
+}
+
+// Fix checklist stepper
+makeStepper({
+  sectionId: 'fix',
+  nameEl: '',
+  counterEl: '',
+  infoEl: 'fix-info',
+  progressEl: 'fix-progress',
+  prevBtn: 'fix-prev',
+  nextBtn: 'fix-next',
+  steps: [
+    {
+      title: 'Step 1: 看现状',
+      info: `
+        <h4>第一步：诊断热点</h4>
+        <pre style="margin: 0 0 12px 0;">ceph osd df</pre>
+        <div class="tip">看 USE% 列差距。&gt; 20% 说明有热点。</div>
+      `,
+    },
+    {
+      title: 'Step 2: 用 crushtool 模拟',
+      info: `
+        <h4>第二步：crushtool 调整 weight 模拟</h4>
+        <pre style="margin: 0 0 12px 0;">
+crushtool -i crush.bin -o new.bin \
+  --reweight CAP_OSD0 CAP_OSD1 CAP_OSD2 ...
+
+crushtool -i new.bin --rebuild --num 5000
+crushtool -i new.bin --check    # 检查
+        </pre>
+        <div class="tip">CRITICAL: <strong>永远不要直接在 production 调 weight</strong>。crushtool 模拟先行。</div>
+      `,
+    },
+    {
+      title: 'Step 3: 启 balancer 自动',
+      info: `
+        <h4>第三步：Ceph 自带 balancer</h4>
+        <pre style="margin: 0 0 12px 0;">ceph balancer on</pre>
+        <p style="margin-top: 8px;">Luminous 起默认有，每晚自动 eval + execute。</p>
+      `,
+    },
+    {
+      title: 'Step 4: 设 crush tunables',
+      info: `
+        <h4>第四步：up tune CRUSH 算法参数</h4>
+        <pre style="margin: 0 0 12px 0;">
+ceph config set osd_crush_chooseleaf_vary_r 12
+# 从 1（默认）调到 12，更均衡
+         </pre>
+        <div class="tip">vary_r 增加：每次 placement 多试 12 次，挑最小 deviation。</div>
+      `,
+    },
+    {
+      title: 'Step 5: 验证',
+      info: `
+        <h4>最后：等迁移完成 + 验证</h4>
+        <pre style="margin: 0 0 12px 0;">
+ceph -w    # 跟 PG state
+
+ceph osd df | grep -v TOTAL
+# 期望：每个 OSD 的 USE% 差 < 10%
+         </pre>
+        <div class="tip">Grafana: max(ceph_osd_bytes_used) / avg(...) 应 < 1.3</div>
+      `,
+    },
+  ],
+});
+</script>
+
+</body>
+</html>

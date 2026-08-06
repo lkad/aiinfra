@@ -1,0 +1,16 @@
+%% Ring AllReduce Step-by-Step - NCCL Ring Algorithm
+%% Source: docs/06-nccl-and-collectives.md §3.2
+%% 用 mmdc 渲染： mmdc -i 04-ring-allreduce-flow.mmd -o 04-ring-allreduce-flow.svg
+
+flowchart TB
+    A1[Step 1: reduce-scatter] --> A2[Step 2: reduce + send]
+    A2 --> A3[Step 3: reduce + send]
+    A3 --> A4[...]
+    A4 --> A5[Step N-1: reduce-scatter<br/>完成]
+    A5 --> B1[Step 1 of AllGather: send result]
+    B1 --> B2[Step 2: send]
+    B2 --> B3[...]
+    B3 --> B4[Step N-1: AllGather<br/>完成]
+
+    style A5 fill:#fc6
+    style B4 fill:#9f9

@@ -1,0 +1,363 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="gpuGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/>
+    </linearGradient>
+    <linearGradient id="spineGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="flowGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ef4444"/>
+      <stop offset="0.5" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#ef4444"/>
+    </linearGradient>
+    <linearGradient id="flowGrad2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#10b981"/>
+      <stop offset="0.5" stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#10b981"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.15"/>
+    </filter>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#ef4444" flood-opacity="0.6"/>
+    </filter>
+    <marker id="arrowFlow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L12 6 L0 12 z" fill="#ef4444"/>
+    </marker>
+    <marker id="arrowFlow2" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L12 6 L0 12 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="1100" fill="url(#bg)"/>
+
+  <!-- ============= TITLE ============= -->
+  <text x="640" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">
+    AI 集群流量走向：每一跳的链路 / 带宽 / 延迟
+  </text>
+  <text x="640" y="58" text-anchor="middle" font-size="13" fill="#475569">
+    Node-1:GPU0 → Node-5:GPU4 的全路径（跨 leaf 跨 spine，4 种典型流量之一）
+  </text>
+
+  <!-- ============= LEFT SIDE: HOP TABLE ============= -->
+  <g id="hop-table">
+    <rect x="40" y="80" width="320" height="980" rx="8" fill="white" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="55" y="105" font-size="13" font-weight="700" fill="#0f172a">每一跳明细</text>
+    <text x="55" y="123" font-size="10" fill="#64748b">（从 Node-1 GPU0 → Node-5 GPU4）</text>
+
+    <!-- Header -->
+    <line x1="55" y1="135" x2="345" y2="135" stroke="#cbd5e1"/>
+
+    <text x="55" y="155" font-size="10" font-weight="700" fill="#1e293b">#</text>
+    <text x="75" y="155" font-size="10" font-weight="700" fill="#1e293b">跳</text>
+    <text x="180" y="155" font-size="10" font-weight="700" fill="#1e293b">延迟</text>
+    <text x="245" y="155" font-size="10" font-weight="700" fill="#1e293b">带宽</text>
+
+    <line x1="55" y1="162" x2="345" y2="162" stroke="#e2e8f0"/>
+
+    <!-- Hop 1: GPU0 → NVSwitch (NVLink) -->
+    <rect x="55" y="170" width="290" height="44" rx="3" fill="#fef2f2"/>
+    <text x="65" y="184" font-size="10" font-weight="600" fill="#0f172a">1. NVLink 4.0</text>
+    <text x="65" y="200" font-size="9" fill="#475569">GPU ↔ NVSwitch</text>
+    <text x="180" y="184" font-size="10" fill="#dc2626" font-weight="600">~0.3 μs</text>
+    <text x="245" y="184" font-size="10" fill="#059669" font-weight="600">900 GB/s</text>
+    <text x="180" y="200" font-size="8" fill="#64748b">lane 18 跳</text>
+    <text x="245" y="200" font-size="8" fill="#64748b">全双向</text>
+
+    <!-- Hop 2: NVSwitch → ConnectX-7 (PCIe) -->
+    <rect x="55" y="218" width="290" height="44" rx="3" fill="#fffbeb"/>
+    <text x="65" y="232" font-size="10" font-weight="600" fill="#0f172a">2. PCIe Gen5</text>
+    <text x="65" y="248" font-size="9" fill="#475569">NVSwitch → NIC</text>
+    <text x="180" y="232" font-size="10" fill="#dc2626" font-weight="600">~1 μs</text>
+    <text x="245" y="232" font-size="10" fill="#059669" font-weight="600">64 GB/s</text>
+    <text x="180" y="248" font-size="8" fill="#64748b">x16 上限</text>
+    <text x="245" y="248" font-size="8" fill="#64748b">NUMA 0</text>
+
+    <!-- Hop 3: ConnectX-7 → Leaf-1 (IB) -->
+    <rect x="55" y="266" width="290" height="44" rx="3" fill="#fef2f2"/>
+    <text x="65" y="280" font-size="10" font-weight="600" fill="#0f172a">3. IB NDR 400G</text>
+    <text x="65" y="296" font-size="9" fill="#475569">Node-1 → Leaf-1</text>
+    <text x="180" y="280" font-size="10" fill="#dc2626" font-weight="600">~2 μs</text>
+    <text x="245" y="280" font-size="10" fill="#059669" font-weight="600">50 GB/s</text>
+    <text x="180" y="296" font-size="8" fill="#64748b">~3m 同机柜</text>
+    <text x="245" y="296" font-size="8" fill="#64748b">400G 双向</text>
+
+    <!-- Hop 4: Leaf-1 ↔ Spine (IB uplink × 2) -->
+    <rect x="55" y="314" width="290" height="44" rx="3" fill="#fef2f2"/>
+    <text x="65" y="328" font-size="10" font-weight="600" fill="#0f172a">4. Leaf-1 → Spine (uplink)</text>
+    <text x="65" y="344" font-size="9" fill="#475569">ECMP 5-tuple hash</text>
+    <text x="180" y="328" font-size="10" fill="#dc2626" font-weight="600">~2 μs</text>
+    <text x="245" y="328" font-size="10" fill="#059669" font-weight="600">4× 400G</text>
+    <text x="180" y="344" font-size="8" fill="#64748b">Spine-1 或 -2</text>
+    <text x="245" y="344" font-size="8" fill="#64748b">800G 总上行</text>
+
+    <!-- Hop 5: Spine → Leaf-3 (IB downlink) -->
+    <rect x="55" y="362" width="290" height="44" rx="3" fill="#fef2f2"/>
+    <text x="65" y="376" font-size="10" font-weight="600" fill="#0f172a">5. Spine → Leaf-3</text>
+    <text x="65" y="378" font-size="9" fill="#475569"></text>
+    <text x="180" y="376" font-size="10" fill="#dc2626" font-weight="600">~2 μs</text>
+    <text x="245" y="376" font-size="10" fill="#059669" font-weight="600">4× 400G</text>
+    <text x="180" y="392" font-size="8" fill="#64748b">downlink</text>
+    <text x="245" y="392" font-size="8" fill="#64748b">cut-through</text>
+
+    <!-- Hop 6: Leaf-3 → Node-5 (IB) -->
+    <rect x="55" y="410" width="290" height="44" rx="3" fill="#fef2f2"/>
+    <text x="65" y="424" font-size="10" font-weight="600" fill="#0f172a">6. IB NDR 400G</text>
+    <text x="65" y="440" font-size="9" fill="#475569">Leaf-3 → Node-5</text>
+    <text x="180" y="424" font-size="10" fill="#dc2626" font-weight="600">~2 μs</text>
+    <text x="245" y="424" font-size="10" fill="#059669" font-weight="600">50 GB/s</text>
+    <text x="180" y="440" font-size="8" fill="#64748b">~3m 同机柜</text>
+    <text x="245" y="440" font-size="8" fill="#64748b">400G 双向</text>
+
+    <!-- Hop 7: ConnectX-7 → NVSwitch (PCIe) -->
+    <rect x="55" y="458" width="290" height="44" rx="3" fill="#fffbeb"/>
+    <text x="65" y="472" font-size="10" font-weight="600" fill="#0f172a">7. PCIe Gen5</text>
+    <text x="65" y="488" font-size="9" fill="#475569">NIC → NVSwitch</text>
+    <text x="180" y="472" font-size="10" fill="#dc2626" font-weight="600">~1 μs</text>
+    <text x="245" y="472" font-size="10" fill="#059669" font-weight="600">64 GB/s</text>
+    <text x="180" y="488" font-size="8" fill="#64748b">DMA to HBM</text>
+    <text x="245" y="488" font-size="8" fill="#64748b">GPUDirect RDMA</text>
+
+    <!-- Hop 8: NVSwitch → GPU4 (NVLink) -->
+    <rect x="55" y="506" width="290" height="44" rx="3" fill="#fef2f2"/>
+    <text x="65" y="520" font-size="10" font-weight="600" fill="#0f172a">8. NVLink 4.0</text>
+    <text x="65" y="536" font-size="9" fill="#475569">NVSwitch → GPU4</text>
+    <text x="180" y="520" font-size="10" fill="#dc2626" font-weight="600">~0.3 μs</text>
+    <text x="245" y="520" font-size="10" fill="#059669" font-weight="600">900 GB/s</text>
+    <text x="180" y="536" font-size="8" fill="#64748b">lane 18 跳</text>
+    <text x="245" y="536" font-size="8" fill="#64748b">Node-5 内</text>
+
+    <line x1="55" y1="560" x2="345" y2="560" stroke="#dc2626" stroke-width="2"/>
+
+    <text x="55" y="580" font-size="11" font-weight="700" fill="#dc2626">总延迟</text>
+    <text x="180" y="580" font-size="11" font-weight="700" fill="#dc2626">~10.6 μs p50</text>
+
+    <text x="55" y="598" font-size="10" fill="#475569">总跳数</text>
+    <text x="180" y="598" font-size="10" font-weight="700" fill="#0f172a">8 跳</text>
+
+    <text x="55" y="616" font-size="10" fill="#475569">瓶颈跳</text>
+    <text x="180" y="616" font-size="10" font-weight="700" fill="#0f172a">PCIe 2 跳 × 1μs</text>
+
+    <text x="55" y="634" font-size="10" fill="#475569">最便宜跳</text>
+    <text x="180" y="634" font-size="10" font-weight="700" fill="#0f172a">NVLink 0.3 μs × 2</text>
+
+    <text x="55" y="652" font-size="10" fill="#475569">跨 spine</text>
+    <text x="180" y="652" font-size="10" font-weight="700" fill="#a855f7">2 跳 (1 跨)</text>
+
+    <line x1="55" y1="668" x2="345" y2="668" stroke="#e2e8f0"/>
+
+    <text x="55" y="690" font-size="11" font-weight="700" fill="#0f172a">关键优化点</text>
+    <text x="55" y="708" font-size="9" fill="#1e293b">① GPUDirect RDMA 跳过 PCIe</text>
+    <text x="55" y="722" font-size="9" fill="#1e293b">   (ConnectX-7 ↔ GPU HBM 直连)</text>
+    <text x="55" y="740" font-size="9" fill="#1e293b">② NVLink 全双向, 不争用</text>
+    <text x="55" y="758" font-size="9" fill="#1e293b">③ ECMP 5-tuple 平衡跨 spine</text>
+    <text x="55" y="776" font-size="9" fill="#1e293b">   (避免单 spine 热点)</text>
+    <text x="55" y="794" font-size="9" fill="#1e293b">④ PFC + ECN 保 lossless</text>
+    <text x="55" y="812" font-size="9" fill="#1e293b">   (RoCE 必备, IB 不需要)</text>
+
+    <line x1="55" y1="828" x2="345" y2="828" stroke="#e2e8f0"/>
+
+    <text x="55" y="850" font-size="11" font-weight="700" fill="#0f172a">对比: 同 rail 路径</text>
+    <text x="55" y="868" font-size="9" fill="#1e293b">Node-1:GPU0 → Node-5:GPU0</text>
+    <text x="55" y="884" font-size="9" fill="#16a34a">跳过跳 4、5（不跨 spine）</text>
+    <text x="55" y="900" font-size="9" fill="#16a34a">总延迟: ~6 μs (省 4 μs)</text>
+
+    <text x="55" y="922" font-size="11" font-weight="700" fill="#0f172a">对比: 节点内路径</text>
+    <text x="55" y="940" font-size="9" fill="#1e293b">Node-1:GPU0 → Node-1:GPU4</text>
+    <text x="55" y="956" font-size="9" fill="#16a34a">跳过跳 2-7（不出节点）</text>
+    <text x="55" y="972" font-size="9" fill="#16a34a">总延迟: ~0.6 μs (省 10 μs)</text>
+
+    <text x="55" y="994" font-size="8" fill="#94a3b8" font-style="italic">提示: NCCL AllReduce 走</text>
+    <text x="55" y="1008" font-size="8" fill="#94a3b8" font-style="italic">  node 内 + 同 rail 跨节点</text>
+    <text x="55" y="1022" font-size="8" fill="#94a3b8" font-style="italic">  的流量占 80%+</text>
+  </g>
+
+  <!-- ============= RIGHT SIDE: TOPOLOGY + FLOW ============= -->
+  <g id="topology">
+
+    <!-- Layer labels -->
+    <text x="430" y="105" font-size="10" font-weight="700" fill="#64748b">SOURCE 端</text>
+    <text x="950" y="105" font-size="10" font-weight="700" fill="#64748b">DEST 端</text>
+
+    <!-- ============= LAYER 1: GPUs ============= -->
+    <g id="gpu-source">
+      <rect x="450" y="130" width="220" height="80" rx="8" fill="url(#gpuGrad)" filter="url(#shadow)"/>
+      <text x="560" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="white">Node-1 · GPU 0</text>
+      <text x="560" y="173" text-anchor="middle" font-size="10" fill="#dbeafe">HBM3 80 GB · 3.35 TB/s</text>
+      <text x="560" y="190" text-anchor="middle" font-size="9" fill="#bfdbfe">Rail 0 (在 Leaf-1)</text>
+    </g>
+
+    <g id="gpu-dest">
+      <rect x="610" y="130" width="220" height="80" rx="8" fill="url(#gpuGrad)" filter="url(#shadow)"/>
+      <text x="720" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="white">Node-5 · GPU 4</text>
+      <text x="720" y="173" text-anchor="middle" font-size="10" fill="#dbeafe">HBM3 80 GB · 3.35 TB/s</text>
+      <text x="720" y="190" text-anchor="middle" font-size="9" fill="#bfdbfe">Rail 4 (在 Leaf-3)</text>
+    </g>
+
+    <!-- ============= Hop 1 arrows: GPU → NVSwitch ============= -->
+    <g stroke="#dc2626" stroke-width="4" fill="none" marker-end="url(#arrowFlow)" filter="url(#glow)">
+      <line x1="560" y1="210" x2="560" y2="245"/>
+      <line x1="720" y1="245" x2="720" y2="210"/>
+    </g>
+    <text x="570" y="230" font-size="9" font-weight="700" fill="#dc2626">① NVLink 50 GB/s × 18</text>
+    <text x="730" y="230" font-size="9" font-weight="700" fill="#dc2626">⑧ NVLink 50 GB/s × 18</text>
+
+    <!-- ============= LAYER 2: NVSwitch ============= -->
+    <g id="nvswitch-source">
+      <rect x="450" y="245" width="220" height="50" rx="8" fill="#db2777" filter="url(#shadow)" opacity="0.85"/>
+      <text x="560" y="265" text-anchor="middle" font-size="12" font-weight="700" fill="white">NVSwitch ×4 (Node-1)</text>
+      <text x="560" y="282" text-anchor="middle" font-size="9" fill="#fce7f3">8 GPU 全互联 (NVLink domain)</text>
+    </g>
+
+    <g id="nvswitch-dest">
+      <rect x="610" y="245" width="220" height="50" rx="8" fill="#db2777" filter="url(#shadow)" opacity="0.85"/>
+      <text x="720" y="265" text-anchor="middle" font-size="12" font-weight="700" fill="white">NVSwitch ×4 (Node-5)</text>
+      <text x="720" y="282" text-anchor="middle" font-size="9" fill="#fce7f3">8 GPU 全互联 (NVLink domain)</text>
+    </g>
+
+    <!-- Hop 2 arrows: NVSwitch → PCIe → ConnectX-7 -->
+    <g stroke="#dc2626" stroke-width="4" fill="none" marker-end="url(#arrowFlow)" filter="url(#glow)">
+      <line x1="560" y1="295" x2="560" y2="330"/>
+      <line x1="720" y1="330" x2="720" y2="295"/>
+    </g>
+    <text x="570" y="315" font-size="9" font-weight="700" fill="#dc2626">② PCIe Gen5 64 GB/s</text>
+    <text x="730" y="315" font-size="9" font-weight="700" fill="#dc2627">⑦ PCIe Gen5 64 GB/s</text>
+    <text x="565" y="325" font-size="8" fill="#7c2d12">x16 上限</text>
+    <text x="730" y="325" font-size="8" fill="#7c2d12">x16 上限</text>
+
+    <!-- ============= LAYER 3: ConnectX-7 ============= -->
+    <g id="nic-source">
+      <rect x="450" y="330" width="220" height="55" rx="8" fill="#7c3aed" filter="url(#shadow)"/>
+      <text x="560" y="350" text-anchor="middle" font-size="12" font-weight="700" fill="white">ConnectX-7 (Node-1)</text>
+      <text x="560" y="367" text-anchor="middle" font-size="9" fill="#ede9fe">NDR IB 400G · GPUDirect</text>
+      <text x="560" y="382" text-anchor="middle" font-size="9" fill="#ede9fe">NUMA 0 · PCIe Gen5 x16</text>
+    </g>
+
+    <g id="nic-dest">
+      <rect x="610" y="330" width="220" height="55" rx="8" fill="#7c3aed" filter="url(#shadow)"/>
+      <text x="720" y="350" text-anchor="middle" font-size="12" font-weight="700" fill="white">ConnectX-7 (Node-5)</text>
+      <text x="720" y="367" text-anchor="middle" font-size="9" fill="#ede9fe">NDR IB 400G · GPUDirect</text>
+      <text x="720" y="382" text-anchor="middle" font-size="9" fill="#ede9fe">NUMA 0 · PCIe Gen5 x16</text>
+    </g>
+
+    <!-- Hop 3 arrows: ConnectX-7 → Leaf-1 (IB downlink) -->
+    <g stroke="#dc2626" stroke-width="4" fill="none" marker-end="url(#arrowFlow)" filter="url(#glow)">
+      <line x1="560" y1="385" x2="560" y2="420"/>
+      <line x1="720" y1="420" x2="720" y2="385"/>
+    </g>
+    <text x="570" y="406" font-size="9" font-weight="700" fill="#dc2626">③ IB NDR 400G</text>
+    <text x="730" y="406" font-size="9" font-weight="700" fill="#dc2627">⑥ IB NDR 400G</text>
+
+    <!-- ============= LAYER 4: LEAF-1 (source side) ============= -->
+    <g id="leaf1">
+      <rect x="440" y="420" width="240" height="70" rx="8" fill="url(#leafGrad)" filter="url(#shadow)"/>
+      <text x="560" y="445" text-anchor="middle" font-size="14" font-weight="700" fill="white">LEAF-1</text>
+      <text x="560" y="463" text-anchor="middle" font-size="10" fill="#d1fae5">Rail 0, 1 · 16 个 GPU 跨 8 节点</text>
+      <text x="560" y="478" text-anchor="middle" font-size="9" fill="#d1fae5">Quantum-2 · 64× 400G ports</text>
+    </g>
+
+    <!-- Hop 4 arrows: Leaf-1 → Spine (UPLINK, ECMP) -->
+    <g stroke="#dc2626" stroke-width="4" fill="none" marker-end="url(#arrowFlow)" filter="url(#glow)">
+      <line x1="540" y1="490" x2="700" y2="565"/>
+      <line x1="580" y1="490" x2="780" y2="565"/>
+    </g>
+    <text x="610" y="525" font-size="10" font-weight="700" fill="#dc2626">④ ECMP 5-tuple</text>
+    <text x="610" y="540" font-size="9" fill="#dc2626">→ Spine-1 或 Spine-2</text>
+    <text x="610" y="554" font-size="8" fill="#7c2d12">uplink × 2/leaf</text>
+
+    <!-- ============= LAYER 5: SPINES ============= -->
+    <g id="spine1">
+      <rect x="650" y="565" width="220" height="55" rx="8" fill="url(#spineGrad)" filter="url(#shadow)"/>
+      <text x="760" y="585" text-anchor="middle" font-size="12" font-weight="700" fill="white">SPINE-1 (或 Spine-2)</text>
+      <text x="760" y="603" text-anchor="middle" font-size="9" fill="#f3e8ff">Quantum-2 · 32× 400G ports</text>
+      <text x="760" y="618" text-anchor="middle" font-size="9" fill="#f3e8ff">非阻塞交换 · cut-through</text>
+    </g>
+
+    <!-- Hop 5 arrows: Spine → Leaf-3 (downlink) -->
+    <g stroke="#dc2626" stroke-width="4" fill="none" marker-end="url(#arrowFlow)" filter="url(#glow)">
+      <line x1="700" y1="620" x2="540" y2="695"/>
+      <line x1="780" y1="620" x2="580" y2="695"/>
+    </g>
+    <text x="610" y="660" font-size="10" font-weight="700" fill="#dc2626">⑤ downlink</text>
+    <text x="610" y="675" font-size="9" fill="#dc2626">→ Leaf-3</text>
+
+    <!-- ============= LAYER 6: LEAF-3 (dest side) ============= -->
+    <g id="leaf3">
+      <rect x="600" y="695" width="240" height="70" rx="8" fill="url(#leafGrad)" filter="url(#shadow)"/>
+      <text x="720" y="720" text-anchor="middle" font-size="14" font-weight="700" fill="white">LEAF-3</text>
+      <text x="720" y="738" text-anchor="middle" font-size="10" fill="#d1fae5">Rail 4, 5 · 16 个 GPU 跨 8 节点</text>
+      <text x="720" y="753" text-anchor="middle" font-size="9" fill="#d1fae5">Quantum-2 · 64× 400G ports</text>
+    </g>
+
+    <!-- ============= Path summary arrow ============= -->
+    <text x="940" y="445" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">↓ 流量路径</text>
+
+    <!-- ============= Alternative path (same rail) - GREEN ============= -->
+    <g id="alt-path">
+      <rect x="940" y="130" width="300" height="200" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+      <text x="1090" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="#16a34a">对比: 同 Rail 路径 (Rail 0 → Rail 0)</text>
+
+      <text x="960" y="180" font-size="9" fill="#1e293b">Node-1:GPU0 → Node-5:GPU0</text>
+      <text x="960" y="195" font-size="9" fill="#16a34a">GPU 0 在 Leaf-1 (跨 8 节点所有 GPU 0)</text>
+      <text x="960" y="210" font-size="9" fill="#16a34a">GPU 0 在 Node-5 也在 Leaf-1</text>
+
+      <text x="960" y="232" font-size="10" font-weight="600" fill="#16a34a">路径:</text>
+      <text x="960" y="248" font-size="9" fill="#1e293b">GPU0 → NVSwitch → ConnectX-7</text>
+      <text x="960" y="261" font-size="9" fill="#1e293b">→ Leaf-1 → ConnectX-7 → NVSwitch → GPU0</text>
+
+      <text x="960" y="280" font-size="10" font-weight="600" fill="#16a34a">跳数: 6 (省掉 2 跳 spine)</text>
+      <text x="960" y="296" font-size="10" font-weight="600" fill="#16a34a">延迟: ~6 μs p50</text>
+      <text x="960" y="312" font-size="10" font-weight="600" fill="#16a34a">跨 spine: 0 次 ✓</text>
+    </g>
+
+    <!-- ============= Alternative path (intra-node) - GREEN ============= -->
+    <g id="alt-path2">
+      <rect x="940" y="350" width="300" height="200" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+      <text x="1090" y="375" text-anchor="middle" font-size="12" font-weight="700" fill="#16a34a">对比: 节点内路径</text>
+
+      <text x="960" y="400" font-size="9" fill="#1e293b">Node-1:GPU0 → Node-1:GPU4</text>
+      <text x="960" y="415" font-size="9" fill="#16a34a">同一节点不同 rail</text>
+
+      <text x="960" y="437" font-size="10" font-weight="600" fill="#16a34a">路径:</text>
+      <text x="960" y="453" font-size="9" fill="#1e293b">GPU0 → NVSwitch → GPU4</text>
+      <text x="960" y="466" font-size="9" fill="#1e293b">(不出节点, 不经 PCIe/IB)</text>
+
+      <text x="960" y="485" font-size="10" font-weight="600" fill="#16a34a">跳数: 2 (省掉 6 跳)</text>
+      <text x="960" y="501" font-size="10" font-weight="600" fill="#16a34a">延迟: ~0.6 μs p50</text>
+      <text x="960" y="517" font-size="10" font-weight="600" fill="#16a34a">跨 spine: 0 次 ✓</text>
+    </g>
+
+    <!-- ============= ECMP explanation ============= -->
+    <g id="ecmp">
+      <rect x="940" y="570" width="300" height="195" rx="8" fill="#fef3c7" stroke="#fbbf24" stroke-width="2"/>
+      <text x="1090" y="595" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">ECMP 5-tuple hash</text>
+
+      <text x="960" y="618" font-size="9" fill="#1e293b">为什么必须 5-tuple?</text>
+      <text x="960" y="633" font-size="9" fill="#7c2d12">3-tuple (src_ip + dst_ip + proto):</text>
+      <text x="960" y="648" font-size="9" fill="#7c2d12">  → NCCL 流少, hash 集中</text>
+      <text x="960" y="663" font-size="9" fill="#7c2d12">  → 单 spine 流量热点</text>
+
+      <text x="960" y="683" font-size="9" fill="#16a34a">5-tuple (+ src_port + dst_port):</text>
+      <text x="960" y="698" font-size="9" fill="#16a34a">  → NCCL 流多 (不同 QP),</text>
+      <text x="960" y="713" font-size="9" fill="#16a34a">  → hash 分散到 2 spine</text>
+      <text x="960" y="728" font-size="9" fill="#16a34a">  → 流量均衡, p99 稳定</text>
+
+      <text x="960" y="748" font-size="8" fill="#94a3b8" font-style="italic">坏 ECMP: 单 spine 拥塞 → p99 爆</text>
+    </g>
+  </g>
+
+  <!-- ============= LEGEND ============= -->
+  <g id="legend">
+    <rect x="40" y="1070" width="1200" height="0" rx="6" fill="none"/>
+  </g>
+</svg>

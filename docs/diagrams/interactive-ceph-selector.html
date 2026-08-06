@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Infra 存储选型助手 · Ceph 4 模式</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --border: #30363d;
+  --text: #c9d1d9;
+  --muted: #8b949e;
+  --accent: #d29922;
+  --good: #56d364;
+  --warn: #d29922;
+  --bad: #f85149;
+  --cool: #79c0ff;
+  --rbd: #79c0ff;
+  --cephfs: #56d364;
+  --rgw: #d2a8ff;
+  --librados: #ffa657;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  background: var(--bg); color: var(--text);
+  line-height: 1.6; min-height: 100vh;
+}
+header {
+  padding: 24px 32px; border-bottom: 1px solid var(--border);
+  background: linear-gradient(to bottom, #1f242d, var(--bg));
+}
+header h1 { font-size: 26px; margin-bottom: 6px; font-weight: 600; }
+header p { color: var(--muted); font-size: 14px; }
+
+nav.tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+  background: var(--panel); overflow-x: auto;
+}
+nav.tabs button {
+  background: transparent; border: none; color: var(--muted);
+  padding: 14px 24px; font-size: 14px; font-weight: 500;
+  cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all 0.2s; white-space: nowrap;
+}
+nav.tabs button:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+main { max-width: 1300px; margin: 0 auto; padding: 24px 32px; }
+section { display: none; }
+section.active { display: block; animation: fade-in 0.3s ease-out; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+
+/* === Config tab === */
+.config-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;
+}
+.config-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 18px;
+}
+.config-card h3 {
+  font-size: 15px; margin-bottom: 12px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.config-card h3::before {
+  content: ''; width: 3px; height: 16px;
+  border-radius: 2px; background: var(--accent);
+}
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block; font-size: 13px; color: var(--muted);
+  margin-bottom: 6px; font-weight: 500;
+}
+.form-group select, .form-group input {
+  width: 100%; padding: 8px 10px; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text); font-size: 14px;
+}
+.form-group select:focus, .form-group input:focus {
+  outline: none; border-color: var(--accent);
+}
+.range-row {
+  display: flex; align-items: center; gap: 8px;
+}
+.range-row input[type=range] {
+  flex: 1; padding: 0; background: transparent;
+  border: none; height: 6px;
+}
+.range-row .value {
+  font-family: monospace; font-size: 13px;
+  min-width: 80px; text-align: right; color: var(--accent);
+}
+
+/* === Recommendation tab === */
+.mode-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 14px; margin-bottom: 24px;
+}
+.mode-card {
+  background: var(--panel); border: 2px solid var(--border);
+  border-radius: 10px; padding: 16px;
+  position: relative; transition: all 0.3s;
+  cursor: pointer;
+}
+.mode-card:hover { transform: translateY(-2px); }
+.mode-card.rbd { border-top: 4px solid var(--rbd); }
+.mode-card.cephfs { border-top: 4px solid var(--cephfs); }
+.mode-card.rgw { border-top: 4px solid var(--rgw); }
+.mode-card.librados { border-top: 4px solid var(--librados); }
+
+.mode-card .name {
+  font-size: 16px; font-weight: 700; margin-bottom: 4px;
+}
+.mode-card .name.rbd { color: var(--rbd); }
+.mode-card .name.cephfs { color: var(--cephfs); }
+.mode-card .name.rgw { color: var(--rgw); }
+.mode-card .name.librados { color: var(--librados); }
+
+.mode-card .full-name {
+  font-size: 11px; color: var(--muted); margin-bottom: 12px;
+}
+.mode-card .verdict {
+  display: inline-block; padding: 4px 10px;
+  border-radius: 12px; font-size: 11px; font-weight: 600;
+  margin-bottom: 10px;
+}
+.mode-card .verdict.rec { background: rgba(86, 211, 100, 0.2); color: var(--good); }
+.mode-card .verdict.cond { background: rgba(210, 153, 34, 0.2); color: var(--warn); }
+.mode-card .verdict.avoid { background: rgba(248, 81, 73, 0.2); color: var(--bad); }
+.mode-card .verdict.special { background: rgba(121, 192, 255, 0.2); color: var(--cool); }
+
+.mode-card ul {
+  list-style: none; padding: 0; margin: 0;
+  font-size: 12px; line-height: 1.5;
+}
+.mode-card li {
+  padding: 4px 0; padding-left: 14px;
+  position: relative;
+}
+.mode-card li::before {
+  content: '✓'; position: absolute; left: 0; color: var(--good);
+}
+.mode-card li.warn::before { content: '⚠'; color: var(--warn); }
+.mode-card li.bad::before { content: '✗'; color: var(--bad); }
+.mode-card li.cool::before { content: '★'; color: var(--cool); }
+.mode-card li.na::before { content: '—'; color: var(--muted); }
+
+.mode-card .use-case {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px; color: var(--muted);
+}
+
+.mode-card .perf {
+  margin-top: 8px; font-size: 11px;
+  font-family: monospace; color: var(--accent);
+}
+
+/* === Dataflow tab === */
+.flow-diagram {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 24px;
+  margin-bottom: 20px;
+}
+
+/* === Cases tab === */
+.case-timeline {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 24px;
+  margin-bottom: 20px;
+}
+.case-stage {
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px; border-left: 3px solid var(--accent);
+  background: rgba(255, 255, 255, 0.02);
+  margin-bottom: 12px; border-radius: 0 4px 4px 0;
+}
+.case-stage .num {
+  font-size: 24px; font-weight: 700; color: var(--accent);
+  min-width: 50px;
+}
+.case-stage .body { flex: 1; }
+.case-stage .body h4 { font-size: 14px; margin-bottom: 4px; }
+.case-stage .body p { font-size: 12px; color: var(--muted); }
+.case-stage .stack { font-size: 11px; color: var(--cool); }
+
+.welcome {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 32px; margin-bottom: 20px;
+  text-align: center;
+}
+.welcome h2 { font-size: 22px; margin-bottom: 12px; }
+.welcome p { color: var(--muted); font-size: 14px; max-width: 700px; margin: 0 auto 12px; }
+
+.summary-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 18px; margin-bottom: 16px;
+}
+.summary-card h3 {
+  font-size: 16px; margin-bottom: 10px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.summary-card h3::before {
+  content: ''; width: 3px; height: 16px;
+  border-radius: 2px; background: var(--accent);
+}
+.summary-card p { font-size: 14px; margin-bottom: 8px; }
+.summary-card pre {
+  background: #0a0e14; padding: 12px; border-radius: 4px;
+  font-family: ui-monospace, monospace; font-size: 12px;
+  color: var(--accent); white-space: pre-wrap; margin-top: 8px;
+}
+.warning {
+  background: rgba(210, 153, 34, 0.1); border: 1px solid var(--accent);
+  border-radius: 6px; padding: 10px 14px; margin: 8px 0;
+  font-size: 13px; color: var(--accent);
+}
+.warning::before { content: '💡 '; }
+
+.cmd-box {
+  background: #0a0e14; border: 1px solid var(--border);
+  border-radius: 4px; padding: 12px;
+  font-family: ui-monospace, monospace; font-size: 12px;
+  color: var(--accent); white-space: pre; overflow-x: auto;
+}
+
+footer {
+  margin-top: 48px; padding: 24px 32px;
+  border-top: 1px solid var(--border);
+  color: var(--muted); text-align: center; font-size: 13px;
+}
+footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎯 AI Infra 存储选型助手 · Ceph 4 模式</h1>
+  <p>选你的训练场景（4 维度），看 RBD / CephFS / RGW / librados 哪个最合适。
+     按 <span style="color: var(--accent);">Tab 切换</span>看完整推荐。零依赖，浏览器直接打开。</p>
+</header>
+
+<nav class="tabs">
+  <button data-tab="config" class="active">① 配置输入</button>
+  <button data-tab="recommendation">② 模式推荐</button>
+  <button data-tab="dataflow">③ 数据流</button>
+  <button data-tab="cases">④ 真实案例</button>
+</nav>
+
+<main>
+
+<!-- ==================== ① 配置 ==================== -->
+<section id="config" class="active">
+  <div class="welcome">
+    <h2>选择你的 AI 训练场景</h2>
+    <p>4 个维度决定推荐结果。改完会自动更新其他 Tab。</p>
+  </div>
+
+  <div class="config-grid">
+    <div class="config-card">
+      <h3>① 工作负载</h3>
+      <div class="form-group">
+        <label>主要训练任务</label>
+        <select id="workload">
+          <option value="llm" selected>LLM 训练（Decoder-only transformer）</option>
+          <option value="vision">视觉模型（CNN / ViT）</option>
+          <option value="multimodal">多模态（CLIP / LLaVA）</option>
+          <option value="rl">RL / RLHF</option>
+          <option value="inference">推理 serving</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>框架</label>
+        <select id="framework">
+          <option value="pytorch" selected>PyTorch</option>
+          <option value="megatron">Megatron / Megatron-LM</option>
+          <option value="custom">自研训练框架</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <h3>② 集群规模</h3>
+      <div class="form-group">
+        <div class="range-row">
+          <input type="range" id="scale" min="1" max="10000" value="64" step="1">
+          <span class="value" id="scale-val">64 卡</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>GPU 型号</label>
+        <select id="gpu">
+          <option value="h100" selected>NVIDIA H100 / H200</option>
+          <option value="a100">NVIDIA A100</option>
+          <option value="4090">NVIDIA RTX 4090</option>
+          <option value="domestic">国产卡（昇腾 / 寒武纪 / 摩尔线程）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <h3>③ 数据特征</h3>
+      <div class="form-group">
+        <label>主要数据类型</label>
+        <select id="datatype">
+          <option value="text" selected>文本（LLM 训练数据）</option>
+          <option value="image">图像（图片 / 视频帧）</option>
+          <option value="video">视频（mp4 等）</option>
+          <option value="audio">音频（语音 / 音乐）</option>
+          <option value="multimodal">多模态混合</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <div class="range-row">
+          <label style="flex:1; margin:0">总数据量</label>
+          <input type="range" id="datasize" min="0" max="4" value="1" step="1">
+          <span class="value" id="datasize-val">10 TB</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <h3>④ 工作模式</h3>
+      <div class="form-group">
+        <label>Checkpoint 频率</label>
+        <select id="ckptfreq">
+          <option value="per_step">每 N step（最频繁）</option>
+          <option value="per_epoch" selected>每 epoch</option>
+          <option value="per_hour">每小时</option>
+          <option value="per_day">每天</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>多节点协同？</label>
+        <select id="multinode">
+          <option value="yes" selected>是（分布式训练）</option>
+          <option value="no">否（单机训练）</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-card">
+    <h3>当前配置摘要</h3>
+    <div id="config-summary"></div>
+  </div>
+</section>
+
+<!-- ==================== ② 模式推荐 ==================== -->
+<section id="recommendation">
+  <div class="welcome">
+    <h2>4 种模式推荐</h2>
+    <p>基于你刚才的配置，算法实时计算每个模式的推荐度。<br>
+       建议顺序：先看 verdict → 再看 use cases → 最后看 perf 数据。</p>
+  </div>
+  <div class="mode-grid" id="mode-grid"></div>
+  <div class="summary-card" id="overall-summary"></div>
+</section>
+
+<!-- ==================== ③ 数据流 ==================== -->
+<section id="dataflow">
+  <div class="welcome">
+    <h2>6 种数据流 × 4 模式</h2>
+    <p>在你的工作负载下，6 种典型数据流的最佳模式分配。</p>
+  </div>
+  <div class="flow-diagram" id="flow-diagram"></div>
+</section>
+
+<!-- ==================== ④ 真实案例 ==================== -->
+<section id="cases">
+  <div class="welcome">
+    <h2>选型故事 · 5 阶段公司成长</h2>
+    <p>5 阶段虚构但真实的 AI Infra 公司 X 演进。</p>
+  </div>
+  <div class="case-timeline" id="case-timeline"></div>
+</section>
+
+</main>
+
+<footer>
+  <p>🎯 选型助手 · 配套文档 <a href="RENDER.md">RENDER.md</a></p>
+  <p style="margin-top: 8px;">基于 03-ceph-deep-dive.md §3.17 实际经验 · 12 个配置组合</p>
+</footer>
+
+<script>
+// ==================== Tab 切换 ====================
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    render();
+  });
+});
+
+// ==================== 数据定义 ====================
+const DATASIZE_LABELS = ['1 TB', '10 TB', '100 TB', '1 PB', '10+ PB'];
+const DATASIZE_VALS = [1, 10, 100, 1024, 10240];
+
+// ==================== 选型算法 ====================
+/**
+ * 选型算法核心：对 4 种 Ceph 模式做推荐。
+ * 返回 { mode, verdict, useCases, pros, cons, perf, reason }
+ */
+function recommend(config) {
+  const { workload, scale, framework, datatype, datasize, ckptfreq, multinode, gpu } = config;
+  const r = {};
+
+  // ============== RBD ===============
+  const rbdVerdict = (
+    workload === 'inference' ? 'special' :
+    'rec'
+  );
+  r.rbd = {
+    name: 'RBD',
+    full: 'Reliable Block Device',
+    verdict: rbdVerdict,
+    useCases: [
+      'Checkpoint 写入（写延迟低）',
+      'K8s StatefulSet 的 PVC',
+      'QEMU 虚机训练',
+      'RBD snapshot/clone 做实验分支'
+    ],
+    cons: [
+      multinode === 'yes' ? '多 writer 不能共享同一 RBD image' : 'na',
+      '小文件 / 4KB 写放大严重',
+      '非 POSIX 接口（不能 grep）',
+      workload === 'inference' ? '模型分发效率低' : 'na'
+    ].filter(x => x !== 'na'),
+    perf: '顺序写 1.0 GB/s · 4KB 写 50K IOPS',
+    reason: rbdVerdict === 'rec' ?
+      'RBD 写延迟低 + snapshot 强，是 checkpoint 写入的事实标准' :
+      'RBD 单写者限制 + 推理时模型分发不友好'
+  };
+
+  // ============== CephFS ===============
+  const cephfsVerdict = (
+    scale < 50 ? 'rec' :
+    scale < 500 ? 'cond' :
+    'avoid'
+  );
+  r.cephfs = {
+    name: 'CephFS',
+    full: 'POSIX File System',
+    verdict: cephfsVerdict,
+    useCases: [
+      '配置文件 / 训练脚本共享',
+      'Jupyter notebook 工作区',
+      '小数据集 (< 1 TB) 的 POSIX 访问',
+      'Staging source 临时使用'
+    ],
+    cons: [
+      'MDS 单点（active + standby）',
+      '小文件 stat() 慢（>1M 张图会卡）',
+      scale > 500 ? '大规模训练时 MDS 必撑不住' : 'na',
+      datatype === 'image' && datasize > 1 ? 'ImageNet 类不要用' : 'na'
+    ].filter(x => x !== 'na'),
+    perf: '顺序读 800 MB/s · FUSE 模式 350 MB/s',
+    reason: cephfsVerdict === 'rec' ?
+      '小规模 + POSIX 工具链生态完整，CephFS 完美' :
+      cephfsVerdict === 'cond' ?
+      '中规模时 staging source 仍可，但别做训练热路径' :
+      '大规模训练 MDS 必爆，必出现 OOM / 卡死'
+  };
+
+  // ============== RGW ===============
+  const rgwVerdict = 'rec';
+  r.rgw = {
+    name: 'RGW',
+    full: 'S3-compatible Object Store',
+    verdict: rgwVerdict,
+    useCases: [
+      'HuggingFace / S3 dataset 拉取',
+      'Checkpoint 归档 (S3 lifecycle)',
+      '推理 serving 时多 pod 共享模型',
+      '跨 region multi-site 复制',
+      '第三方 MLOps 平台集成 (W&B, SageMaker)'
+    ],
+    cons: [
+      '训练热路径慢（HTTP overhead）',
+      '不能用 POSIX 工具 (ls / grep)',
+      '小文件 list_objects 慢',
+      workload === 'rl' ? '高频小 IO RL 训练不友好' : 'na'
+    ].filter(x => x !== 'na'),
+    perf: '顺序读 250 MB/s · 单流 100 MB/s',
+    reason: 'S3 是 AI Infra 事实标准（HF datasets / W&B / SageMaker），RGW 是 Ceph 的 S3 接口'
+  };
+
+  // ============== librados ===============
+  const libradosVerdict = (
+    framework === 'custom' || (workload === 'rl' && scale > 100) ? 'special' :
+    scale > 1000 ? 'cond' :
+    'avoid'
+  );
+  r.librados = {
+    name: 'librados',
+    full: 'Native RADOS API',
+    verdict: libradosVerdict,
+    useCases: [
+      framework === 'custom' ? '自研训练框架的极致性能' : 'na',
+      workload === 'rl' && scale > 100 ? '高频小 IO RL 训练' : 'na',
+      '跨节点训练模型分发的 P2P 风格',
+      '特殊优化场景（DeepSeek / BytePS 内部使用）'
+    ].filter(x => x !== 'na'),
+    cons: [
+      '不是 POSIX 接口',
+      '写自定义 dataloader 成本高',
+      'PyTorch 生态不友好（除非用 DeepSpeed / Megatron）',
+      framework === 'pytorch' ? 'PyTorch 不直接用' : 'na'
+    ].filter(x => x !== 'na'),
+    perf: '顺序读 1.5 GB/s · 4KB 读 70K IOPS（无 VFS 栈）',
+    reason: libradosVerdict === 'special' ?
+      '自研框架 + 极致性能要求时用' :
+      libradosVerdict === 'cond' ?
+      '千卡 + 自研框架可考虑' :
+      '标准 PyTorch 训练不需要 librados'
+  };
+
+  return r;
+}
+
+// ==================== 渲染 ====================
+function renderConfigSummary() {
+  const config = getConfig();
+  const datasizeLabel = DATASIZE_LABELS[config.datasize];
+  const scaleLabel = config.scale + ' 卡';
+  const workloadName = document.querySelector('#workload option:checked').textContent;
+  const frameworkName = document.querySelector('#framework option:checked').textContent;
+  const gpuName = document.querySelector('#gpu option:checked').textContent;
+  const datatypeName = document.querySelector('#datatype option:checked').textContent;
+  const ckptfreqName = document.querySelector('#ckptfreq option:checked').textContent;
+  const multinodeName = config.multinode === 'yes' ? '分布式' : '单机';
+
+  document.getElementById('config-summary').innerHTML = `
+    <p><strong>工作负载</strong>：${workloadName} (${frameworkName})</p>
+    <p><strong>集群规模</strong>：${scaleLabel} · ${gpuName}</p>
+    <p><strong>数据</strong>：${datatypeName} · ${datasizeLabel}</p>
+    <p><strong>模式</strong>：${multinodeName} 训练 · Checkpoint ${ckptfreqName}</p>
+  `;
+}
+
+function renderModeGrid() {
+  const config = getConfig();
+  const recs = recommend(config);
+
+  const verdictBadge = {
+    'rec': { class: 'rec', label: '推荐' },
+    'cond': { class: 'cond', label: '条件' },
+    'avoid': { class: 'avoid', label: '避免' },
+    'special': { class: 'special', label: '专用' }
+  };
+
+  const modeClasses = { rbd: 'rbd', cephfs: 'cephfs', rgw: 'rgw', librados: 'librados' };
+  const modeOrder = ['rbd', 'cephfs', 'rgw', 'librados'];
+  const html = modeOrder.map(mode => {
+    const r = recs[mode];
+    const v = verdictBadge[r.verdict];
+    return `
+      <div class="mode-card ${modeClasses[mode]}">
+        <div class="name ${modeClasses[mode]}">${r.name}</div>
+        <div class="full-name">${r.full}</div>
+        <span class="verdict ${v.class}">${v.label}</span>
+        <ul>
+          ${r.useCases.map(u => `<li>${u}</li>`).join('')}
+          ${r.cons.map(c => `<li class="${r.cons[0] === c && r.verdict === 'avoid' ? 'bad' : 'warn'}">${c}</li>`).join('')}
+        </ul>
+        <div class="use-case"><strong>理由</strong>：${r.reason}</div>
+        <div class="perf">${r.perf}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('mode-grid').innerHTML = html;
+  renderOverallSummary(recs);
+}
+
+function renderOverallSummary(recs) {
+  const config = getConfig();
+  const verdicts = {
+    'rec': '✅ 推荐',
+    'cond': '⚠️ 条件使用',
+    'avoid': '❌ 避免',
+    'special': '⭐ 专用场景'
+  };
+  const main = [];
+  Object.entries(recs).forEach(([mode, r]) => {
+    if (r.verdict === 'rec' || r.verdict === 'special') {
+      main.push(`<strong>${r.name}</strong> (${verdicts[r.verdict]})`);
+    }
+  });
+  Object.entries(recs).forEach(([mode, r]) => {
+    if (r.verdict === 'cond') {
+      main.push(`<strong>${r.name}</strong> (${verdicts[r.verdict]})`);
+    }
+  });
+  Object.entries(recs).forEach(([mode, r]) => {
+    if (r.verdict === 'avoid') {
+      main.push(`<strong>${r.name}</strong> (${verdicts[r.verdict]})`);
+    }
+  });
+
+  let extra = '';
+  if (config.scale > 1000) {
+    extra = `<div class="warning">${config.scale} 卡是 1000+ 集群规模，请考虑跨 region 灾备（multi-site RGW）</div>`;
+  }
+  if (config.framework === 'custom' && config.scale < 100) {
+    extra += `<div class="warning">自研框架在 ${config.scale} 卡规模下 librados 收益不大，建议先用 RBD + RGW 降低复杂度</div>`;
+  }
+  if (config.datatype === 'image' && config.datasize > 1) {
+    extra += `<div class="warning">${datasizeLabel} 图像数据集走 CephFS staging 会卡！建议先转 lmdb / webdataset / parquet</div>`;
+  }
+  if (config.ckptfreq === 'per_step' && config.workload !== 'inference') {
+    extra += `<div class="warning">每 step 写 checkpoint 频率过高（IO 瓶颈），建议用 RBD + 异步写入 + 跨 checkpoint 压缩</div>`;
+  }
+  if (config.multinode === 'no' && config.scale > 1) {
+    extra += `<div class="warning">单机 1 卡的 NVMe 完全够用，Ceph 在这里只是数据归档作用</div>`;
+  }
+  if (config.gpu === 'domestic') {
+    extra += `<div class="warning">国产卡（昇腾/寒武纪/摩尔线程）需要确认生态兼容，部分框架可能不支持</div>`;
+  }
+
+  document.getElementById('overall-summary').innerHTML = `
+    <h3>总结：4 模式推荐顺序</h3>
+    <p>${main.join(' → ')}</p>
+    ${extra}
+  `;
+}
+
+function renderDataFlow() {
+  const config = getConfig();
+  const dataFlows = [
+    { name: '① 训练数据集加载', ideal: 'RGW', note: config.datatype === 'image' && config.datasize > 1 ? '⚠️ 大图像数据集 → 先 lmdb' : '✓' },
+    { name: '② Checkpoint 写入', ideal: 'RBD', note: config.ckptfreq === 'per_step' ? '⚠️ 高频需异步 + 压缩' : '✓' },
+    { name: '③ Checkpoint 加载 / 恢复', ideal: 'RBD', note: '✓' },
+    { name: '④ 训练日志 / TensorBoard', ideal: 'CephFS', note: '✓' },
+    { name: '⑤ 多机训练模型分发', ideal: config.framework === 'custom' ? 'librados' : 'RBD snapshot', note: config.framework === 'custom' ? '⭐ 自研框架' : '✓' },
+    { name: '⑥ 推理 serving 模型加载', ideal: 'RGW', note: '✓' }
+  ];
+
+  const html = dataFlows.map(f => {
+    const modeInfo = {
+      'RBD': { color: 'rbd', desc: '块设备 / krbd / 内核直接' },
+      'CephFS': { color: 'cephfs', desc: 'POSIX / kernel client / 共享挂载' },
+      'RGW': { color: 'rgw', desc: 'S3 API / HTTP / 跨生态' },
+      'RBD snapshot': { color: 'rbd', desc: 'RBD 派生 / clone 实验' },
+      'librados': { color: 'librados', desc: '原生 RADOS / C API' }
+    }[f.ideal] || { color: 'rbd', desc: '' };
+    return `
+      <div style="display: grid; grid-template-columns: 200px 200px 1fr 60px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <div style="font-size: 14px;">${f.name}</div>
+        <div>
+          <span class="verdict rec" style="padding: 3px 8px; border-radius: 4px; background: rgba(86, 211, 100, 0.2); color: var(--good); font-size: 12px; font-weight: 600;">${f.ideal}</span>
+          <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">${modeInfo.desc}</div>
+        </div>
+        <div style="font-size: 12px; color: var(--muted);">${f.note === '✓' ? '<span style="color: var(--good);">✓ 默认推荐</span>' : f.note}</div>
+        <div style="font-size: 11px; color: var(--muted); text-align: right;">${f.note !== '✓' ? '⚠' : ''}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('flow-diagram').innerHTML = `
+    <h3 style="margin-bottom: 12px; font-size: 16px; font-weight: 600;">6 种数据流 × 4 模式（你的场景）</h3>
+    ${html}
+    <div class="warning" style="margin-top: 16px;">
+      <strong>模式选型的"傻瓜式"原则</strong>：
+      训练热路径不进 Ceph（用本地 NVMe 或 librados），
+      冷数据 / 跨云 / 拉取用 RGW（S3），
+      checkpoint 写入用 RBD（带 snapshot），
+      配置 / 临时用 CephFS。
+    </div>
+  `;
+}
+
+function renderCases() {
+  const cases = [
+    { num: '1', stage: '初创 10 人', choice: 'RGW', reason: '数据集 S3 共享，工程师熟 S3 工具', pain: 'GPU 闲置，训练 IO bound 30%' },
+    { num: '2', stage: '小型 50 人', choice: 'RGW + RBD', reason: '数据集 S3 + checkpoint RBD snapshot', pain: 'CephFS staging 慢，checkpoint 丢失' },
+    { num: '3', stage: '中型 200 人', choice: 'RGW + RBD + JuiceFS', reason: 'CephFS 被 JuiceFS 替代解决 MDS 瓶颈', pain: 'MDS OOM，小文件 IO 慢 5x' },
+    { num: '4', stage: '大型 1000+ 人', choice: '4 模式 + EC 4+2', reason: '全模式 + EC 节省 50% 存储成本', pain: '存储成本爆炸（3 副本 × 1 PB = 3 PB）' },
+    { num: '5', stage: '超大型 5000+ 人', choice: 'multi-site + 全部', reason: 'RGW multi-site + RBD mirror 跨 region', pain: '单 region 风险，跨 region 灾备需求' }
+  ];
+
+  const html = cases.map(c => `
+    <div class="case-stage">
+      <div class="num">${c.num}</div>
+      <div class="body">
+        <h4>Stage ${c.num}: ${c.stage}</h4>
+        <p><strong>主要选型</strong>：${c.choice}</p>
+        <p><strong>理由</strong>：${c.reason}</p>
+        <p style="color: var(--bad);"><strong>当时痛点</strong>：${c.pain}</p>
+        <p class="stack">→ 推荐 Ceph 演进路径：${c.choice === 'RGW' ? 'RGW → 加 RBD → 换 JuiceFS → 加 EC → multi-site' : '继续按规模扩展'}</p>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('case-timeline').innerHTML = `
+    <h3 style="margin-bottom: 16px; font-size: 16px; font-weight: 600;">5 阶段公司 Ceph 演进</h3>
+    ${html}
+    <div class="warning" style="margin-top: 16px;">
+      <strong>教训</strong>：Ceph 不是一开始就完美，是跟着公司规模成长。早期不要做过度工程，后期不要畏惧替换。
+    </div>
+  `;
+}
+
+// ==================== Helpers ====================
+function getConfig() {
+  return {
+    workload: document.getElementById('workload').value,
+    scale: parseInt(document.getElementById('scale').value),
+    framework: document.getElementById('framework').value,
+    datatype: document.getElementById('datatype').value,
+    datasize: parseInt(document.getElementById('datasize').value),
+    ckptfreq: document.getElementById('ckptfreq').value,
+    multinode: document.getElementById('multinode').value,
+    gpu: document.getElementById('gpu').value
+  };
+}
+
+function render() {
+  // 更新 range 显示
+  const scale = document.getElementById('scale');
+  document.getElementById('scale-val').textContent = scale.value + ' 卡';
+  const ds = document.getElementById('datasize');
+  document.getElementById('datasize-val').textContent = DATASIZE_LABELS[parseInt(ds.value)];
+
+  renderConfigSummary();
+  renderModeGrid();
+  renderDataFlow();
+  renderCases();
+}
+
+// ==================== 事件 ====================
+['workload', 'framework', 'datatype', 'ckptfreq', 'multinode', 'gpu', 'scale', 'datasize'].forEach(id => {
+  document.getElementById(id).addEventListener('input', render);
+  document.getElementById(id).addEventListener('change', render);
+});
+
+render();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+%% CRUSH Tree Traversal Storyboard (3 Frames)
+%% Source: docs/diagrams/animation-crush-vs-hash.md §3
+%% Usage: 展示一个 object 如何被分配到 3 个 OSD
+%% Render: mmdc -i 16-3-frame-storyboard.mmd -o 16-3-frame-storyboard.svg
+
+flowchart TB
+    subgraph Frame1["Frame 1 - Replica 1"]
+        T1["default"]
+        R1["rack-2 (selected)"]
+        H1["h4 (selected)"]
+        O1["OSD 3 (selected)"]
+        T1 -->|"selected"| R1 -->|"selected"| H1 -->|"selected"| O1
+    end
+
+    subgraph Frame2["Frame 2 - Replica 2"]
+        T2["default"]
+        R2a["rack-1 (skip)"]
+        R2b["rack-2 (skip)"]
+        R2c["rack-4 (selected)"]
+        R2d["rack-3 (skip)"]
+        H2["h7 (selected)"]
+        O2["OSD 7 (selected)"]
+        T2 --> R2a
+        T2 --> R2b
+        T2 -->|"selected"| R2c
+        T2 --> R2d
+        R2c -->|"selected"| H2 -->|"selected"| O2
+    end
+
+    subgraph Frame3["Frame 3 - Replica 3"]
+        T3["default"]
+        R3a["rack-2 skip"]
+        R3b["rack-4 skip"]
+        R3c["rack-1 selected"]
+        H3["h1 selected"]
+        O3["OSD 1 selected"]
+        T3 --> R3a
+        T3 --> R3b
+        T3 -->|"selected"| R3c
+        R3c -->|"selected"| H3 -->|"selected"| O3
+    end
+
+    FinalResult["Final Placement<br/>img-001 副本:<br/>OSD 3 (rack-2)<br/>OSD 7 (rack-4)<br/>OSD 1 (rack-1)<br/>→ 跨 3 个不同 rack"]
+
+    Frame1 --> FinalResult
+    Frame2 --> FinalResult
+    Frame3 --> FinalResult
+
+    style O1 fill:#9f9
+    style O2 fill:#9f9
+    style O3 fill:#9f9
+    style FinalResult fill:#fc6

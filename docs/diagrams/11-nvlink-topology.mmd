@@ -1,0 +1,49 @@
+%% HGX H100 NVLink/NVSwitch Topology
+%% Source: docs/06-nccl-and-collectives.md §3.3
+%% 用 mmdc 渲染： mmdc -i 11-nvlink-topology.mmd -o 11-nvlink-topology.svg
+
+flowchart TB
+    subgraph HGX["HGX H100 单节点"]
+        G0[GPU 0]
+        G1[GPU 1]
+        G2[GPU 2]
+        G3[GPU 3]
+        G4[GPU 4]
+        G5[GPU 5]
+        G6[GPU 6]
+        G7[GPU 7]
+
+        subgraph NV["NVSwitch × 4"]
+            NSW0[NVSwitch 0]
+            NSW1[NVSwitch 1]
+            NSW2[NVSwitch 2]
+            NSW3[NVSwitch 3]
+        end
+
+        G0 --- NSW0
+        G1 --- NSW0
+        G2 --- NSW1
+        G3 --- NSW1
+        G4 --- NSW2
+        G5 --- NSW2
+        G6 --- NSW3
+        G7 --- NSW3
+
+        NSW0 --- NSW1
+        NSW0 --- NSW2
+        NSW0 --- NSW3
+        NSW1 --- NSW2
+        NSW1 --- NSW3
+        NSW2 --- NSW3
+    end
+
+    IB1[ConnectX-7<br/>NDR IB 400G]
+    IB2[ConnectX-7<br/>NDR IB 400G]
+
+    G0 -.->|PCIe| IB1
+    G4 -.-> IB2
+
+    style NSW0 fill:#fc6
+    style NSW1 fill:#fc6
+    style NSW2 fill:#fc6
+    style NSW3 fill:#fc6

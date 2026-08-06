@@ -1,0 +1,43 @@
+%% CRUSH OSD Down Recovery (Detailed)
+%% Source: docs/diagrams/animation-crush-vs-hash.md §4.2
+%% Usage: 展示当 OSD 3 挂掉时 CRUSH 重新 placement 的过程
+%% Render: mmdc -i 17-osd-down-comparison.mmd -o 17-osd-down-comparison.svg
+
+flowchart TB
+    subgraph BeforeOSDDown["BEFORE: img-001 placement"]
+        D1["OSD 3 (primary)"]
+        D2["OSD 7 (replica)"]
+        D3["OSD 1 (replica)"]
+    end
+
+    Event["⚠ OSD 3 down<br/>(rack-2 h4)"]
+    AfterOSDDown --> Event
+
+    subgraph CRUSHRecover["CRUSH: re-place for img-001 only"]
+        R1["step 1: traverse from root<br/>(exclude OSD 3)"]
+        R2["step 2: skip rack-2 (no more hosts)<br/>→ pick rack-3 or rack-5"]
+        R3["step 3: new replica = OSD 5<br/>(in rack-3, NOT 3!)"]
+        R4["step 4: PG 1.0a only migrates<br/>1/N of cluster data"]
+        R1 --> R2 --> R3 --> R4
+    end
+
+    Event --> CRUSHRecover
+
+    subgraph After["AFTER: img-001 placement"]
+        N1["OSD 5 (new primary)"]
+        N2["OSD 7 (replica unchanged)"]
+        N3["OSD 1 (replica unchanged)"]
+    end
+
+    CRUSHRecover --> After
+
+    Summary["RESULT:<br/>• PG 1.0a migrated to OSD 5<br/>• All other PGs untouched<br/>• Client cache still valid<br/>• Recovery = ~11% of data (1/N)"]
+
+    After --> Summary
+
+    style Event fill:#faa
+    style R4 fill:#9f9
+    style N1 fill:#9f9
+    style N2 fill:#9cf
+    style N3 fill:#9cf
+    style Summary fill:#fc6

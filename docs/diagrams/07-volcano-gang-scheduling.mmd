@@ -1,0 +1,25 @@
+%% Volcano Gang Scheduling - all-or-nothing pod allocation
+%% Source: docs/10-volcano-kueue.md §3.1
+%% 用 mmdc 渲染： mmdc -i 07-volcano-gang-scheduling.mmd -o 07-volcano-gang-scheduling.svg
+
+sequenceDiagram
+    participant U as 用户
+    participant V as Volcano
+    participant N1 as Node 1
+    participant N2 as Node 2
+    participant N3 as Node 3
+    participant N4 as Node 4
+
+    U->>V: 提交 PodGroup {minMember: 4}
+    V->>V: 检查能否分配 4 个<br/>全部节点同时满足?
+
+    alt 集群资源够
+        V->>N1: reserve + bind pod 1
+        V->>N2: reserve + bind pod 2
+        V->>N3: reserve + bind pod 3
+        V->>N4: reserve + bind pod 4
+        Note over N1,N4: 全部 pod 同步起<br/>训练可开始 ✓
+    else 集群资源不够 4
+        V-->>U: 不分配任何 pod<br/>PodGroup remains Pending
+        Note over V: 等其他 job 完成<br/>资源够了再 gang 起来
+    end

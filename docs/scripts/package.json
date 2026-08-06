@@ -1,0 +1,22 @@
+{
+  "name": "docs-mermaid-lint",
+  "version": "1.0.0",
+  "description": "Mermaid block linter for markdown docs (CI-friendly)",
+  "private": true,
+  "type": "module",
+  "main": "lint-mermaid.mjs",
+  "scripts": {
+    "lint": "node lint-mermaid.mjs",
+    "lint:json": "node lint-mermaid.mjs --json",
+    "lint:help": "node lint-mermaid.mjs --fix-help",
+    "lint:watch": "node --watch lint-mermaid.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@mermaid-js/parser": "^1.2.0",
+    "jsdom": "^30.0.1",
+    "mermaid": "^11.0.0"
+  }
+}

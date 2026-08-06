@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRUSH vs Hash · 交互式可视化拆解</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --border: #30363d;
+  --text: #c9d1d9;
+  --muted: #8b949e;
+  --accent: #d29922;
+  --hash-color: #f85149;
+  --crush-color: #56d364;
+  --highlight: #d29922;
+  --skip: #484f58;
+  --selected: #ff7b72;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+               "PingFang SC", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ===== Header ===== */
+header {
+  padding: 24px 32px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(to bottom, #1f242d, var(--bg));
+}
+
+header h1 {
+  font-size: 26px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+header p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+header .kbd {
+  display: inline-block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-family: monospace;
+  font-size: 12px;
+  margin: 0 2px;
+}
+
+/* ===== Tabs ===== */
+nav.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+nav.tabs button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 14px 24px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+
+nav.tabs button:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+nav.tabs button.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ===== Sections ===== */
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 32px;
+}
+
+section {
+  display: none;
+}
+
+section.active {
+  display: block;
+  animation: fade-in 0.3s ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Layout: Side-by-side ===== */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+}
+
+.panel h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel h3::before {
+  content: '';
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.panel.hash h3::before { background: var(--hash-color); }
+.panel.crush h3::before { background: var(--crush-color); }
+
+/* ===== Topology ===== */
+.topology {
+  font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  background: #0a0e14;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.osd {
+  display: inline-block;
+  padding: 4px 8px;
+  margin: 2px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  min-width: 60px;
+  text-align: center;
+  font-size: 12px;
+  transition: all 0.4s;
+}
+
+.osd.primary { background: var(--panel); border-color: var(--muted); }
+.osd.selected {
+  background: rgba(86, 211, 100, 0.2);
+  border-color: var(--crush-color);
+  box-shadow: 0 0 12px rgba(86, 211, 100, 0.5);
+  transform: scale(1.1);
+}
+.osd.dead {
+  background: rgba(248, 81, 73, 0.1);
+  border-color: var(--hash-color);
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.osd.skip { opacity: 0.3; }
+.osd.migrate { background: rgba(210, 153, 34, 0.3); border-color: var(--accent); }
+
+.rack {
+  display: inline-block;
+  margin: 4px 6px;
+  padding: 6px;
+  border: 1px dashed var(--muted);
+  border-radius: 6px;
+  transition: all 0.3s;
+}
+
+.rack.selected {
+  border-color: var(--crush-color);
+  border-style: solid;
+  background: rgba(86, 211, 100, 0.05);
+}
+
+.rack.skip {
+  opacity: 0.4;
+  border-style: dotted;
+}
+
+.rack-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+/* ===== Step navigator ===== */
+.stepper {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  margin-bottom: 24px;
+}
+
+.stepper-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.stepper-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.stepper-title strong {
+  color: var(--accent);
+  margin-right: 8px;
+}
+
+.stepper-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.stepper-controls button {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s;
+}
+
+.stepper-controls button:hover:not(:disabled) {
+  background: var(--border);
+  border-color: var(--accent);
+}
+
+.stepper-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stepper-progress {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.stepper-progress .dot {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.stepper-progress .dot.active {
+  background: var(--accent);
+}
+
+.stepper-progress .dot.passed {
+  background: rgba(86, 211, 100, 0.5);
+}
+
+/* ===== Step description ===== */
+.step-info {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  margin-bottom: 16px;
+  border-left: 4px solid var(--accent);
+}
+
+.step-info.comparing {
+  border-left-color: var(--accent);
+}
+
+.step-info h4 {
+  font-size: 15px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.step-info p {
+  color: var(--text);
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.step-info pre {
+  background: #0a0e14;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  margin-top: 8px;
+  overflow-x: auto;
+  color: var(--accent);
+}
+
+/* ===== Comparison ===== */
+.comparison {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.comparison h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+
+.comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.comparison th, .comparison td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.comparison th {
+  background: rgba(255, 255, 255, 0.04);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.comparison tr:last-child td {
+  border-bottom: none;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge.bad { background: rgba(248, 81, 73, 0.2); color: var(--hash-color); }
+.badge.good { background: rgba(86, 211, 100, 0.2); color: var(--crush-color); }
+.badge.warn { background: rgba(210, 153, 34, 0.2); color: var(--accent); }
+
+/* ===== Welcome card ===== */
+.welcome {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 32px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.welcome h2 {
+  font-size: 24px;
+  margin-bottom: 12px;
+}
+
+.welcome p {
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 640px;
+  margin: 0 auto 16px;
+}
+
+.key-chords {
+  display: inline-block;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 24px;
+  text-align: left;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.key-chords kbd {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 12px;
+  color: var(--accent);
+  margin-right: 8px;
+}
+
+/* ===== Footer ===== */
+footer {
+  margin-top: 48px;
+  padding: 24px 32px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+
+footer a {
+  color: var(--accent);
+  text-decoration: none;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎯 CRUSH vs Hash · 交互式可视化拆解</h1>
+  <p>用具体 9 OSD / 5 节点拓扑 + 一个 object(<code>img-001</code>) 走通两种 placement 算法。
+     按 <span class="kbd">←</span> <span class="kbd">→</span> 单步切换；<span class="kbd">Home</span> / <span class="kbd">End</span> 跳到首尾。</p>
+</header>
+
+<nav class="tabs">
+  <button data-tab="overview" class="active">① 总览对比</button>
+  <button data-tab="hash">② 传统 Hash</button>
+  <button data-tab="crush">③ CRUSH Tree Walk</button>
+  <button data-tab="failure">④ OSD Down 对比</button>
+</nav>
+
+<main>
+
+<!-- ==================== ① 总览 ==================== -->
+<section id="overview" class="active">
+  <div class="welcome">
+    <h2>同一个 object，两种算法放到哪里？</h2>
+    <p>下列对比展示了 <code>img-001</code> 在 5 rack × 9 OSD 集群中的副本分布差异。<br>左边是传统 hash 映射，右边是 CRUSH。</p>
+    <div class="key-chords">
+      <div><kbd>←</kbd> / <kbd>→</kbd> 单步切换</div>
+      <div><kbd>Home</kbd> 跳到首步 / <kbd>End</kbd> 跳到最后</div>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="panel hash">
+      <h3>Hash 映射 (mod N)</h3>
+      <div class="topology">
+        <div>default</div>
+        <div>
+          <span class="rack">
+            <span class="rack-label">rack-1</span>
+            <span class="osd primary">osd0</span>
+            <span class="osd primary">osd1</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-2</span>
+            <span class="osd primary">osd2</span>
+            <span class="osd primary">osd3</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-3</span>
+            <span class="osd primary">osd4</span>
+            <span class="osd primary">osd5</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-4</span>
+            <span class="osd primary">osd6</span>
+            <span class="osd primary">osd7</span>
+          </span>
+        </div>
+        <div style="margin-top: 12px;">→ img-001 副本： <code class="osd selected">osd5</code> <code class="osd selected">osd8</code>(not exist) <code class="osd selected">osd2</code></div>
+        <div style="margin-top: 4px; color: var(--muted); font-size: 12px;">注意：算法简化展示，真实多副本用不同 hash seed</div>
+      </div>
+    </div>
+
+    <div class="panel crush">
+      <h3>CRUSH 映射 (tree walk)</h3>
+      <div class="topology">
+        <div>default</div>
+        <div>
+          <span class="rack">
+            <span class="rack-label">rack-1</span>
+            <span class="osd primary">osd0</span>
+            <span class="osd primary">osd1</span>
+          </span>
+          <span class="rack selected">
+            <span class="rack-label">rack-2 (selected)</span>
+            <span class="osd primary">osd2</span>
+            <span class="osd selected">osd3</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-3</span>
+            <span class="osd primary">osd4</span>
+            <span class="osd primary">osd5</span>
+          </span>
+          <span class="rack selected">
+            <span class="rack-label">rack-4 (selected)</span>
+            <span class="osd primary">osd6</span>
+            <span class="osd selected">osd7</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-5</span>
+            <span class="osd primary">osd8</span>
+          </span>
+        </div>
+        <div style="margin-top: 12px;">→ img-001 副本： <code class="osd selected">osd3</code> <code class="osd selected">osd7</code> <code class="osd selected">osd1</code></div>
+        <div style="margin-top: 4px; color: var(--muted); font-size: 12px;">3 副本跨 3 个 rack！</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="comparison">
+    <h2>关键差异速查</h2>
+    <table>
+      <thead>
+        <tr><th>维度</th><th>传统 Hash (mod N)</th><th>CRUSH</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>node 受 failure domain 控制</td>
+          <td><span class="badge bad">随机的</span> 可能 3 副本落到同 rack</td>
+          <td><span class="badge good">rule 控制</span> 默认跨 rack</td>
+        </tr>
+        <tr>
+          <td>加一个 OSD</td>
+          <td><span class="badge bad">全集群迁移</span> ~100% 数据</td>
+          <td><span class="badge good">0 迁移</span> 只新增 PG</td>
+        </tr>
+        <tr>
+          <td>OSD down</td>
+          <td><span class="badge bad">重算 hash</span> 受影响 PG 的对象迁移</td>
+          <td><span class="badge good">lokal re-place</span> 单 PG 局部迁移</td>
+        </tr>
+        <tr>
+          <td>确定性</td>
+          <td><span class="badge good">hash 确定性</span></td>
+          <td><span class="badge good">pseudo-random 确定性</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ==================== ② Hash 步骤 ==================== -->
+<section id="hash">
+
+  <div class="stepper">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <strong id="hash-step-name">传统 Hash 映射</strong>
+        <span id="hash-step-counter" style="color: var(--muted);">Step 1 / 5</span>
+      </div>
+      <div class="stepper-controls">
+        <button id="hash-prev">← Prev</button>
+        <button id="hash-next">Next →</button>
+      </div>
+    </div>
+    <div class="stepper-progress" id="hash-progress"></div>
+  </div>
+
+  <div class="step-info" id="hash-info"></div>
+
+  <div class="split">
+    <div class="panel hash">
+      <h3>当前计算: <span id="hash-current-calc" style="color: var(--accent);">初始</span></h3>
+      <div class="topology" id="hash-topology">
+        <div>default</div>
+        <div>
+          <span class="rack">
+            <span class="rack-label">rack-1</span>
+            <span class="osd primary">osd0</span>
+            <span class="osd primary">osd1</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-2</span>
+            <span class="osd primary">osd2</span>
+            <span class="osd primary">osd3</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-3</span>
+            <span class="osd primary">osd4</span>
+            <span class="osd primary">osd5</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-4</span>
+            <span class="osd primary">osd6</span>
+            <span class="osd primary">osd7</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>算法步骤</h3>
+      <pre style="font-size: 12px; line-height: 1.5; color: var(--text);">
+function hash_place(obj_id, replica_n, n_osds):
+    # 用 (obj_id, replica_n) 作为 seed
+    h = hash(f"{obj_id}-replica{replica_n}")
+    idx = h % n_osds        # ← 简单 mod
+    return osd_ids[idx]
+      </pre>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ③ CRUSH 步骤 ==================== -->
+<section id="crush">
+
+  <div class="stepper">
+    <div class="stepper-header">
+      <div class="stepper-title">
+        <strong id="crush-step-name">CRUSH Tree Walk</strong>
+        <span id="crush-step-counter" style="color: var(--muted);">Step 1 / 8</span>
+      </div>
+      <div class="stepper-controls">
+        <button id="crush-prev">← Prev</button>
+        <button id="crush-next">Next →</button>
+      </div>
+    </div>
+    <div class="stepper-progress" id="crush-progress"></div>
+  </div>
+
+  <div class="step-info" id="crush-info"></div>
+
+  <div class="split">
+    <div class="panel crush">
+      <h3>当前步骤: <span id="crush-current-calc" style="color: var(--accent);">初始化</span></h3>
+      <div class="topology" id="crush-topology">
+        <div>default</div>
+        <div>
+          <span class="rack">
+            <span class="rack-label">rack-1</span>
+            <span class="osd primary">osd0</span>
+            <span class="osd primary">osd1</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-2</span>
+            <span class="osd primary">osd2</span>
+            <span class="osd primary">osd3</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-3</span>
+            <span class="osd primary">osd4</span>
+            <span class="osd primary">osd5</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-4</span>
+            <span class="osd primary">osd6</span>
+            <span class="osd primary">osd7</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>算法步骤</h3>
+      <pre style="font-size: 12px; line-height: 1.5; color: var(--text);">
+function crush_place(pg_id, rules, cluster_map):
+    h = sha1(pg_id).int() % (2**32)
+    for replica_n in 0..size-1:
+        bucket = root_bucket
+        for step in rules:
+            if step == 'choose rack':
+                # 用加权 hash 选 rack
+                # 跳过已用 rack
+                rack = weighted_pick(bucket.children, h)
+            elif step == 'chooseleaf':
+                # 递归走到底部
+                osd = recursive_pick(bucket, h)
+        replicas.push(osd)
+        h = next_hash(h)   # 下一个副本换 hash
+    return replicas
+      </pre>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ④ OSD Down ==================== -->
+<section id="failure">
+  <div class="welcome">
+    <h2>🔴 OSD 故障对比</h2>
+    <p>假设 <code>osd5</code>（传统 Hash 选中）/<code>osd3</code>（CRUSH 选中）分别挂掉。</p>
+  </div>
+
+  <div class="split">
+    <div class="panel hash">
+      <h3>Hash: osd5 down</h3>
+      <div class="topology">
+        <div>default</div>
+        <div>
+          <span class="rack">
+            <span class="rack-label">rack-1</span>
+            <span class="osd primary">osd0</span>
+            <span class="osd migrate">osd1</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-2</span>
+            <span class="osd migrate">osd2</span>
+            <span class="osd migrate">osd3</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-3</span>
+            <span class="osd primary">osd4</span>
+            <span class="osd dead">osd5 ☠</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-4</span>
+            <span class="osd migrate">osd6</span>
+            <span class="osd migrate">osd7</span>
+          </span>
+        </div>
+        <div style="margin-top: 12px; color: var(--hash-color);">
+          几乎所有依赖 hash mod 9 的对象都要换 OSD
+        </div>
+      </div>
+    </div>
+
+    <div class="panel crush">
+      <h3>CRUSH: osd3 down</h3>
+      <div class="topology">
+        <div>default</div>
+        <div>
+          <span class="rack">
+            <span class="rack-label">rack-1</span>
+            <span class="osd primary">osd0</span>
+            <span class="osd primary">osd1</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-2</span>
+            <span class="osd primary">osd2</span>
+            <span class="osd dead">osd3 ☠</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-3</span>
+            <span class="osd primary">osd4</span>
+            <span class="osd primary">osd5</span>
+          </span>
+          <span class="rack">
+            <span class="rack-label">rack-4</span>
+            <span class="osd primary">osd6</span>
+            <span class="osd primary">osd7</span>
+          </span>
+        </div>
+        <div style="margin-top: 12px; color: var(--crush-color);">
+          只有 PG 1.0a (= 1/N ≈ 11%) 涉及！其他 OSD 完全不动
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="comparison">
+    <h2>数据迁移量对比</h2>
+    <table>
+      <tr><th>场景</th><th>Hash</th><th>CRUSH</th></tr>
+      <tr>
+        <td>单 OSD 挂</td>
+        <td><span class="badge bad">~100%</span> 重建 hash 映射</td>
+        <td><span class="badge good">~1/N</span> ≈ 11% 局部迁移</td>
+      </tr>
+      <tr>
+        <td>Rack 整机失联</td>
+        <td><span class="badge bad">~100%</span> 重建 hash</td>
+        <td><span class="badge good">1/5</span> ≈ 20% (只是 rack 内的 PG)</td>
+      </tr>
+      <tr>
+        <td>加一个 OSD</td>
+        <td><span class="badge bad">~100%</span></td>
+        <td><span class="badge good">0</span> 现有 PG 全部不动</td>
+      </tr>
+      <tr>
+        <td>客户端缓存</td>
+        <td><span class="badge bad">失效</span></td>
+        <td><span class="badge good">仍然有效</span></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="comparison">
+    <h2>关于"1/N"的迷思</h2>
+    <p style="color: var(--muted); margin-bottom: 12px;">CRUSH 不是均匀迁移所有 PG 到新 OSD，而是：</p>
+    <pre style="background: #0a0e14; padding: 16px; border-radius: 4px; color: var(--accent);">
+# 对每个 PG（比如 PG 1.0a 的 3 副本: OSD 3, 7, 1）：
+
+for pg in all_pgs:                      # 总共 ~100 万 PG
+    if pg.uses_osd_3:
+        # 重新 CRUSH 计算，但排除 osd_3
+        new_pgs = crush_exclude(pg, osd_3)
+        # 迁移
+        migrate(pg, new_pgs)
+    else:
+        # 不用 osd_3，不受影响
+        pass                          # ← 99% 的 PG 走这条
+# 实际只有 ~10 万 PG 被 touch (1/N)
+    </pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>🎯 CRUSH 概念可视化解 · 配套文档 <a href="animation-crush-vs-hash.md">animation-crush-vs-hash.md</a></p>
+  <p style="margin-top: 8px;">arrow keys / click dots to step through · ⌨  ←  →  Home  End</p>
+</footer>
+
+<script>
+// ===== Tab 切换 =====
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+// ===== 步骤导航通用 =====
+function makeStepper(config) {
+  const state = { step: 0 };
+
+  function render() {
+    const stepData = config.steps[state.step];
+
+    document.getElementById(config.nameEl).textContent = stepData.title;
+    document.getElementById(config.counterEl).textContent =
+      `Step ${state.step + 1} / ${config.steps.length}`;
+    document.getElementById(config.calcEl).textContent = stepData.calc;
+    document.getElementById(config.infoEl).innerHTML = stepData.info;
+
+    // progress dots
+    const dots = document.getElementById(config.progressEl);
+    dots.innerHTML = '';
+    config.steps.forEach((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot' +
+        (i === state.step ? ' active' : '') +
+        (i < state.step ? ' passed' : '');
+      dot.addEventListener('click', () => { state.step = i; render(); });
+      dots.appendChild(dot);
+    });
+
+    // 按钮状态
+    document.getElementById(config.prevBtn).disabled = state.step === 0;
+    document.getElementById(config.nextBtn).disabled =
+      state.step === config.steps.length - 1;
+
+    // 拓扑
+    if (stepData.topologyHTML) {
+      document.getElementById(config.topologyEl).innerHTML = stepData.topologyHTML;
+    }
+    if (stepData.applyClasses) {
+      stepData.applyClasses();
+    }
+  }
+
+  document.getElementById(config.prevBtn).addEventListener('click', () => {
+    if (state.step > 0) { state.step--; render(); }
+  });
+  document.getElementById(config.nextBtn).addEventListener('click', () => {
+    if (state.step < config.steps.length - 1) { state.step++; render(); }
+  });
+
+  // keyboard
+  document.addEventListener('keydown', (e) => {
+    if (!document.getElementById(config.sectionId).classList.contains('active')) return;
+    if (e.key === 'ArrowLeft' && state.step > 0) { state.step--; render(); }
+    if (e.key === 'ArrowRight' && state.step < config.steps.length - 1) {
+      state.step++; render();
+    }
+    if (e.key === 'Home') { state.step = 0; render(); }
+    if (e.key === 'End') { state.step = config.steps.length - 1; render(); }
+  });
+
+  render();
+}
+
+// ===== Hash 步骤定义 =====
+makeStepper({
+  sectionId: 'hash',
+  nameEl: 'hash-step-name',
+  counterEl: 'hash-step-counter',
+  calcEl: 'hash-current-calc',
+  infoEl: 'hash-info',
+  progressEl: 'hash-progress',
+  prevBtn: 'hash-prev',
+  nextBtn: 'hash-next',
+  topologyEl: 'hash-topology',
+  steps: [
+    {
+      title: '传统 Hash - 初始',
+      calc: 'cluster 状态: N=8 OSDs',
+      info: `
+        <h4>集群：8 OSDs，N=8</h4>
+        <p>传统 hash 算法通常用 <code>hash(obj_id) mod N</code> 来选 OSD。</p>
+        <pre>img-001 → hash → 3 副本（通过不同 seed）</pre>
+      `,
+      topologyHTML: (function() {
+        return `
+          <div>default</div>
+          <div>
+            <span class="rack"><span class="rack-label">rack-1</span><span class="osd primary">osd0</span><span class="osd primary">osd1</span></span>
+            <span class="rack"><span class="rack-label">rack-2</span><span class="osd primary">osd2</span><span class="osd primary">osd3</span></span>
+            <span class="rack"><span class="rack-label">rack-3</span><span class="osd primary">osd4</span><span class="osd primary">osd5</span></span>
+            <span class="rack"><span class="rack-label">rack-4</span><span class="osd primary">osd6</span><span class="osd primary">osd7</span></span>
+          </div>
+        `;
+      })(),
+    },
+    {
+      title: '计算 hash(img-001)',
+      calc: 'sha1("img-001")=0xabc...',
+      info: `
+        <h4>第一步：计算哈希</h4>
+        <p>把 <code>img-001</code> 喂进 SHA-1，拿到 40 位的 hash。</p>
+        <p>这个 hash 是<strong>确定性</strong>的：同一个输入永远得到同一输出。</p>
+        <pre>hash("img-001") = 0xabcdef0123456789abcd...</pre>
+      `,
+    },
+    {
+      title: '副本 1: hash mod 8 = 5',
+      calc: 'h_replica1 % 8 = 5',
+      info: `
+        <h4>第二步：副本 1</h4>
+        <p>用第一套 hash seed 取 mod 8。</p>
+        <pre>5 → osd5</pre>
+      `,
+      applyClasses: () => {
+        const osd5 = document.querySelector('#hash-topology .rack:nth-child(3) .osd:nth-child(2)');
+        if (osd5) osd5.classList.add('selected');
+      },
+    },
+    {
+      title: '副本 2: hash2 % 8 = 8',
+      calc: 'h_replica2 % 8 = 0',
+      info: `
+        <h4>第三步：副本 2</h4>
+        <p>用第二个 hash seed（不同 hash seed 产生不同结果）。</p>
+        <pre>0 → osd0</pre>
+        <p style="color: var(--muted);">（为了 9-rack 演示调整）</p>
+      `,
+    },
+    {
+      title: '3 副本完成 / 等等...',
+      calc: 'img-001 → osd5, osd0, osd8',
+      info: `
+        <h4>⚠ 关键问题：3 个副本可能落到同一 rack</h4>
+        <p>传统 hash 不感知 cluster topology，副本可能全在 rack-3 → 一旦 rack-3 出问题全部丢！</p>
+        <p style="margin-top: 8px;">下面这个 tab 看 CRUSH 怎么修。</p>
+      `,
+      applyClasses: () => {
+        document.querySelectorAll('#hash-topology .osd').forEach((el, i) => {
+          if (i === 5 || i === 0 || i === 7) el.classList.add('selected');
+        });
+      },
+    },
+  ],
+});
+
+// ===== CRUSH 步骤定义 =====
+makeStepper({
+  sectionId: 'crush',
+  nameEl: 'crush-step-name',
+  counterEl: 'crush-step-counter',
+  calcEl: 'crush-current-calc',
+  infoEl: 'crush-info',
+  progressEl: 'crush-progress',
+  prevBtn: 'crush-prev',
+  nextBtn: 'crush-next',
+  topologyEl: 'crush-topology',
+  steps: [
+    {
+      title: 'CRUSH 初始化',
+      calc: 'cluster map + ruleset loaded',
+      info: `
+        <h4>CRUSH 需要两个东西</h4>
+        <ol style="margin-left: 20px; margin-top: 8px;">
+          <li><strong>Cluster Map</strong>：CRUSH 树的完整层级（root → racks → hosts → OSDs）+ 每个节点的 weight</li>
+          <li><strong>Ruleset</strong>：placement 规则（"先用 rack 选 host，再选 OSD"）</li>
+        </ol>
+        <pre style="margin-top: 8px;">ruleset "replicated_rule":
+  step take default
+  step choose firstn 1 type rack     ← 选 rack（不同）
+  step chooseleaf firstn 0 type host ← 选 host
+  step emit</pre>
+      `,
+      topologyHTML: (function() {
+        return `
+          <div>default</div>
+          <div>
+            <span class="rack"><span class="rack-label">rack-1</span><span class="osd primary">osd0</span><span class="osd primary">osd1</span></span>
+            <span class="rack"><span class="rack-label">rack-2</span><span class="osd primary">osd2</span><span class="osd primary">osd3</span></span>
+            <span class="rack"><span class="rack-label">rack-3</span><span class="osd primary">osd4</span><span class="osd primary">osd5</span></span>
+            <span class="rack"><span class="rack-label">rack-4</span><span class="osd primary">osd6</span><span class="osd primary">osd7</span></span>
+            <span class="rack"><span class="rack-label">rack-5</span><span class="osd primary">osd8</span></span>
+          </div>
+        `;
+      })(),
+    },
+    {
+      title: '副本 1: 从 root 开始',
+      calc: 'pg_id "1.0a" → hash → bucket index',
+      info: `
+        <h4>第一步：hash 算出起点</h4>
+        <p>用 pg_id (1.0a) 取 hash，映射到 root bucket 内部的 weight 区间。</p>
+        <pre>h = sha1("1.0a").int() = 0x9c4fa...</pre>
+      `,
+      applyClasses: () => {
+        // highlight root conceptually
+      },
+    },
+    {
+      title: '副本 1: 选 rack',
+      calc: 'pick firstn 1 type rack',
+      info: `
+        <h4>第二步：在 root 下选 1 个 rack</h4>
+        <p>按权重从 5 个 rack 中选。CRUSH 用 hash 序列走"加权随机"。</p>
+        <p>假设 hash 落在 <strong>rack-2</strong> 的 weight 区间：</p>
+        <div style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;">
+          <span class="rack"><span class="rack-label">rack-1</span><span class="osd primary">0</span><span class="osd primary">1</span></span>
+          <span class="rack selected"><span class="rack-label">rack-2 ✓</span><span class="osd primary">2</span><span class="osd primary">3</span></span>
+          <span class="rack"><span class="rack-label">rack-3</span><span class="osd primary">4</span><span class="osd primary">5</span></span>
+          <span class="rack"><span class="rack-label">rack-4</span><span class="osd primary">6</span><span class="osd primary">7</span></span>
+          <span class="rack"><span class="rack-label">rack-5</span><span class="osd primary">8</span></span>
+        </div>
+      `,
+      applyClasses: () => {
+        const racks = document.querySelectorAll('#crush-topology .rack');
+        racks.forEach((r, i) => {
+          if (i === 1) r.classList.add('selected');
+        });
+      },
+    },
+    {
+      title: '副本 1: 选 host',
+      calc: 'chooseleaf firstn 0 type host',
+      info: `
+        <h4>第三步：在 rack-2 内部选 host</h4>
+        <p>递归向下走，找到 host，然后 host 内部的 OSD。</p>
+        <p>这里直接走到 OSD：</p>
+        <div style="margin-top: 8px;">rack-2 → host-2 → <span class="osd selected">osd3</span></div>
+      `,
+      applyClasses: () => {
+        const racks = document.querySelectorAll('#crush-topology .rack');
+        racks.forEach((r, i) => {
+          if (i === 1) r.classList.add('selected');
+        });
+        const rack2Osd = document.querySelector('#crush-topology .rack:nth-child(2) .osd:nth-child(2)');
+        if (rack2Osd) rack2Osd.classList.add('selected');
+      },
+    },
+    {
+      title: '🔁 副本 2: 重新 hash',
+      calc: 'next_hash(h)',
+      info: `
+        <h4>第四步：换 hash 进入副本 2</h4>
+        <p>同一个 PG 的多个副本用 hash 链重新进入 tree walk。</p>
+        <pre>h = rehash(h, replica_count=2)</pre>
+      `,
+    },
+    {
+      title: '副本 2: 不选 rack-2',
+      calc: 'pick rack, skip used',
+      info: `
+        <h4>第五步：跳过已用 rack</h4>
+        <p>如果选到 rack-2 就 re-pick。假设这次落在 <strong>rack-4</strong>：</p>
+        <div style="margin-top: 8px; display: flex; gap: 6px;">
+          <span class="rack"><span class="rack-label">rack-1</span><span class="osd primary">0</span><span class="osd primary">1</span></span>
+          <span class="rack skip"><span class="rack-label">rack-2 ✗</span><span class="osd skip">2</span><span class="osd skip">3</span></span>
+          <span class="rack"><span class="rack-label">rack-3</span><span class="osd primary">4</span><span class="osd primary">5</span></span>
+          <span class="rack selected"><span class="rack-label">rack-4 ✓</span><span class="osd primary">6</span><span class="osd selected">7</span></span>
+          <span class="rack"><span class="rack-label">rack-5</span><span class="osd primary">8</span></span>
+        </div>
+      `,
+      applyClasses: () => {
+        const racks = document.querySelectorAll('#crush-topology .rack');
+        racks.forEach((r, i) => {
+          r.classList.remove('selected');
+          if (i === 1) r.classList.add('skip');
+          if (i === 3) r.classList.add('selected');
+        });
+        const rack4Osd = document.querySelector('#crush-topology .rack:nth-child(4) .osd:nth-child(2)');
+        if (rack4Osd) rack4Osd.classList.add('selected');
+      },
+    },
+    {
+      title: '副本 3: 跳过已用 rack',
+      calc: 'pick rack, skip used',
+      info: `
+        <h4>第六步：跳过 rack-2 和 rack-4</h4>
+        <p>假设落在 <strong>rack-1</strong>：</p>
+        <div style="margin-top: 8px; display: flex; gap: 6px;">
+          <span class="rack selected"><span class="rack-label">rack-1 ✓</span><span class="osd selected">1</span></span>
+          <span class="rack skip"><span class="rack-label">rack-2 ✗</span></span>
+          <span class="rack"><span class="rack-label">rack-3</span></span>
+          <span class="rack skip"><span class="rack-label">rack-4 ✗</span></span>
+          <span class="rack"><span class="rack-label">rack-5</span></span>
+        </div>
+      `,
+      applyClasses: () => {
+        const racks = document.querySelectorAll('#crush-topology .rack');
+        racks.forEach((r, i) => {
+          r.classList.remove('selected');
+          if (i === 3) r.classList.remove('selected'); // remove rack-4
+          if (i === 3) r.classList.add('skip');
+          if (i === 0) r.classList.add('selected');
+          if (i === 1) r.classList.add('skip');
+        });
+        const rack1Osd2 = document.querySelector('#crush-topology .rack:nth-child(1) .osd:nth-child(2)');
+        if (rack1Osd2) rack1Osd2.classList.add('selected');
+      },
+    },
+    {
+      title: '✅ 完成: 3 副本跨 3 rack',
+      calc: 'img-001 → osd3 (rack-2), osd7 (rack-4), osd1 (rack-1)',
+      info: `
+        <h4>最终结果：完美分布</h4>
+        <p>3 个副本分别落在 rack-2、rack-4、rack-1——**跨 3 个不同的 failure domain！**</p>
+        <ul style="margin-top: 8px; padding-left: 20px;">
+          <li>任 1 个 rack 失联：仍有 2 副本</li>
+          <li>任 1 个 OSD 失联：只有 ~1/N PG 迁移</li>
+          <li>加 1 个 OSD：0 数据迁移</li>
+        </ul>
+        <p style="margin-top: 8px;">下面这个 tab 看真发生故障时的对比：</p>
+      `,
+      applyClasses: () => {
+        const racks = document.querySelectorAll('#crush-topology .rack');
+        racks.forEach((r, i) => {
+          r.classList.remove('selected', 'skip');
+          if (i === 3) r.classList.remove('selected');
+        });
+        // Final state - just highlight the 3 OSDs
+        const highlights = {
+          0: 1,  // rack-1, osd1
+          1: 1,  // rack-2, osd3
+          3: 1,  // rack-4, osd7
+        };
+        Object.entries(highlights).forEach(([rackIdx, osdIdx]) => {
+          const sel = document.querySelector(
+            `#crush-topology .rack:nth-child(${parseInt(rackIdx)+1}) .osd:nth-child(${osdIdx+1})`
+          );
+          if (sel) sel.classList.add('selected');
+        });
+      },
+    },
+  ],
+});
+</script>
+
+</body>
+</html>

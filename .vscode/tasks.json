@@ -1,0 +1,65 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Diagrams: Live Preview CRUSH Demo",
+            "type": "shell",
+            "command": "echo '${command:label}：开启 Live Preview 模式，编辑器右上角点击 'Show Live Preview' →",
+            "presentation": {
+                "reveal": "silent"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Diagrams: Serve via Python HTTP",
+            "type": "shell",
+            "command": "python3 -m http.server 8765",
+            "options": {
+                "cwd": "${workspaceFolder}/docs/diagrams"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            },
+            "problemMatcher": [],
+            "isBackground": true,
+            "detail": "启动 Python 静态服务器，访问 http://localhost:8765/interactive-crush-vs-hash.html"
+        },
+        {
+            "label": "Diagrams: Serve via Node HTTP",
+            "type": "shell",
+            "command": "npx --yes http-server . -p 8765 -c-1",
+            "options": {
+                "cwd": "${workspaceFolder}/docs/diagrams"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            },
+            "problemMatcher": [],
+            "isBackground": true,
+            "detail": "用 npx http-server 启动静态服务器 (需要联网)",
+            "presentation-options": {
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "Diagrams: Open in Browser (Simple Browser)",
+            "type": "shell",
+            "command": "echo '使用 Ctrl+Shift+P → Simple Browser: Show → 输入 file://${workspaceFolder}/docs/diagrams/interactive-crush-vs-hash.html'",
+            "presentation": {
+                "reveal": "silent"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Diagrams: Build & Open",
+            "type": "shell",
+            "command": "echo '① 装 msdom 必备依赖（如已装可跳过）：npm ci ② 编辑文档①⑤三选一。详见 docs/diagrams/RENDER.md'",
+            "presentation": {
+                "reveal": "silent"
+            },
+            "problemMatcher": []
+        }
+    ]
+}

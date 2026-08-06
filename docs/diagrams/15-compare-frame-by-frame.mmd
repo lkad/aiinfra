@@ -1,0 +1,46 @@
+%% CRUSH vs Hash Side-by-Side Comparison (Static)
+%% Source: docs/diagrams/animation-crush-vs-hash.md §1
+%% Usage: 显示同一个 object 在两种算法下的最终 OSD 集合差异
+%% Render: mmdc -i 15-compare-frame-by-frame.mmd -o 15-compare-frame-by-frame.svg
+
+flowchart LR
+    subgraph Trad["Traditional Hash (mod N)"]
+        direction TB
+        T1["Object: img-001"]
+        T2["hash(img-001) mod 9 = 5"]
+        T3["OSD 5, 8, 2<br/>(just random distribution)"]
+        T1 --> T2 --> T3
+    end
+
+    subgraph Crush["CRUSH (tree-traversal)"]
+        direction TB
+        C1["Object: img-001"]
+        C2["hash to bucket index<br/>= deterministic placement"]
+        C3["OSD 3 (rack-2)<br/>OSD 7 (rack-4)<br/>OSD 1 (rack-1)<br/>(cross-failure-domain)"]
+        C1 --> C2 --> C3
+    end
+
+    subgraph HashFail["Hash: OSD 5 down"]
+        direction TB
+        M1["All objects pointing to OSD 5<br/>must be moved"]
+        M2["100% cluster migration ⚠️"]
+        M1 --> M2
+    end
+
+    subgraph CrushFail["CRUSH: OSD 3 down"]
+        direction TB
+        P1["Only PG 1.0a affected<br/>others untouched"]
+        P2["~11% migration ✓"]
+        P1 --> P2
+    end
+
+    Trad -- "OSD 5 down" --> HashFail
+    Crush -- "OSD 3 down" --> CrushFail
+
+    Note["CRUSH 核心优势：<br/>基于 pseudo-random + tree structure<br/>保证确定性 + 故障域隔离 + 平滑扩展"]
+
+    style T3 fill:#faa
+    style C3 fill:#9f9
+    style M2 fill:#faa
+    style P2 fill:#9f9
+    style Note fill:#fc6

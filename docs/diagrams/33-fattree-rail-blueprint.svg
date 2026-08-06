@@ -1,0 +1,348 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 940" font-family="'SF Mono', 'Fira Code', Menlo, monospace">
+  <defs>
+    <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#0c4a6e" stroke-width="0.5"/>
+    </pattern>
+    <pattern id="gridFine" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#0c4a6e" stroke-width="0.3" opacity="0.4"/>
+    </pattern>
+    <marker id="arrowCyan" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#67e8f9"/>
+    </marker>
+    <marker id="arrowYellow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#fde047"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#fb7185"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#22d3ee"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: 'SF Mono', 'Fira Code', Menlo, 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', 'Noto Sans CJK SC', sans-serif; fill: #e0f2fe; }
+    .title { font-size: 26px; font-weight: 700; fill: #e0f2fe; letter-spacing: 0.08em; }
+    .subtitle { font-size: 13px; fill: #7dd3fc; letter-spacing: 0.05em; }
+    .layer { font-size: 12px; font-weight: 600; fill: #67e8f9; letter-spacing: 0.1em; }
+    .node { font-size: 13px; font-weight: 600; fill: #caf0f8; }
+    .subnode { font-size: 10px; fill: #7dd3fc; }
+    .rail { font-size: 9px; fill: #fde047; }
+    .annotation { font-size: 10px; fill: #67e8f9; }
+    .legend { font-size: 11px; fill: #90e0ef; }
+    .legendtitle { font-size: 11px; font-weight: 700; fill: #67e8f9; letter-spacing: 0.05em; }
+    .titleblock { font-size: 10px; fill: #7dd3fc; letter-spacing: 0.05em; }
+    .titleblockmain { font-size: 14px; font-weight: 700; fill: #e0f2fe; }
+  </style>
+
+  <!-- Background -->
+  <rect width="1280" height="940" fill="#082f49"/>
+  <rect width="1280" height="940" fill="url(#grid)"/>
+  <rect width="1280" height="940" fill="url(#gridFine)"/>
+
+  <!-- Title -->
+  <text x="640" y="48" text-anchor="middle" class="title">RAIL-OPTIMIZED FAT-TREE · 64-GPU AI CLUSTER</text>
+  <text x="640" y="72" text-anchor="middle" class="subtitle">// 2 spine × 4 leaf × 8 node · 8 GPUs per node · rail-aligned IB NDR 400G</text>
+
+  <!-- Layer labels (left side, engineering style) -->
+  <g>
+    <text x="40" y="155" class="layer">L01 // SPINE</text>
+    <text x="40" y="172" class="subnode">Quantum-2 QM9700</text>
+
+    <text x="40" y="290" class="layer">L02 // LEAF</text>
+    <text x="40" y="307" class="subnode">Quantum-2 · 64× 400G</text>
+
+    <text x="40" y="495" class="layer">L03 // NODE</text>
+    <text x="40" y="512" class="subnode">HGX H100 8-GPU</text>
+
+    <text x="40" y="620" class="layer">L04 // GPU</text>
+    <text x="40" y="637" class="subnode">index 0-7</text>
+  </g>
+
+  <!-- ============= LAYER 1: SPINES ============= -->
+  <g id="spine-1">
+    <rect x="380" y="120" width="200" height="80" rx="8" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+    <text x="480" y="148" text-anchor="middle" class="node">SPINE-1</text>
+    <text x="480" y="166" text-anchor="middle" class="subnode">32× 400G OSFP</text>
+    <text x="480" y="182" text-anchor="middle" class="subnode">port 0-15 → leaf</text>
+    <!-- Corner brackets -->
+    <path d="M 380 120 L 400 120 M 380 120 L 380 140" fill="none" stroke="#67e8f9" stroke-width="2"/>
+    <path d="M 580 120 L 560 120 M 580 120 L 580 140" fill="none" stroke="#67e8f9" stroke-width="2"/>
+    <path d="M 380 200 L 400 200 M 380 200 L 380 180" fill="none" stroke="#67e8f9" stroke-width="2"/>
+    <path d="M 580 200 L 560 200 M 580 200 L 580 180" fill="none" stroke="#67e8f9" stroke-width="2"/>
+  </g>
+
+  <g id="spine-2">
+    <rect x="700" y="120" width="200" height="80" rx="8" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+    <text x="800" y="148" text-anchor="middle" class="node">SPINE-2</text>
+    <text x="800" y="166" text-anchor="middle" class="subnode">32× 400G OSFP</text>
+    <text x="800" y="182" text-anchor="middle" class="subnode">port 16-31 → leaf</text>
+    <path d="M 700 120 L 720 120 M 700 120 L 700 140" fill="none" stroke="#67e8f9" stroke-width="2"/>
+    <path d="M 900 120 L 880 120 M 900 120 L 900 140" fill="none" stroke="#67e8f9" stroke-width="2"/>
+    <path d="M 700 200 L 720 200 M 700 200 L 700 180" fill="none" stroke="#67e8f9" stroke-width="2"/>
+    <path d="M 900 200 L 880 200 M 900 200 L 900 180" fill="none" stroke="#67e8f9" stroke-width="2"/>
+  </g>
+
+  <!-- Spine ↔ Leaf connections (4 uplinks per leaf, dashed = IB NDR) -->
+  <g stroke="#67e8f9" stroke-width="1.5" stroke-dasharray="6 4" fill="none" marker-end="url(#arrowCyan)">
+    <line x1="480" y1="200" x2="180" y2="290"/>
+    <line x1="480" y1="200" x2="450" y2="290"/>
+    <line x1="480" y1="200" x2="720" y2="290"/>
+    <line x1="480" y1="200" x2="990" y2="290"/>
+    <line x1="800" y1="200" x2="180" y2="290"/>
+    <line x1="800" y1="200" x2="450" y2="290"/>
+    <line x1="800" y1="200" x2="720" y2="290"/>
+    <line x1="800" y1="200" x2="990" y2="290"/>
+  </g>
+
+  <!-- Uplink bandwidth label -->
+  <rect x="540" y="240" width="200" height="16" rx="2" fill="#082f49" stroke="#67e8f9" stroke-width="0.5"/>
+  <text x="640" y="252" text-anchor="middle" class="annotation">4× 400G uplink per leaf = 1.6 T</text>
+
+  <!-- ============= LAYER 2: LEAVES ============= -->
+  <g id="leaf-1">
+    <rect x="100" y="290" width="160" height="80" rx="8" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+    <text x="180" y="318" text-anchor="middle" class="node">LEAF-1</text>
+    <text x="180" y="334" text-anchor="middle" class="subnode">rail [0,1] · 16 GPU</text>
+    <text x="180" y="350" text-anchor="middle" class="rail">port 0/1 ↔ spine</text>
+    <text x="180" y="362" text-anchor="middle" class="rail">port 2-17 ↔ nodes</text>
+  </g>
+
+  <g id="leaf-2">
+    <rect x="370" y="290" width="160" height="80" rx="8" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+    <text x="450" y="318" text-anchor="middle" class="node">LEAF-2</text>
+    <text x="450" y="334" text-anchor="middle" class="subnode">rail [2,3] · 16 GPU</text>
+    <text x="450" y="350" text-anchor="middle" class="rail">port 0/1 ↔ spine</text>
+    <text x="450" y="362" text-anchor="middle" class="rail">port 2-17 ↔ nodes</text>
+  </g>
+
+  <g id="leaf-3">
+    <rect x="640" y="290" width="160" height="80" rx="8" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+    <text x="720" y="318" text-anchor="middle" class="node">LEAF-3</text>
+    <text x="720" y="334" text-anchor="middle" class="subnode">rail [4,5] · 16 GPU</text>
+    <text x="720" y="350" text-anchor="middle" class="rail">port 0/1 ↔ spine</text>
+    <text x="720" y="362" text-anchor="middle" class="rail">port 2-17 ↔ nodes</text>
+  </g>
+
+  <g id="leaf-4">
+    <rect x="910" y="290" width="160" height="80" rx="8" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+    <text x="990" y="318" text-anchor="middle" class="node">LEAF-4</text>
+    <text x="990" y="334" text-anchor="middle" class="subnode">rail [6,7] · 16 GPU</text>
+    <text x="990" y="350" text-anchor="middle" class="rail">port 0/1 ↔ spine</text>
+    <text x="990" y="362" text-anchor="middle" class="rail">port 2-17 ↔ nodes</text>
+  </g>
+
+  <!-- Leaf ↔ Node connections -->
+  <g stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowGreen)">
+    <line x1="130" y1="370" x2="140" y2="495"/>
+    <line x1="230" y1="370" x2="240" y2="495"/>
+    <line x1="400" y1="370" x2="440" y2="495"/>
+    <line x1="500" y1="370" x2="540" y2="495"/>
+    <line x1="670" y1="370" x2="740" y2="495"/>
+    <line x1="770" y1="370" x2="840" y2="495"/>
+    <line x1="940" y1="370" x2="1040" y2="495"/>
+    <line x1="1040" y1="370" x2="1140" y2="495"/>
+  </g>
+
+  <!-- Downlink cable annotations -->
+  <g>
+    <rect x="160" y="420" width="100" height="14" rx="2" fill="#082f49" stroke="#22d3ee" stroke-width="0.5"/>
+    <text x="210" y="431" text-anchor="middle" class="annotation">MPO-16 · 5m · 400G</text>
+    <rect x="430" y="420" width="100" height="14" rx="2" fill="#082f49" stroke="#22d3ee" stroke-width="0.5"/>
+    <text x="480" y="431" text-anchor="middle" class="annotation">MPO-16 · 5m · 400G</text>
+    <rect x="700" y="420" width="100" height="14" rx="2" fill="#082f49" stroke="#22d3ee" stroke-width="0.5"/>
+    <text x="750" y="431" text-anchor="middle" class="annotation">MPO-16 · 5m · 400G</text>
+    <rect x="1000" y="420" width="100" height="14" rx="2" fill="#082f49" stroke="#22d3ee" stroke-width="0.5"/>
+    <text x="1050" y="431" text-anchor="middle" class="annotation">MPO-16 · 5m · 400G</text>
+  </g>
+
+  <!-- ============= LAYER 3: COMPUTE NODES ============= -->
+  <g>
+    <rect x="100" y="495" width="80" height="38" rx="4" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+    <text x="140" y="514" text-anchor="middle" class="node" style="font-size:11px">Node-1</text>
+    <text x="140" y="527" text-anchor="middle" class="subnode" style="font-size:8px">2× CX-7</text>
+  </g>
+  <g>
+    <rect x="200" y="495" width="80" height="38" rx="4" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+    <text x="240" y="514" text-anchor="middle" class="node" style="font-size:11px">Node-2</text>
+    <text x="240" y="527" text-anchor="middle" class="subnode" style="font-size:8px">2× CX-7</text>
+  </g>
+  <g>
+    <rect x="400" y="495" width="80" height="38" rx="4" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+    <text x="440" y="514" text-anchor="middle" class="node" style="font-size:11px">Node-3</text>
+    <text x="440" y="527" text-anchor="middle" class="subnode" style="font-size:8px">2× CX-7</text>
+  </g>
+  <g>
+    <rect x="500" y="495" width="80" height="38" rx="4" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+    <text x="540" y="514" text-anchor="middle" class="node" style="font-size:11px">Node-4</text>
+    <text x="540" y="527" text-anchor="middle" class="subnode" style="font-size:8px">2× CX-7</text>
+  </g>
+  <g>
+    <rect x="700" y="495" width="80" height="38" rx="4" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+    <text x="740" y="514" text-anchor="middle" class="node" style="font-size:11px">Node-5</text>
+    <text x="740" y="527" text-anchor="middle" class="subnode" style="font-size:8px">2× CX-7</text>
+  </g>
+  <g>
+    <rect x="800" y="495" width="80" height="38" rx="4" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+    <text x="840" y="514" text-anchor="middle" class="node" style="font-size:11px">Node-6</text>
+    <text x="840" y="527" text-anchor="middle" class="subnode" style="font-size:8px">2× CX-7</text>
+  </g>
+  <g>
+    <rect x="1000" y="495" width="80" height="38" rx="4" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+    <text x="1040" y="514" text-anchor="middle" class="node" style="font-size:11px">Node-7</text>
+    <text x="1040" y="527" text-anchor="middle" class="subnode" style="font-size:8px">2× CX-7</text>
+  </g>
+  <g>
+    <rect x="1100" y="495" width="80" height="38" rx="4" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+    <text x="1140" y="514" text-anchor="middle" class="node" style="font-size:11px">Node-8</text>
+    <text x="1140" y="527" text-anchor="middle" class="subnode" style="font-size:8px">2× CX-7</text>
+  </g>
+
+  <!-- ============= LAYER 4: GPUs (color-coded by rail index) ============= -->
+  <g id="gpu-layer">
+    <!-- Node 1: GPU 0-7 -->
+    <g transform="translate(108, 595)">
+      <rect x="0"   y="0" width="8" height="14" fill="#ef4444"/><text x="4"  y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">0</text>
+      <rect x="9"   y="0" width="8" height="14" fill="#f97316"/><text x="13" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">1</text>
+      <rect x="18"  y="0" width="8" height="14" fill="#f59e0b"/><text x="22" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">2</text>
+      <rect x="27"  y="0" width="8" height="14" fill="#eab308"/><text x="31" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">3</text>
+      <rect x="36"  y="0" width="8" height="14" fill="#84cc16"/><text x="40" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">4</text>
+      <rect x="45"  y="0" width="8" height="14" fill="#22c55e"/><text x="49" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">5</text>
+      <rect x="54"  y="0" width="8" height="14" fill="#06b6d4"/><text x="58" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">6</text>
+      <rect x="63"  y="0" width="8" height="14" fill="#3b82f6"/><text x="67" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">7</text>
+    </g>
+
+    <!-- Node 2 -->
+    <g transform="translate(208, 595)">
+      <rect x="0" y="0" width="8" height="14" fill="#ef4444"/><text x="4" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">0</text>
+      <rect x="9" y="0" width="8" height="14" fill="#f97316"/><text x="13" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">1</text>
+      <rect x="18" y="0" width="8" height="14" fill="#f59e0b"/><text x="22" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">2</text>
+      <rect x="27" y="0" width="8" height="14" fill="#eab308"/><text x="31" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">3</text>
+      <rect x="36" y="0" width="8" height="14" fill="#84cc16"/><text x="40" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">4</text>
+      <rect x="45" y="0" width="8" height="14" fill="#22c55e"/><text x="49" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">5</text>
+      <rect x="54" y="0" width="8" height="14" fill="#06b6d4"/><text x="58" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">6</text>
+      <rect x="63" y="0" width="8" height="14" fill="#3b82f6"/><text x="67" y="11" text-anchor="middle" font-size="6" fill="white" font-weight="700">7</text>
+    </g>
+
+    <!-- Node 3, 4, 5, 6, 7, 8 (color only, abbreviated) -->
+    <g transform="translate(408, 595)">
+      <rect x="0" y="0" width="8" height="14" fill="#ef4444"/><rect x="9" y="0" width="8" height="14" fill="#f97316"/>
+      <rect x="18" y="0" width="8" height="14" fill="#f59e0b"/><rect x="27" y="0" width="8" height="14" fill="#eab308"/>
+      <rect x="36" y="0" width="8" height="14" fill="#84cc16"/><rect x="45" y="0" width="8" height="14" fill="#22c55e"/>
+      <rect x="54" y="0" width="8" height="14" fill="#06b6d4"/><rect x="63" y="0" width="8" height="14" fill="#3b82f6"/>
+    </g>
+    <g transform="translate(508, 595)">
+      <rect x="0" y="0" width="8" height="14" fill="#ef4444"/><rect x="9" y="0" width="8" height="14" fill="#f97316"/>
+      <rect x="18" y="0" width="8" height="14" fill="#f59e0b"/><rect x="27" y="0" width="8" height="14" fill="#eab308"/>
+      <rect x="36" y="0" width="8" height="14" fill="#84cc16"/><rect x="45" y="0" width="8" height="14" fill="#22c55e"/>
+      <rect x="54" y="0" width="8" height="14" fill="#06b6d4"/><rect x="63" y="0" width="8" height="14" fill="#3b82f6"/>
+    </g>
+    <g transform="translate(708, 595)">
+      <rect x="0" y="0" width="8" height="14" fill="#ef4444"/><rect x="9" y="0" width="8" height="14" fill="#f97316"/>
+      <rect x="18" y="0" width="8" height="14" fill="#f59e0b"/><rect x="27" y="0" width="8" height="14" fill="#eab308"/>
+      <rect x="36" y="0" width="8" height="14" fill="#84cc16"/><rect x="45" y="0" width="8" height="14" fill="#22c55e"/>
+      <rect x="54" y="0" width="8" height="14" fill="#06b6d4"/><rect x="63" y="0" width="8" height="14" fill="#3b82f6"/>
+    </g>
+    <g transform="translate(808, 595)">
+      <rect x="0" y="0" width="8" height="14" fill="#ef4444"/><rect x="9" y="0" width="8" height="14" fill="#f97316"/>
+      <rect x="18" y="0" width="8" height="14" fill="#f59e0b"/><rect x="27" y="0" width="8" height="14" fill="#eab308"/>
+      <rect x="36" y="0" width="8" height="14" fill="#84cc16"/><rect x="45" y="0" width="8" height="14" fill="#22c55e"/>
+      <rect x="54" y="0" width="8" height="14" fill="#06b6d4"/><rect x="63" y="0" width="8" height="14" fill="#3b82f6"/>
+    </g>
+    <g transform="translate(1008, 595)">
+      <rect x="0" y="0" width="8" height="14" fill="#ef4444"/><rect x="9" y="0" width="8" height="14" fill="#f97316"/>
+      <rect x="18" y="0" width="8" height="14" fill="#f59e0b"/><rect x="27" y="0" width="8" height="14" fill="#eab308"/>
+      <rect x="36" y="0" width="8" height="14" fill="#84cc16"/><rect x="45" y="0" width="8" height="14" fill="#22c55e"/>
+      <rect x="54" y="0" width="8" height="14" fill="#06b6d4"/><rect x="63" y="0" width="8" height="14" fill="#3b82f6"/>
+    </g>
+    <g transform="translate(1108, 595)">
+      <rect x="0" y="0" width="8" height="14" fill="#ef4444"/><rect x="9" y="0" width="8" height="14" fill="#f97316"/>
+      <rect x="18" y="0" width="8" height="14" fill="#f59e0b"/><rect x="27" y="0" width="8" height="14" fill="#eab308"/>
+      <rect x="36" y="0" width="8" height="14" fill="#84cc16"/><rect x="45" y="0" width="8" height="14" fill="#22c55e"/>
+      <rect x="54" y="0" width="8" height="14" fill="#06b6d4"/><rect x="63" y="0" width="8" height="14" fill="#3b82f6"/>
+    </g>
+  </g>
+
+  <!-- NVLink annotation (between node and gpu) -->
+  <text x="140" y="555" text-anchor="middle" class="rail" style="fill: #fb7185">NVLink 4.0 · 900 GB/s</text>
+  <text x="440" y="555" text-anchor="middle" class="rail" style="fill: #fb7185">NVLink 4.0 · 900 GB/s</text>
+  <text x="740" y="555" text-anchor="middle" class="rail" style="fill: #fb7185">NVLink 4.0 · 900 GB/s</text>
+  <text x="1040" y="555" text-anchor="middle" class="rail" style="fill: #fb7185">NVLink 4.0 · 900 GB/s</text>
+
+  <!-- ============= HIGHLIGHTED FLOW: GPU 0 N1 → GPU 0 N5 ============= -->
+  <g stroke="#fde047" stroke-width="3" fill="none" filter="url(#shadow)">
+    <line x1="112" y1="600" x2="112" y2="600"/>
+    <line x1="140" y1="533" x2="140" y2="595" marker-end="url(#arrowYellow)"/>
+    <line x1="180" y1="290" x2="180" y2="370" marker-end="url(#arrowYellow)"/>
+  </g>
+  <g stroke="#fde047" stroke-width="3" fill="none" filter="url(#shadow)">
+    <line x1="740" y1="290" x2="740" y2="495" marker-end="url(#arrowYellow)"/>
+    <line x1="740" y1="533" x2="740" y2="595" marker-end="url(#arrowYellow)"/>
+  </g>
+
+  <g>
+    <rect x="450" y="425" width="270" height="40" rx="4" fill="#082f49" stroke="#fde047" stroke-width="1.5"/>
+    <text x="585" y="445" text-anchor="middle" class="annotation" style="fill: #fde047; font-weight:700">★ FLOW: GPU 0 N1 → Leaf-1 → Spine-1/2 → Leaf-3 → GPU 0 N5</text>
+    <text x="585" y="458" text-anchor="middle" class="annotation">3 hops · 0 cross-spine · 6 μs p50</text>
+  </g>
+
+  <!-- ============= BOTTOM: LEGEND + KEY METRICS ============= -->
+  <g id="legend">
+    <rect x="40" y="660" width="900" height="120" rx="6" fill="none" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="6 4"/>
+    <text x="60" y="685" class="legendtitle">// LEGEND</text>
+
+    <g transform="translate(60, 700)">
+      <rect x="0" y="0" width="12" height="12" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1"/>
+      <text x="20" y="10" class="legend">Switch (Quantum-2)</text>
+
+      <rect x="160" y="0" width="12" height="12" fill="#0b3b5e" stroke="#22d3ee" stroke-width="1"/>
+      <text x="180" y="10" class="legend">Compute Node (HGX)</text>
+
+      <rect x="350" y="0" width="12" height="12" fill="#ef4444"/>
+      <text x="370" y="10" class="legend">GPU index (rail color)</text>
+    </g>
+
+    <g transform="translate(60, 725)">
+      <line x1="0" y1="6" x2="30" y2="6" stroke="#67e8f9" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="40" y="10" class="legend">Uplink (spine↔leaf) · OSFP 3m</text>
+
+      <line x1="220" y1="6" x2="250" y2="6" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="260" y="10" class="legend">Downlink (leaf↔node) · MPO-16 5m</text>
+    </g>
+
+    <g transform="translate(60, 750)">
+      <line x1="0" y1="6" x2="30" y2="6" stroke="#fde047" stroke-width="3"/>
+      <text x="40" y="10" class="legend">Highlighted flow (this case)</text>
+
+      <rect x="200" y="0" width="12" height="12" fill="#fb7185"/>
+      <text x="220" y="10" class="legend">NVLink 4.0 (intra-node)</text>
+    </g>
+  </g>
+
+  <!-- ============= KEY METRICS PANEL (right side) ============= -->
+  <g id="metrics">
+    <rect x="960" y="660" width="290" height="120" rx="6" fill="none" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="6 4"/>
+    <text x="980" y="685" class="legendtitle">// KEY METRICS</text>
+
+    <text x="980" y="710" class="legend">· Total BW:  3.2 T (8×400G)</text>
+    <text x="980" y="730" class="legend">· Spine:  1.6 T capacity</text>
+    <text x="980" y="750" class="legend">· Intra-node:  900 GB/s</text>
+    <text x="980" y="770" class="legend">· Cross-node:  50 GB/s/link</text>
+  </g>
+
+  <!-- ============= TITLE BLOCK (bottom-right) ============= -->
+  <g id="titleblock">
+    <rect x="40" y="810" width="1200" height="100" rx="4" fill="none" stroke="#67e8f9" stroke-width="1.5"/>
+    <line x1="40" y1="840" x2="1240" y2="840" stroke="#67e8f9" stroke-width="0.5"/>
+
+    <text x="60" y="828" class="titleblock">// DOC_ID / TOPOLOGY / FAT-TREE / RAIL-OPT</text>
+    <text x="60" y="864" class="titleblockmain">RAIL-OPTIMIZED FAT-TREE · 64-GPU CLUSTER</text>
+    <text x="60" y="884" class="titleblock">SCALE: 8 nodes × 8 GPU · 4 leaf · 2 spine · Rail-Aligned IB NDR</text>
+    <text x="60" y="900" class="titleblock">PURPOSE: minimize cross-spine traffic for NCCL AllReduce</text>
+
+    <text x="1200" y="828" text-anchor="end" class="titleblock">REV: 2.0 BLUEPRINT · STYLE-3</text>
+    <text x="1200" y="864" text-anchor="end" class="titleblock">DRAWING: TOPO-001-AI-INFRA</text>
+    <text x="1200" y="884" text-anchor="end" class="titleblock">SHEET: 1 OF 1</text>
+    <text x="1200" y="900" text-anchor="end" class="titleblock">FIREWORKS-TECH-GRAPH · 2026-08-05</text>
+  </g>
+</svg>

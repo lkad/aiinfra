@@ -1,0 +1,36 @@
+%% BPF Architecture - Kernel tracing infrastructure
+%% Source: docs/02-bpf-and-tracing.md §3.1
+%% 用 mmdc 渲染： mmdc -i 10-bpf-architecture.mmd -o 10-bpf-architecture.svg
+
+flowchart TB
+    subgraph Userland["用户态"]
+        BT["bpftrace / bcc / perf<br/>写 BPF 程序"]
+        Read["读取 maps 数据"]
+    end
+
+    subgraph KP["Kernel BPF 系统"]
+        Verifier[Verifier<br/>静态分析安全性]
+        JIT[JIT Compiler<br/>编译为 native code]
+        Maps["BPF Maps<br/>hash / array / ringbuf"]
+        Helper["helper functions"]
+    end
+
+    subgraph Hooks["Hook Points"]
+        KProbe[kprobe / kretprobe<br/>任意内核函数]
+        UProbe[uprobe / uretprobe<br/>任意用户函数]
+        TP[tracepoint<br/>静态固定点]
+        XDP[XDP<br/>网卡驱动层]
+    end
+
+    BT -->|"bpf() syscall"| Verifier
+    Verifier -->|"通过"| JIT
+    JIT -->|"attached"| Hooks
+
+    Hooks -.-> Maps
+    Maps -.-> Helper
+
+    Helper -.->|"perf ring"| Read
+
+    style Verifier fill:#faa
+    style JIT fill:#fc6
+    style Maps fill:#9c6

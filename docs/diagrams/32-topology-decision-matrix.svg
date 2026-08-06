@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="ftGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eff6ff"/><stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="dfGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/><stop offset="1" stop-color="#fde68a"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="1500" fill="url(#bg)"/>
+
+  <!-- TITLE -->
+  <text x="640" y="36" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">
+    Fat-Tree vs Dragonfly+ · 6 维度决策矩阵
+  </text>
+  <text x="640" y="58" text-anchor="middle" font-size="13" fill="#475569">
+    成本 / 配置 / 流量监控 / 故障恢复 / 性能 / 生态
+  </text>
+
+  <!-- ============= HEADER ROW ============= -->
+  <g id="header" transform="translate(40, 90)">
+    <rect x="0" y="0" width="1200" height="50" rx="8" fill="#1e293b"/>
+    <text x="160" y="32" font-size="13" font-weight="700" fill="white" text-anchor="middle">维度</text>
+    <text x="600" y="32" font-size="14" font-weight="700" fill="white" text-anchor="middle">Fat-Tree (现状)</text>
+    <text x="1000" y="32" font-size="14" font-weight="700" fill="white" text-anchor="middle">Dragonfly+</text>
+  </g>
+
+  <!-- ============= ROW 1: 成本 (Cost) ============= -->
+  <g id="cost" transform="translate(40, 150)">
+    <rect x="0" y="0" width="1200" height="220" rx="8" fill="url(#ftGrad)" stroke="#3b82f6" stroke-width="1"/>
+    <text x="20" y="25" font-size="14" font-weight="700" fill="#1e40af">① 成本 (CAPEX + OPEX)</text>
+
+    <!-- FT column -->
+    <g transform="translate(280, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">硬件 (256 GPU 集群):</text>
+      <text x="10" y="68" font-size="10" fill="#1e293b">· 交换机: 4 spine + 8 leaf × 64-port</text>
+      <text x="10" y="84" font-size="10" fill="#1e293b">  = $500K-$800K</text>
+      <text x="10" y="100" font-size="10" fill="#1e293b">· 光缆 + 光模块: ~$200K</text>
+      <text x="10" y="116" font-size="10" fill="#1e293b">· 节点 (DGX): $25K × 32 = $800K</text>
+      <text x="10" y="135" font-size="11" font-weight="700" fill="#1e40af">≈ $1.8-2.5M 总投资</text>
+
+      <text x="10" y="158" font-size="11" font-weight="700" fill="#1e293b">OPEX/年:</text>
+      <text x="10" y="174" font-size="10" fill="#1e293b">· 功耗 ~80kW × $0.1/kWh = ~$70K/年</text>
+      <text x="10" y="190" font-size="10" fill="#1e293b">· 运维 1 人全职 ≈ $150K/年</text>
+      <text x="10" y="206" font-size="10" fill="#16a34a" font-weight="700">→ 单 $ / GPU·h 比 Dragonfly 低 15%</text>
+    </g>
+
+    <!-- DF column -->
+    <g transform="translate(680, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">硬件 (256 GPU 集群):</text>
+      <text x="10" y="68" font-size="10" fill="#1e293b">· 交换机: 16 leaf (无 spine)</text>
+      <text x="10" y="84" font-size="10" fill="#1e293b">  = $400K-$600K</text>
+      <text x="10" y="100" font-size="10" fill="#dc2626">· 全球链路光缆: ~$400K</text>
+      <text x="10" y="116" font-size="10" fill="#dc2626">  (组间直连距离可能 30-100m)</text>
+      <text x="10" y="135" font-size="11" font-weight="700" fill="#92400e">≈ $1.8-2.5M 总投资 (相近)</text>
+
+      <text x="10" y="158" font-size="11" font-weight="700" fill="#1e293b">OPEX/年:</text>
+      <text x="10" y="174" font-size="10" fill="#1e293b">· 功耗相近 (~80kW)</text>
+      <text x="10" y="190" font-size="10" fill="#dc2626">· 运维 2-3 人 (含路由调优)</text>
+      <text x="10" y="206" font-size="10" fill="#dc2626" font-weight="700">→ 运维成本 +50% (人力)</text>
+    </g>
+  </g>
+
+  <!-- ============= ROW 2: 配置难度 ============= -->
+  <g id="config" transform="translate(40, 380)">
+    <rect x="0" y="0" width="1200" height="220" rx="8" fill="url(#ftGrad)" stroke="#3b82f6" stroke-width="1"/>
+    <text x="20" y="25" font-size="14" font-weight="700" fill="#1e40af">② 配置难度</text>
+
+    <g transform="translate(280, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">配置文件:</text>
+      <text x="10" y="68" font-size="10" fill="#1e293b">· /etc/opensm/opensm.conf (IB SM)</text>
+      <text x="10" y="84" font-size="10" fill="#1e293b">· switch CLI: vlan, mtu, pfc, ecn</text>
+      <text x="10" y="100" font-size="10" fill="#1e293b">· Kubernetes: PriorityClass, NetworkPolicy</text>
+      <text x="10" y="116" font-size="10" fill="#1e293b">· NCCL: NCCL_IB_HCA, NCCL_DEBUG</text>
+
+      <text x="10" y="142" font-size="11" font-weight="700" fill="#16a34a">配置项数: ~30-50 项</text>
+      <text x="10" y="160" font-size="10" fill="#1e293b">学习曲线: 中等 (IB 体系成熟)</text>
+      <text x="10" y="178" font-size="10" fill="#1e293b">典型工期: 1-2 周 (256 GPU)</text>
+      <text x="10" y="194" font-size="10" fill="#1e293b">验证: NCCL test, ib_send_bw</text>
+      <text x="10" y="210" font-size="10" fill="#16a34a" font-weight="700">→ 工程师 1-2 人可搞定</text>
+    </g>
+
+    <g transform="translate(680, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">配置复杂度:</text>
+      <text x="10" y="68" font-size="10" fill="#1e293b">· opensm.conf (同 FT)</text>
+      <text x="10" y="84" font-size="10" fill="#dc2626">· 路由策略: DOR / VLB / PB 选一</text>
+      <text x="10" y="100" font-size="10" fill="#dc2626">· 自适应路由: ARP table tuning</text>
+      <text x="10" y="116" font-size="10" fill="#dc2626">· 拥塞控制: 跟 PFC/ECN 联动</text>
+      <text x="10" y="132" font-size="10" fill="#dc2626">· 死锁避免: 路径多样性验证</text>
+
+      <text x="10" y="155" font-size="11" font-weight="700" fill="#dc2626">配置项数: ~80-120 项</text>
+      <text x="10" y="173" font-size="10" fill="#dc2626">学习曲线: 陡峭 (需 HPC 网络背景)</text>
+      <text x="10" y="191" font-size="10" fill="#dc2626">典型工期: 1-2 月 (256 GPU)</text>
+      <text x="10" y="207" font-size="10" fill="#dc2626">验证: netpipe, OSU benchmarks</text>
+      <text x="10" y="220" font-size="9" fill="#dc2626" font-weight="700">→ 需资深 HPC 网络工程师</text>
+    </g>
+  </g>
+
+  <!-- ============= ROW 3: 流量监控 ============= -->
+  <g id="monitoring" transform="translate(40, 610)">
+    <rect x="0" y="0" width="1200" height="260" rx="8" fill="url(#ftGrad)" stroke="#3b82f6" stroke-width="1"/>
+    <text x="20" y="25" font-size="14" font-weight="700" fill="#1e40af">③ 流量监控 / 可观测性</text>
+
+    <g transform="translate(280, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">采集点 (成熟方案):</text>
+      <text x="10" y="68" font-size="10" fill="#1e293b">· Mellanox UFM (Unified Fabric Manager)</text>
+      <text x="10" y="84" font-size="10" fill="#1e293b">· Prometheus + ibmad_exporter</text>
+      <text x="10" y="100" font-size="10" fill="#1e293b">· Grafana 仪表盘 (开箱即用)</text>
+      <text x="10" y="116" font-size="10" fill="#1e293b">· DCGM (GPU 端)</text>
+
+      <text x="10" y="142" font-size="11" font-weight="700" fill="#1e293b">关键指标:</text>
+      <text x="10" y="160" font-size="10" fill="#1e293b">· port bandwidth in/out (per second)</text>
+      <text x="10" y="176" font-size="10" fill="#1e293b">· PFC pause frames / sec</text>
+      <text x="10" y="192" font-size="10" fill="#1e293b">· ECN marked packets</text>
+      <text x="10" y="208" font-size="10" fill="#1e293b">· Symbol error / LinkDowned</text>
+
+      <text x="10" y="232" font-size="11" font-weight="700" fill="#16a34a">✅ 工具链成熟 (NCCL test 一键验证)</text>
+      <text x="10" y="248" font-size="10" fill="#1e293b">→ 故障定位快 (per-hop telemetry)</text>
+    </g>
+
+    <g transform="translate(680, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">采集点 (复杂):</text>
+      <text x="10" y="68" font-size="10" fill="#1e293b">· UFM (同 FT)</text>
+      <text x="10" y="84" font-size="10" fill="#dc2626">· 全局链路利用率 (group pair)</text>
+      <text x="10" y="100" font-size="10" fill="#dc2626">· 自适应路由表状态</text>
+      <text x="10" y="116" font-size="10" fill="#dc2626">· 路径追踪 (per-packet 路由)</text>
+
+      <text x="10" y="142" font-size="11" font-weight="700" fill="#1e293b">关键指标:</text>
+      <text x="10" y="160" font-size="10" fill="#1e293b">· local link utilization</text>
+      <text x="10" y="176" font-size="10" fill="#dc2626">· global link utilization (★ 重点)</text>
+      <text x="10" y="192" font-size="10" fill="#dc2626">· VLB detour 流量占比</text>
+      <text x="10" y="208" font-size="10" fill="#dc2626">· 死锁检测 / 自愈次数</text>
+
+      <text x="10" y="232" font-size="11" font-weight="700" fill="#92400e">⚠️ 工具链成熟，但需自定义</text>
+      <text x="10" y="248" font-size="10" fill="#1e293b">→ 故障定位慢 (路径多变)</text>
+    </g>
+  </g>
+
+  <!-- ============= ROW 4: 故障恢复 ============= -->
+  <g id="recovery" transform="translate(40, 880)">
+    <rect x="0" y="0" width="1200" height="280" rx="8" fill="url(#ftGrad)" stroke="#3b82f6" stroke-width="1"/>
+    <text x="20" y="25" font-size="14" font-weight="700" fill="#1e40af">④ 故障恢复</text>
+
+    <g transform="translate(280, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">单链路故障 (1/64 断):</text>
+      <text x="10" y="68" font-size="10" fill="#16a34a">✅ ECMP 自动绕行 (5-tuple hash)</text>
+      <text x="10" y="84" font-size="10" fill="#16a34a">✅ Resilient hashing (MLNX SHIELD)</text>
+      <text x="10" y="100" font-size="10" fill="#1e293b">→ RTO &lt; 1 秒 (BFD)</text>
+
+      <text x="10" y="125" font-size="11" font-weight="700" fill="#1e293b">单交换机故障 (1/12 整机):</text>
+      <text x="10" y="143" font-size="10" fill="#dc2626">⚠️ 受影响节点 (16 GPU) 离线</text>
+      <text x="10" y="159" font-size="10" fill="#16a34a">✅ 同 rail 内其他节点不受影响</text>
+      <text x="10" y="175" font-size="10" fill="#1e293b">→ job 重新调度 (~5 min)</text>
+
+      <text x="10" y="200" font-size="11" font-weight="700" fill="#1e293b">整 spine down (灾难):</text>
+      <text x="10" y="218" font-size="10" fill="#dc2626">⚠️ 所有跨 leaf 流量中断</text>
+      <text x="10" y="234" font-size="10" fill="#1e293b">→ 备用 spine 自动接管</text>
+      <text x="10" y="250" font-size="10" fill="#1e293b">→ 修硬件 (4-24h)</text>
+
+      <text x="10" y="270" font-size="11" font-weight="700" fill="#16a34a">✅ 故障域清晰 (per switch / per leaf)</text>
+    </g>
+
+    <g transform="translate(680, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">单链路故障 (1/6 断):</text>
+      <text x="10" y="68" font-size="10" fill="#16a34a">✅ 自适应路由自动绕行</text>
+      <text x="10" y="84" font-size="10" fill="#16a34a">✅ 备用 global link 可用</text>
+      <text x="10" y="100" font-size="10" fill="#1e293b">→ RTO &lt; 1 秒 (BFD)</text>
+
+      <text x="10" y="125" font-size="11" font-weight="700" fill="#1e293b">单交换机故障 (1/16 整机):</text>
+      <text x="10" y="143" font-size="10" fill="#dc2626">⚠️ 受影响 leaf 离线 (16 GPU)</text>
+      <text x="10" y="159" font-size="10" fill="#dc2626">⚠️ 同时断 4 条 global link</text>
+      <text x="10" y="175" font-size="10" fill="#dc2626">→ VLB 重新计算 (5-30s)</text>
+
+      <text x="10" y="200" font-size="11" font-weight="700" fill="#1e293b">整组 down (灾难):</text>
+      <text x="10" y="218" font-size="10" fill="#dc2626">⚠️ 该组 64 GPU 离线</text>
+      <text x="10" y="234" font-size="10" fill="#dc2626">⚠️ 12 条 global link 中断</text>
+      <text x="10" y="250" font-size="10" fill="#1e293b">→ 其他组仍然工作 (局部故障)</text>
+
+      <text x="10" y="270" font-size="11" font-weight="700" fill="#16a34a">✅ 故障域隔离 (per group)</text>
+    </g>
+  </g>
+
+  <!-- ============= ROW 5: 性能 (Performance) ============= -->
+  <g id="perf" transform="translate(40, 1170)">
+    <rect x="0" y="0" width="1200" height="180" rx="8" fill="url(#ftGrad)" stroke="#3b82f6" stroke-width="1"/>
+    <text x="20" y="25" font-size="14" font-weight="700" fill="#1e40af">⑤ 性能 (AllReduce benchmark)</text>
+
+    <g transform="translate(280, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">256 GPU Ring AllReduce (1 GB):</text>
+      <text x="10" y="68" font-size="10" fill="#1e293b">· 同 rail 流量: 200 GB/s algbw</text>
+      <text x="10" y="84" font-size="10" fill="#1e293b">· 跨 rail 流量: 80-150 GB/s (spine 限制)</text>
+      <text x="10" y="100" font-size="10" fill="#1e293b">· p99 latency: 15-30 μs (跨 leaf)</text>
+
+      <text x="10" y="125" font-size="11" font-weight="700" fill="#1e293b">训练效率 (MFU): 50-65%</text>
+      <text x="10" y="143" font-size="10" fill="#1e293b">限制因素: spine 上行带宽</text>
+      <text x="10" y="161" font-size="10" fill="#1e293b">瓶颈: rail 50G IB link</text>
+    </g>
+
+    <g transform="translate(680, 0)">
+      <text x="10" y="50" font-size="11" font-weight="700" fill="#1e293b">256 GPU Ring AllReduce (1 GB):</text>
+      <text x="10" y="68" font-size="10" fill="#16a34a">· 同组流量: 200 GB/s algbw</text>
+      <text x="10" y="84" font-size="10" fill="#16a34a">· 跨组流量: 150-200 GB/s (全球链路)</text>
+      <text x="10" y="100" font-size="10" fill="#16a34a">· p99 latency: 10-20 μs (1 跳)</text>
+
+      <text x="10" y="125" font-size="11" font-weight="700" fill="#16a34a">训练效率 (MFU): 60-75%</text>
+      <text x="10" y="143" font-size="10" fill="#1e293b">提升: 无 spine 集中瓶颈</text>
+      <text x="10" y="161" font-size="10" fill="#1e293b">瓶颈: 组间 VLB detour (5-10%)</text>
+    </g>
+  </g>
+
+  <!-- ============= ROW 6: 生态 (Ecosystem) ============= -->
+  <g id="ecosystem" transform="translate(40, 1360)">
+    <rect x="0" y="0" width="1200" height="120" rx="8" fill="url(#ftGrad)" stroke="#3b82f6" stroke-width="1"/>
+    <text x="20" y="25" font-size="14" font-weight="700" fill="#1e40af">⑥ 生态成熟度</text>
+
+    <g transform="translate(280, 0)">
+      <text x="10" y="50" font-size="10" fill="#1e293b">· NVIDIA DGX SuperPOD 标准</text>
+      <text x="10" y="66" font-size="10" fill="#1e293b">· NCCL 原生优化 (rail + tree + NVLS)</text>
+      <text x="10" y="82" font-size="10" fill="#1e293b">· Mellanox / Cisco / Arista 全支持</text>
+      <text x="10" y="98" font-size="10" fill="#1e293b">· 国内阿里 / 字节 / 腾讯主选</text>
+      <text x="10" y="115" font-size="11" font-weight="700" fill="#16a34a">✅ 生态成熟 (默认选择)</text>
+    </g>
+
+    <g transform="translate(680, 0)">
+      <text x="10" y="50" font-size="10" fill="#1e293b">· DOE 超算 (Summit, Frontier)</text>
+      <text x="10" y="66" font-size="10" fill="#1e293b">· NCCL 需手动配置 (非默认)</text>
+      <text x="10" y="82" font-size="10" fill="#1e293b">· Mellanox Quantum-2 原生支持</text>
+      <text x="10" y="98" font-size="10" fill="#1e293b">· 国内国超 / 鹏城主选</text>
+      <text x="10" y="115" font-size="11" font-weight="700" fill="#92400e">⚠️ 生态小众 (HPC 圈)</text>
+    </g>
+  </g>
+
+  <!-- ============= BOTTOM: SCENARIO DECISION ============= -->
+  <text x="640" y="1497" text-anchor="middle" font-size="11" fill="#475569" font-style="italic">
+    💡 决策不是二选一: 中等规模用 Fat-Tree; 超大规模 (≥500 GPU) 切 Dragonfly+; 中间规模混合
+  </text>
+</svg>
