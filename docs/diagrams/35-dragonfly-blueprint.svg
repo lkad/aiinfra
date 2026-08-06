@@ -276,6 +276,51 @@
     <!-- B↔D diagonal -->
     <path d="M 840,500 Q 640,300 440,500" marker-end="url(#arrowOrange)"/>
   </g>
+
+  <!-- ============ NCCL ALL-REDUCE OVERLAY ============ -->
+  <!-- Red "congestion heat" overlay on all 6 inter-group paths -->
+  <g stroke="#ef4444" stroke-width="9" fill="none" opacity="0.35">
+    <path d="M 790,200 Q 890,250 990,410"/>
+    <path d="M 490,200 Q 390,250 290,410"/>
+    <path d="M 990,590 Q 890,740 790,800"/>
+    <path d="M 490,800 Q 390,740 290,590"/>
+    <path d="M 640,290 Q 540,500 640,710"/>
+    <path d="M 840,500 Q 640,300 440,500"/>
+  </g>
+
+  <!-- Example NCCL all-reduce fan-out from A1h1 (origin host) -->
+  <g fill="none" stroke-width="2.5">
+    <!-- Local: A1h1 → A2h1 (intra-group, fast) -->
+    <path d="M 600,205 L 630,205" stroke="#22d3ee" stroke-dasharray="4 3"/>
+    <text x="615" y="196" text-anchor="middle" font-size="9" fill="#22d3ee" font-weight="700">local · 1 hop · 200G</text>
+
+    <!-- Inter-group: A1h1 → B1h1 (via global A↔B link) -->
+    <path d="M 600,205 Q 770,355 920,505" stroke="#ef4444" stroke-dasharray="4 3"/>
+    <text x="775" y="345" font-size="9" fill="#ef4444" font-weight="700">↗ B1h1 · 3 hops · shares 4 global links with 31 peers</text>
+
+    <!-- Inter-group: A1h1 → C1h1 (via global A↔C link) -->
+    <path d="M 600,205 Q 460,505 570,805" stroke="#ef4444" stroke-dasharray="4 3"/>
+    <text x="450" y="500" font-size="9" fill="#ef4444" font-weight="700">↙ C1h1 · 3 hops · same bottleneck</text>
+
+    <!-- Inter-group: A1h1 → D1h1 (via global A↔D link) -->
+    <path d="M 600,205 Q 410,355 250,505" stroke="#ef4444" stroke-dasharray="4 3"/>
+    <text x="425" y="345" font-size="9" fill="#ef4444" font-weight="700">↖ D1h1 · 3 hops · same bottleneck</text>
+  </g>
+
+  <!-- Origin marker: A1h1 source -->
+  <g>
+    <circle cx="585" cy="205" r="8" fill="#082f49" stroke="#22d3ee" stroke-width="2"/>
+    <circle cx="585" cy="205" r="3" fill="#22d3ee"/>
+    <text x="585" y="183" text-anchor="middle" font-size="10" fill="#22d3ee" font-weight="700">SOURCE: A1h1</text>
+  </g>
+
+  <!-- "HOT" badges on each group (during all-reduce, every group is a hot spot) -->
+  <g>
+    <text x="800" y="135" font-size="14" font-weight="700" fill="#ef4444">🔥 HOT</text>
+    <text x="1150" y="435" font-size="14" font-weight="700" fill="#ef4444">🔥 HOT</text>
+    <text x="800" y="735" font-size="14" font-weight="700" fill="#ef4444">🔥 HOT</text>
+    <text x="100" y="435" font-size="14" font-weight="700" fill="#ef4444">🔥 HOT</text>
+  </g>
   <!-- Pair labels with bandwidth -->
   <g>
     <text x="850" y="282" class="pairlabel">A↔B</text>
@@ -419,19 +464,24 @@
     </g>
   </g>
 
-  <!-- Right-bottom: topology decision hint -->
-  <g id="decision">
-    <rect x="870" y="920" width="390" height="160" rx="8" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="6 4"/>
-    <text x="890" y="945" class="legendtitle">// 何时选 Dragonfly+ ?</text>
+  <!-- Right-bottom: NCCL ALL-REDUCE BOTTLENECK analysis -->
+  <g id="nccl">
+    <rect x="870" y="920" width="390" height="160" rx="8" fill="#082f49" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="890" y="942" class="legendtitle" style="fill:#ef4444">// NCCL ALL-REDUCE BOTTLENECK</text>
 
-    <g transform="translate(890, 965)">
-      <text x="0" y="0" class="annotation hl">✓ 适用场景:</text>
-      <text x="0" y="18" class="annotation">· 万卡级 HPC (Frontier/Aurora)</text>
-      <text x="0" y="36" class="annotation">· 端口成本敏感 (交换机数 / endpoint 最低)</text>
-      <text x="0" y="54" class="annotation">· 流量分布相对均匀</text>
-      <text x="0" y="72" class="annotation hl">✗ 不适合:</text>
-      <text x="200" y="72" class="annotation">· AI 训练 (NCCL all-reduce)</text>
-      <text x="200" y="90" class="annotation">· 流量热点集中 → 改用 Rail-Optimized Fat-Tree</text>
+    <g transform="translate(890, 958)">
+      <text x="0" y="0" class="annotation">Setup: 64 GPUs · gradient sync every step</text>
+      <text x="0" y="16" class="annotation hl">Intra-group (16 GPU):</text>
+      <text x="170" y="16" class="annotation" style="fill:#22d3ee">1-2 hop · local · 快</text>
+      <text x="0" y="32" class="annotation hl">Inter-group (48 GPU):</text>
+      <text x="170" y="32" class="annotation" style="fill:#ef4444">必过 4 条 global link</text>
+      <text x="0" y="50" class="annotation">· 48 flows / 4 link / pair</text>
+      <text x="180" y="50" class="annotation hl">= 12:1 oversubscription</text>
+      <text x="0" y="68" class="annotation">· Adaptive routing → jitter</text>
+      <text x="180" y="68" class="annotation">→ NCCL 进度不可预测</text>
+      <text x="0" y="86" class="annotation hl">VS Rail-Optimized Fat-Tree:</text>
+      <text x="0" y="102" class="annotation">NVLink intra-rail + 1:1 cross-rail</text>
+      <text x="0" y="116" class="annotation" style="fill:#22d3ee">→ 训练首选</text>
     </g>
   </g>
 </svg>
