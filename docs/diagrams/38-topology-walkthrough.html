@@ -499,7 +499,7 @@
           <tr><td>代表厂商</td><td class="ok">NVIDIA (DGX SuperPOD)</td><td class="warn">HPE Cray (Slingshot)</td></tr>
           <tr><td>代表系统</td><td class="ok">Meta 24K+, 字节/阿里/腾讯 AI 集群</td><td class="warn">HPC 集群 (Perlmutter 等)</td></tr>
           <tr><td>核心特性</td><td>NVLink Switch 扩 NVLink 域 + 1:1 InfiniBand spine</td><td>Slingshot 通用网络, 全互联 group</td></tr>
-          <tr><td>GPU 厂商</td><td>仅 NVIDIA</td><td>AMD (Inf. Fabric), NVIDIA 也可</td></tr>
+          <tr><td>GPU 厂商</td><td>仅 NVIDIA</td><td>任意 (topology 与 GPU 无关)</td></tr>
         </table>
 
         <h3>关键结论 (NVIDIA AI 训练)</h3>
@@ -591,7 +591,7 @@ total GPU = a × p × h × 8 = 4 × 4 × 2 × 8 = 256 (理论)
           <li><b>8 张 H100 SXM GPU</b> (不是 PCIe 版, SXM5 接口)</li>
           <li><b>4 个 NVSwitch 芯片</b> 内部互联 (每 NVSwitch 接 2 GPU)</li>
           <li><b>18 条 NVLink 4.0 / GPU</b> = 900 GB/s/GPU 双向</li>
-          <li><b>2 个 CPU socket</b> (Intel/AMD)</li>
+          <li><b>2 个 CPU socket</b> (x86 server CPU)</li>
           <li><b>2 TB DDR5</b> (典型配置)</li>
         </ul>
 
