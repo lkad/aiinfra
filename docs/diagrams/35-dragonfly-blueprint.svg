@@ -450,38 +450,72 @@
     <text x="990" y="775" class="annotation hl">真实 Slingshot: a=16, p=32, h=8</text>
   </g>
 
-  <!-- ============ BOTTOM: Real-world reference ============ -->
+  <!-- ============ BOTTOM: Real-world reference (narrowed) ============ -->
   <g id="realworld">
-    <rect x="40" y="920" width="800" height="160" rx="8" fill="none" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="6 4"/>
-    <text x="60" y="945" class="legendtitle">// 业界实际部署 (参考知识，未本次搜索验证)</text>
+    <rect x="40" y="920" width="380" height="160" rx="8" fill="none" stroke="#0ea5e9" stroke-width="1" stroke-dasharray="6 4"/>
+    <text x="60" y="942" class="legendtitle">// Cray Slingshot 实际部署</text>
 
-    <g transform="translate(60, 965)">
-      <text x="0" y="0" class="annotation hl">Cray Slingshot (现役系统):</text>
-      <text x="0" y="18" class="annotation">· a = 16-32 routers per group (本图简化为 4)</text>
-      <text x="0" y="36" class="annotation">· ~254 hosts per router (本图简化为 2)</text>
-      <text x="0" y="54" class="annotation">· 几十到几百个 group (本图简化为 4)</text>
-      <text x="0" y="72" class="annotation">· 代表系统: Frontier / Aurora / Perlmutter / NREL</text>
+    <g transform="translate(60, 960)">
+      <text x="0" y="0" class="annotation hl">简化 vs 真实:</text>
+      <text x="0" y="16" class="annotation">· a = 16-32 router/group (本图 4)</text>
+      <text x="0" y="32" class="annotation">· ~254 hosts/router (本图 2)</text>
+      <text x="0" y="48" class="annotation">· 几十-几百 group (本图 4)</text>
+      <text x="0" y="64" class="annotation">· per-router: 15+31+8 = 54 ports</text>
+      <text x="0" y="84" class="annotation hl">代表系统:</text>
+      <text x="0" y="100" class="annotation">Frontier / Aurora</text>
+      <text x="0" y="116" class="annotation">Perlmutter / NREL</text>
     </g>
   </g>
 
-  <!-- Right-bottom: NCCL ALL-REDUCE BOTTLENECK analysis -->
+  <!-- ============ BOTTOM-CENTER: vs Rail-Optimized Fat-Tree ============ -->
+  <g id="vsft">
+    <rect x="440" y="920" width="410" height="160" rx="8" fill="#082f49" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="460" y="942" class="legendtitle" style="fill:#22d3ee">// vs RAIL-OPTIMIZED FAT-TREE</text>
+
+    <g transform="translate(460, 960)">
+      <text x="0" y="0" class="annotation hl">拓扑对比:</text>
+      <text x="0" y="14" class="annotation">· DF+: 4 group × 4 router, full-mesh</text>
+      <text x="0" y="28" class="annotation">· FT:  k-ary, rail 1:1 spine (无争抢)</text>
+
+      <text x="0" y="48" class="annotation hl">NCCL all-reduce (64 GPU):</text>
+      <text x="170" y="48" class="annotation hl"></text>
+
+      <text x="0" y="62" class="annotation" style="fill:#fbbf24">           DF+</text>
+      <text x="100" y="62" class="annotation hl" style="fill:#22d3ee">Fat-Tree</text>
+
+      <text x="0" y="76" class="annotation">Intra: 200G</text>
+      <text x="100" y="76" class="annotation" style="fill:#22d3ee">NVLink 7.2T</text>
+
+      <text x="0" y="90" class="annotation">Inter: 200G ×4</text>
+      <text x="100" y="90" class="annotation" style="fill:#22d3ee">200G ×N 1:1</text>
+
+      <text x="0" y="104" class="annotation">Over:  12:1 ✗</text>
+      <text x="100" y="104" class="annotation" style="fill:#22d3ee">1:1 ✓</text>
+
+      <text x="200" y="62" class="annotation hl" style="fill:#22d3ee">结论:</text>
+      <text x="200" y="76" class="annotation">训练 → Fat-Tree</text>
+      <text x="200" y="90" class="annotation">HPC → Dragonfly+</text>
+    </g>
+  </g>
+
+  <!-- Right-bottom: NCCL ALL-REDUCE BOTTLENECK (Dragonfly+ specific) -->
   <g id="nccl">
     <rect x="870" y="920" width="390" height="160" rx="8" fill="#082f49" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6 4"/>
     <text x="890" y="942" class="legendtitle" style="fill:#ef4444">// NCCL ALL-REDUCE BOTTLENECK</text>
 
     <g transform="translate(890, 958)">
-      <text x="0" y="0" class="annotation">Setup: 64 GPUs · gradient sync every step</text>
+      <text x="0" y="0" class="annotation">Setup: 64 GPU · gradient sync every step</text>
       <text x="0" y="16" class="annotation hl">Intra-group (16 GPU):</text>
-      <text x="170" y="16" class="annotation" style="fill:#22d3ee">1-2 hop · local · 快</text>
+      <text x="170" y="16" class="annotation" style="fill:#22d3ee">1-2 hop · 200G · local · 快</text>
       <text x="0" y="32" class="annotation hl">Inter-group (48 GPU):</text>
       <text x="170" y="32" class="annotation" style="fill:#ef4444">必过 4 条 global link</text>
       <text x="0" y="50" class="annotation">· 48 flows / 4 link / pair</text>
       <text x="180" y="50" class="annotation hl">= 12:1 oversubscription</text>
       <text x="0" y="68" class="annotation">· Adaptive routing → jitter</text>
       <text x="180" y="68" class="annotation">→ NCCL 进度不可预测</text>
-      <text x="0" y="86" class="annotation hl">VS Rail-Optimized Fat-Tree:</text>
-      <text x="0" y="102" class="annotation">NVLink intra-rail + 1:1 cross-rail</text>
-      <text x="0" y="116" class="annotation" style="fill:#22d3ee">→ 训练首选</text>
+      <text x="0" y="92" class="annotation hl">结论:</text>
+      <text x="60" y="92" class="annotation" style="fill:#22d3ee">→ Fat-Tree 更适合训练</text>
+      <text x="0" y="108" class="annotation">详见左侧对比面板</text>
     </g>
   </g>
 </svg>
