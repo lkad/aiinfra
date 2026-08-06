@@ -9,21 +9,28 @@
     <marker id="arrowOrange" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
       <polygon points="0 0, 10 4, 0 8" fill="#f59e0b"/>
     </marker>
+    <marker id="arrowCyan" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#22d3ee"/>
+    </marker>
   </defs>
   <style>
     text { font-family: 'SF Mono', 'Fira Code', Menlo, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #e0f2fe; }
     .title { font-size: 24px; font-weight: 700; fill: #e0f2fe; letter-spacing: 0.06em; }
     .subtitle { font-size: 12px; fill: #7dd3fc; letter-spacing: 0.04em; }
-    .grouptitle { font-size: 15px; font-weight: 700; fill: #fde047; letter-spacing: 0.04em; }
-    .groupsub { font-size: 10px; fill: #7dd3fc; }
+    .grouptitle { font-size: 14px; font-weight: 700; fill: #fde047; letter-spacing: 0.04em; }
+    .groupsub { font-size: 9px; fill: #7dd3fc; }
     .annotation { font-size: 10px; fill: #67e8f9; }
     .legendtitle { font-size: 11px; font-weight: 700; fill: #67e8f9; letter-spacing: 0.04em; }
     .groupbox { fill: rgba(8, 47, 73, 0.4); stroke: #ca8a04; stroke-width: 2; stroke-dasharray: 8 4; }
-    .router { font-size: 10px; font-weight: 600; fill: #caf0f8; }
-    .routersub { font-size: 8px; fill: #7dd3fc; }
+    .router { font-size: 9px; font-weight: 700; fill: #caf0f8; }
+    .routersub { font-size: 7px; fill: #7dd3fc; }
+    .host { font-size: 7px; fill: #a5f3fc; }
+    .hostconn { stroke: #67e8f9; stroke-width: 0.8; opacity: 0.6; }
     .pairlabel { font-size: 11px; font-weight: 700; fill: #f59e0b; }
     .dim { fill: #475569; }
     .hl { fill: #fde047; }
+    .portpill { font-size: 8px; fill: #fbbf24; font-weight: 600; }
+    .bwlabel { font-size: 9px; fill: #22d3ee; font-weight: 600; }
   </style>
 
   <rect width="1280" height="1100" fill="#082f49"/>
@@ -31,123 +38,258 @@
   <rect width="1280" height="1100" fill="url(#gridFine)"/>
 
   <!-- Title -->
-  <text x="640" y="42" text-anchor="middle" class="title">DRAGONFLY+ TOPOLOGY · 4 GROUPS × 4 ROUTERS · SIMPLIFIED FULL-MESH</text>
-  <text x="640" y="64" text-anchor="middle" class="subtitle">// 6 group pairs × 4 global links = 24 · real Slingshot uses a=16-32 routers per group (this is teaching-only)</text>
+  <text x="640" y="42" text-anchor="middle" class="title">DRAGONFLY+ TOPOLOGY · PORTS · BANDWIDTH · HOSTS</text>
+  <text x="640" y="64" text-anchor="middle" class="subtitle">// simplified 4-group × 4-router full-mesh (teaching-only) · 6 group pairs · 8p/router · HDR 200G links · real Slingshot uses a=16-32 routers</text>
 
   <!-- ============ MAIN VIEW: true diamond ============ -->
   <!-- Group A (top) -->
   <g>
     <rect x="490" y="110" width="300" height="180" rx="14" class="groupbox"/>
-    <text x="640" y="135" text-anchor="middle" class="grouptitle">GROUP A</text>
-    <text x="640" y="153" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU</text>
-    <g transform="translate(525, 175)">
-      <rect x="0" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="25" y="14" text-anchor="middle" class="router">A1</text>
-      <text x="25" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="60" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="85" y="14" text-anchor="middle" class="router">A2</text>
-      <text x="85" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="120" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="145" y="14" text-anchor="middle" class="router">A3</text>
-      <text x="145" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="180" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="205" y="14" text-anchor="middle" class="router">A4</text>
-      <text x="205" y="27" text-anchor="middle" class="routersub">router</text>
+    <text x="640" y="130" text-anchor="middle" class="grouptitle">GROUP A</text>
+    <text x="640" y="146" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU · 8p/router</text>
+    <!-- 4 routers in row -->
+    <g transform="translate(560, 158)">
+      <rect x="0" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="25" y="11" text-anchor="middle" class="router">A1</text>
+      <text x="25" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="60" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="85" y="11" text-anchor="middle" class="router">A2</text>
+      <text x="85" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="120" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="145" y="11" text-anchor="middle" class="router">A3</text>
+      <text x="145" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="180" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="205" y="11" text-anchor="middle" class="router">A4</text>
+      <text x="205" y="20" text-anchor="middle" class="routersub">router</text>
     </g>
-    <text x="640" y="265" text-anchor="middle" class="annotation">↔ A1↔A2↔A3↔A4 全互联 (local)</text>
+    <!-- router->host connection lines (vertical) -->
+    <g class="hostconn">
+      <line x1="585" y1="182" x2="585" y2="198"/>
+      <line x1="645" y1="182" x2="645" y2="198"/>
+      <line x1="705" y1="182" x2="705" y2="198"/>
+      <line x1="765" y1="182" x2="765" y2="198"/>
+    </g>
+    <!-- 8 hosts: 2 rows × 4 cols, aligned under routers -->
+    <g transform="translate(570, 198)">
+      <rect x="0" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="15" y="10" text-anchor="middle" class="host">A1h1</text>
+      <rect x="60" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="75" y="10" text-anchor="middle" class="host">A2h1</text>
+      <rect x="120" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="135" y="10" text-anchor="middle" class="host">A3h1</text>
+      <rect x="180" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="195" y="10" text-anchor="middle" class="host">A4h1</text>
+    </g>
+    <g class="hostconn">
+      <line x1="585" y1="212" x2="585" y2="228"/>
+      <line x1="645" y1="212" x2="645" y2="228"/>
+      <line x1="705" y1="212" x2="705" y2="228"/>
+      <line x1="765" y1="212" x2="765" y2="228"/>
+    </g>
+    <g transform="translate(570, 228)">
+      <rect x="0" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="15" y="10" text-anchor="middle" class="host">A1h2</text>
+      <rect x="60" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="75" y="10" text-anchor="middle" class="host">A2h2</text>
+      <rect x="120" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="135" y="10" text-anchor="middle" class="host">A3h2</text>
+      <rect x="180" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="195" y="10" text-anchor="middle" class="host">A4h2</text>
+    </g>
+    <text x="640" y="265" text-anchor="middle" class="annotation">↔ A1↔A2↔A3↔A4 全互联 (local) · 每 router 接 2 host</text>
   </g>
 
   <!-- Group B (right) -->
   <g>
     <rect x="840" y="410" width="300" height="180" rx="14" class="groupbox"/>
-    <text x="990" y="435" text-anchor="middle" class="grouptitle">GROUP B</text>
-    <text x="990" y="453" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU</text>
-    <g transform="translate(875, 475)">
-      <rect x="0" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="25" y="14" text-anchor="middle" class="router">B1</text>
-      <text x="25" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="60" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="85" y="14" text-anchor="middle" class="router">B2</text>
-      <text x="85" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="120" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="145" y="14" text-anchor="middle" class="router">B3</text>
-      <text x="145" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="180" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="205" y="14" text-anchor="middle" class="router">B4</text>
-      <text x="205" y="27" text-anchor="middle" class="routersub">router</text>
+    <text x="990" y="430" text-anchor="middle" class="grouptitle">GROUP B</text>
+    <text x="990" y="446" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU · 8p/router</text>
+    <g transform="translate(910, 458)">
+      <rect x="0" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="25" y="11" text-anchor="middle" class="router">B1</text>
+      <text x="25" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="60" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="85" y="11" text-anchor="middle" class="router">B2</text>
+      <text x="85" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="120" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="145" y="11" text-anchor="middle" class="router">B3</text>
+      <text x="145" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="180" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="205" y="11" text-anchor="middle" class="router">B4</text>
+      <text x="205" y="20" text-anchor="middle" class="routersub">router</text>
     </g>
-    <text x="990" y="565" text-anchor="middle" class="annotation">↔ B1↔B2↔B3↔B4 全互联 (local)</text>
+    <g class="hostconn">
+      <line x1="935" y1="482" x2="935" y2="498"/>
+      <line x1="995" y1="482" x2="995" y2="498"/>
+      <line x1="1055" y1="482" x2="1055" y2="498"/>
+      <line x1="1115" y1="482" x2="1115" y2="498"/>
+    </g>
+    <g transform="translate(920, 498)">
+      <rect x="0" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="15" y="10" text-anchor="middle" class="host">B1h1</text>
+      <rect x="60" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="75" y="10" text-anchor="middle" class="host">B2h1</text>
+      <rect x="120" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="135" y="10" text-anchor="middle" class="host">B3h1</text>
+      <rect x="180" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="195" y="10" text-anchor="middle" class="host">B4h1</text>
+    </g>
+    <g class="hostconn">
+      <line x1="935" y1="512" x2="935" y2="528"/>
+      <line x1="995" y1="512" x2="995" y2="528"/>
+      <line x1="1055" y1="512" x2="1055" y2="528"/>
+      <line x1="1115" y1="512" x2="1115" y2="528"/>
+    </g>
+    <g transform="translate(920, 528)">
+      <rect x="0" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="15" y="10" text-anchor="middle" class="host">B1h2</text>
+      <rect x="60" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="75" y="10" text-anchor="middle" class="host">B2h2</text>
+      <rect x="120" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="135" y="10" text-anchor="middle" class="host">B3h2</text>
+      <rect x="180" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="195" y="10" text-anchor="middle" class="host">B4h2</text>
+    </g>
+    <text x="990" y="565" text-anchor="middle" class="annotation">↔ B1↔B2↔B3↔B4 全互联 (local) · 每 router 接 2 host</text>
   </g>
 
   <!-- Group C (bottom) -->
   <g>
     <rect x="490" y="710" width="300" height="180" rx="14" class="groupbox"/>
-    <text x="640" y="735" text-anchor="middle" class="grouptitle">GROUP C</text>
-    <text x="640" y="753" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU</text>
-    <g transform="translate(525, 775)">
-      <rect x="0" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="25" y="14" text-anchor="middle" class="router">C1</text>
-      <text x="25" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="60" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="85" y="14" text-anchor="middle" class="router">C2</text>
-      <text x="85" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="120" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="145" y="14" text-anchor="middle" class="router">C3</text>
-      <text x="145" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="180" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="205" y="14" text-anchor="middle" class="router">C4</text>
-      <text x="205" y="27" text-anchor="middle" class="routersub">router</text>
+    <text x="640" y="730" text-anchor="middle" class="grouptitle">GROUP C</text>
+    <text x="640" y="746" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU · 8p/router</text>
+    <g transform="translate(560, 758)">
+      <rect x="0" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="25" y="11" text-anchor="middle" class="router">C1</text>
+      <text x="25" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="60" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="85" y="11" text-anchor="middle" class="router">C2</text>
+      <text x="85" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="120" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="145" y="11" text-anchor="middle" class="router">C3</text>
+      <text x="145" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="180" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="205" y="11" text-anchor="middle" class="router">C4</text>
+      <text x="205" y="20" text-anchor="middle" class="routersub">router</text>
     </g>
-    <text x="640" y="865" text-anchor="middle" class="annotation">↔ C1↔C2↔C3↔C4 全互联 (local)</text>
+    <g class="hostconn">
+      <line x1="585" y1="782" x2="585" y2="798"/>
+      <line x1="645" y1="782" x2="645" y2="798"/>
+      <line x1="705" y1="782" x2="705" y2="798"/>
+      <line x1="765" y1="782" x2="765" y2="798"/>
+    </g>
+    <g transform="translate(570, 798)">
+      <rect x="0" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="15" y="10" text-anchor="middle" class="host">C1h1</text>
+      <rect x="60" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="75" y="10" text-anchor="middle" class="host">C2h1</text>
+      <rect x="120" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="135" y="10" text-anchor="middle" class="host">C3h1</text>
+      <rect x="180" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="195" y="10" text-anchor="middle" class="host">C4h1</text>
+    </g>
+    <g class="hostconn">
+      <line x1="585" y1="812" x2="585" y2="828"/>
+      <line x1="645" y1="812" x2="645" y2="828"/>
+      <line x1="705" y1="812" x2="705" y2="828"/>
+      <line x1="765" y1="812" x2="765" y2="828"/>
+    </g>
+    <g transform="translate(570, 828)">
+      <rect x="0" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="15" y="10" text-anchor="middle" class="host">C1h2</text>
+      <rect x="60" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="75" y="10" text-anchor="middle" class="host">C2h2</text>
+      <rect x="120" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="135" y="10" text-anchor="middle" class="host">C3h2</text>
+      <rect x="180" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22dee" stroke-width="1"/>
+      <text x="195" y="10" text-anchor="middle" class="host">C4h2</text>
+    </g>
+    <text x="640" y="865" text-anchor="middle" class="annotation">↔ C1↔C2↔C3↔C4 全互联 (local) · 每 router 接 2 host</text>
   </g>
 
   <!-- Group D (left) -->
   <g>
     <rect x="140" y="410" width="300" height="180" rx="14" class="groupbox"/>
-    <text x="290" y="435" text-anchor="middle" class="grouptitle">GROUP D</text>
-    <text x="290" y="453" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU</text>
-    <g transform="translate(175, 475)">
-      <rect x="0" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="25" y="14" text-anchor="middle" class="router">D1</text>
-      <text x="25" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="60" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="85" y="14" text-anchor="middle" class="router">D2</text>
-      <text x="85" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="120" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="145" y="14" text-anchor="middle" class="router">D3</text>
-      <text x="145" y="27" text-anchor="middle" class="routersub">router</text>
-      <rect x="180" y="0" width="50" height="34" rx="4" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
-      <text x="205" y="14" text-anchor="middle" class="router">D4</text>
-      <text x="205" y="27" text-anchor="middle" class="routersub">router</text>
+    <text x="290" y="430" text-anchor="middle" class="grouptitle">GROUP D</text>
+    <text x="290" y="446" text-anchor="middle" class="groupsub">a=4 routers · 8 hosts · 64 GPU · 8p/router</text>
+    <g transform="translate(210, 458)">
+      <rect x="0" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="25" y="11" text-anchor="middle" class="router">D1</text>
+      <text x="25" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="60" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="85" y="11" text-anchor="middle" class="router">D2</text>
+      <text x="85" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="120" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="145" y="11" text-anchor="middle" class="router">D3</text>
+      <text x="145" y="20" text-anchor="middle" class="routersub">router</text>
+      <rect x="180" y="0" width="50" height="24" rx="3" fill="#0b3b5e" stroke="#67e8f9" stroke-width="1.5"/>
+      <text x="205" y="11" text-anchor="middle" class="router">D4</text>
+      <text x="205" y="20" text-anchor="middle" class="routersub">router</text>
     </g>
-    <text x="290" y="565" text-anchor="middle" class="annotation">↔ D1↔D2↔D3↔D4 全互联 (local)</text>
+    <g class="hostconn">
+      <line x1="235" y1="482" x2="235" y2="498"/>
+      <line x1="295" y1="482" x2="295" y2="498"/>
+      <line x1="355" y1="482" x2="355" y2="498"/>
+      <line x1="415" y1="482" x2="415" y2="498"/>
+    </g>
+    <g transform="translate(220, 498)">
+      <rect x="0" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="15" y="10" text-anchor="middle" class="host">D1h1</text>
+      <rect x="60" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="75" y="10" text-anchor="middle" class="host">D2h1</text>
+      <rect x="120" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="135" y="10" text-anchor="middle" class="host">D3h1</text>
+      <rect x="180" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="195" y="10" text-anchor="middle" class="host">D4h1</text>
+    </g>
+    <g class="hostconn">
+      <line x1="235" y1="512" x2="235" y2="528"/>
+      <line x1="295" y1="512" x2="295" y2="528"/>
+      <line x1="355" y1="512" x2="355" y2="528"/>
+      <line x1="415" y1="512" x2="415" y2="528"/>
+    </g>
+    <g transform="translate(220, 528)">
+      <rect x="0" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="15" y="10" text-anchor="middle" class="host">D1h2</text>
+      <rect x="60" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="75" y="10" text-anchor="middle" class="host">D2h2</text>
+      <rect x="120" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="135" y="10" text-anchor="middle" class="host">D3h2</text>
+      <rect x="180" y="0" width="30" height="14" rx="2" fill="#0e3a4a" stroke="#22d3ee" stroke-width="1"/>
+      <text x="195" y="10" text-anchor="middle" class="host">D4h2</text>
+    </g>
+    <text x="290" y="565" text-anchor="middle" class="annotation">↔ D1↔D2↔D3↔D4 全互联 (local) · 每 router 接 2 host</text>
   </g>
 
-  <!-- ============ 6 GROUP-PAIR CONNECTIONS (bezier curves, 1 crossing) ============ -->
+  <!-- ============ 6 GROUP-PAIR CONNECTIONS (with bandwidth labels) ============ -->
   <g stroke="#f59e0b" stroke-width="3.5" fill="none">
-    <!-- A↔B perimeter top-right -->
+    <!-- A↔B -->
     <path d="M 790,200 Q 890,250 990,410" marker-end="url(#arrowOrange)"/>
-    <text x="850" y="285" class="pairlabel">A↔B ×4</text>
-
-    <!-- A↔D perimeter top-left -->
+    <!-- A↔D -->
     <path d="M 490,200 Q 390,250 290,410" marker-end="url(#arrowOrange)"/>
-    <text x="385" y="295" class="pairlabel">A↔D ×4</text>
-
-    <!-- B↔C perimeter bottom-right -->
+    <!-- B↔C -->
     <path d="M 990,590 Q 890,740 790,800" marker-end="url(#arrowOrange)"/>
-    <text x="850" y="730" class="pairlabel">B↔C ×4</text>
-
-    <!-- C↔D perimeter bottom-left -->
+    <!-- C↔D -->
     <path d="M 490,800 Q 390,740 290,590" marker-end="url(#arrowOrange)"/>
-    <text x="385" y="730" class="pairlabel">C↔D ×4</text>
-
-    <!-- A↔C diagonal (slight left curve) -->
-    <path d="M 640,290 Q 540,500 640,710" marker-end="url(#arrowOrange)" stroke-dasharray="2 0"/>
-    <text x="555" y="475" class="pairlabel">A↔C ×4</text>
-
-    <!-- B↔D diagonal (slight up curve) -->
-    <path d="M 840,500 Q 640,300 440,500" marker-end="url(#arrowOrange)" stroke-dasharray="2 0"/>
-    <text x="640" y="290" class="pairlabel">B↔D ×4</text>
+    <!-- A↔C diagonal -->
+    <path d="M 640,290 Q 540,500 640,710" marker-end="url(#arrowOrange)"/>
+    <!-- B↔D diagonal -->
+    <path d="M 840,500 Q 640,300 440,500" marker-end="url(#arrowOrange)"/>
+  </g>
+  <!-- Pair labels with bandwidth -->
+  <g>
+    <text x="850" y="282" class="pairlabel">A↔B</text>
+    <text x="850" y="296" class="bwlabel">4×200G = 800G</text>
+    <text x="385" y="282" class="pairlabel">A↔D</text>
+    <text x="385" y="296" class="bwlabel">4×200G = 800G</text>
+    <text x="850" y="722" class="pairlabel">B↔C</text>
+    <text x="850" y="736" class="bwlabel">4×200G = 800G</text>
+    <text x="385" y="722" class="pairlabel">C↔D</text>
+    <text x="385" y="736" class="bwlabel">4×200G = 800G</text>
+    <text x="555" y="472" class="pairlabel">A↔C</text>
+    <text x="555" y="486" class="bwlabel">4×200G = 800G</text>
+    <text x="640" y="285" class="pairlabel">B↔D</text>
+    <text x="640" y="299" class="bwlabel">4×200G = 800G</text>
   </g>
 
   <!-- Crossing indicator (A↔C × B↔D) -->
@@ -156,9 +298,9 @@
     <text x="610" y="445" class="annotation">↕ 唯一交叉点</text>
   </g>
 
-  <!-- ============ RIGHT SIDE: Group pair matrix (top-right) ============ -->
+  <!-- ============ RIGHT SIDE: Connection matrix + Port model ============ -->
   <g id="matrix">
-    <rect x="970" y="90" width="290" height="300" rx="8" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <rect x="970" y="90" width="290" height="300" rx="8" fill="#082f49" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="6 4"/>
     <text x="990" y="115" class="legendtitle">// CONNECTION MATRIX</text>
     <text x="990" y="132" class="annotation">每格 = 两 group 之间的 global link 数</text>
 
@@ -210,9 +352,57 @@
     </g>
 
     <text x="990" y="320" class="annotation">→ 对角线 = 同 group (无 global link)</text>
-    <text x="990" y="338" class="annotation">→ 非对角 = 不同 group 间 link 数</text>
+    <text x="990" y="338" class="annotation">→ 每格 4 link = a (router 数/group)</text>
     <text x="990" y="356" class="annotation hl">★ 6 个非对角格全为 4 → 全互联</text>
     <text x="990" y="374" class="annotation">总和 = 4 × 6 = 24 global link</text>
+  </g>
+
+  <!-- ============ PORT MODEL + BANDWIDTH panel (right side, below matrix) ============ -->
+  <g id="portmodel">
+    <rect x="970" y="410" width="290" height="380" rx="8" fill="#082f49" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="990" y="435" class="legendtitle">// PORT MODEL &amp; BANDWIDTH</text>
+
+    <!-- Per-router port breakdown -->
+    <text x="990" y="460" class="legendtitle">每 router 端口 (a=4, p=4, h=2):</text>
+    <g transform="translate(990, 478)">
+      <text x="0" y="0" class="annotation">· Local (同 group router):</text>
+      <text x="220" y="0" class="portpill">a-1 = 3 端口</text>
+      <text x="0" y="18" class="annotation">· Global (跨 group):</text>
+      <text x="220" y="18" class="portpill">p-1 = 3 端口</text>
+      <text x="0" y="36" class="annotation">· Host (计算节点):</text>
+      <text x="220" y="36" class="portpill">h = 2 端口</text>
+      <text x="0" y="58" class="annotation hl">· 已用:</text>
+      <text x="220" y="58" class="annotation hl">8 端口</text>
+    </g>
+
+    <!-- Utilization -->
+    <line x1="990" y1="552" x2="1240" y2="552" stroke="#0ea5e9" stroke-width="0.5"/>
+    <text x="990" y="572" class="legendtitle">交换机端口利用率:</text>
+    <g transform="translate(990, 590)">
+      <text x="0" y="0" class="annotation">· 16-port switch:</text>
+      <text x="220" y="0" class="portpill">8/16 = 50%</text>
+      <text x="0" y="18" class="annotation">· 32-port switch:</text>
+      <text x="220" y="18" class="portpill">8/32 = 25%</text>
+      <text x="0" y="36" class="annotation">· 64-port switch:</text>
+      <text x="220" y="36" class="portpill">8/64 = 12.5%</text>
+      <text x="0" y="58" class="annotation hl">★ 教学 a=4 → 50% on 16p</text>
+    </g>
+
+    <!-- Bandwidth -->
+    <line x1="990" y1="664" x2="1240" y2="664" stroke="#0ea5e9" stroke-width="0.5"/>
+    <text x="990" y="684" class="legendtitle">带宽 (假设 HDR 200G/link):</text>
+    <g transform="translate(990, 702)">
+      <text x="0" y="0" class="annotation">· 单 link:</text>
+      <text x="220" y="0" class="bwlabel">200 Gbps</text>
+      <text x="0" y="18" class="annotation">· Group pair 聚合:</text>
+      <text x="220" y="18" class="bwlabel">4 × 200G = 800G</text>
+      <text x="0" y="36" class="annotation">· Per router 聚合:</text>
+      <text x="220" y="36" class="bwlabel">8 × 200G = 1.6T</text>
+      <text x="0" y="54" class="annotation">· 全 cluster 24 global link:</text>
+      <text x="220" y="54" class="bwlabel">24 × 200G = 4.8T</text>
+    </g>
+
+    <text x="990" y="775" class="annotation hl">真实 Slingshot: a=16, p=32, h=8</text>
   </g>
 
   <!-- ============ BOTTOM: Real-world reference ============ -->
