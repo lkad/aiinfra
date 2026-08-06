@@ -325,7 +325,7 @@
       <text x="20" y="114" font-size="10" fill="#1e293b">· 有 Dragonfly 路由芯片支持</text>
 
       <text x="20" y="142" font-size="10" font-weight="700" fill="#1e293b">代表:</text>
-      <text x="20" y="166" font-size="10" fill="#1e293b">· DOE 超算 (Summit, Frontier)</text>
+      <text x="20" y="166" font-size="10" fill="#1e293b">· DOE 超算 (Perlmutter 等)</text>
       <text x="20" y="182" font-size="10" fill="#1e293b">· Mellanox Quantum-2 原生支持</text>
 
       <text x="20" y="210" font-size="10" fill="#92400e" font-style="italic">→ 极致带宽但运维复杂</text>

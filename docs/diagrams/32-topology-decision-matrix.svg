@@ -229,7 +229,7 @@
     </g>
 
     <g transform="translate(680, 0)">
-      <text x="10" y="50" font-size="10" fill="#1e293b">· DOE 超算 (Summit, Frontier)</text>
+      <text x="10" y="50" font-size="10" fill="#1e293b">· DOE 超算 (Perlmutter 等)</text>
       <text x="10" y="66" font-size="10" fill="#1e293b">· NCCL 需手动配置 (非默认)</text>
       <text x="10" y="82" font-size="10" fill="#1e293b">· Mellanox Quantum-2 原生支持</text>
       <text x="10" y="98" font-size="10" fill="#1e293b">· 国内国超 / 鹏城主选</text>

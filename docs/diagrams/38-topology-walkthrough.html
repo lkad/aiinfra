@@ -189,7 +189,7 @@
       <text x="300" y="32" text-anchor="middle" class="label hl">RAIL-OPTIMIZED FAT-TREE</text>
       <text x="300" y="46" text-anchor="middle" class="sublabel">NVIDIA / DGX SuperPOD 风格</text>
       <text x="900" y="32" text-anchor="middle" class="label hl" style="fill:#f59e0b">DRAGONFLY+</text>
-      <text x="900" y="46" text-anchor="middle" class="sublabel">Cray Slingshot 风格 (AMD 用)</text>
+      <text x="900" y="46" text-anchor="middle" class="sublabel">Cray Slingshot 风格 (HPC 多用)</text>
       <line x1="600" y1="60" x2="600" y2="730" stroke="#0c4a6e" stroke-width="1" stroke-dasharray="4 4"/>
 
       <!-- ============ FAT-TREE SIDE ============ -->
@@ -448,7 +448,7 @@
           <text x="0" y="0" class="annotation">16 group, 16×15/2 = 120 group pair</text>
           <text x="0" y="18" class="err">120 × 4 link = 480 global line (12:1 oversub)</text>
           <text x="0" y="36" class="err">100% RDMA · 跨 group 12:1 不会消失</text>
-          <text x="0" y="58" class="dim">Slingshot 真实部署 (Frontier/Aurora):</text>
+          <text x="0" y="58" class="dim">Slingshot 实际部署 (HPC):</text>
           <text x="0" y="74" class="dim">a=16, p=32, ~254 host/router</text>
         </g>
       </g>
@@ -497,7 +497,7 @@
         <table>
           <tr><th></th><th>左: Rail-Optimized Fat-Tree</th><th>右: Dragonfly+</th></tr>
           <tr><td>代表厂商</td><td class="ok">NVIDIA (DGX SuperPOD)</td><td class="warn">HPE Cray (Slingshot)</td></tr>
-          <tr><td>代表系统</td><td class="ok">Meta 24K+, 字节/阿里/腾讯 AI 集群</td><td class="warn">Frontier, Aurora (AMD GPU)</td></tr>
+          <tr><td>代表系统</td><td class="ok">Meta 24K+, 字节/阿里/腾讯 AI 集群</td><td class="warn">HPC 集群 (Perlmutter 等)</td></tr>
           <tr><td>核心特性</td><td>NVLink Switch 扩 NVLink 域 + 1:1 InfiniBand spine</td><td>Slingshot 通用网络, 全互联 group</td></tr>
           <tr><td>GPU 厂商</td><td>仅 NVIDIA</td><td>AMD (Inf. Fabric), NVIDIA 也可</td></tr>
         </table>
@@ -903,7 +903,7 @@ vs 64 GPU DF+ 50 Gbps → 24% 改善 (因为 group 大了, oversub 略缓)</pre>
           <tr><td>有效 BW / GPU</td><td class="ok">6.2 TB/s</td><td class="err">69 Gbps</td><td><span class="hl">~90×</span></td></tr>
           <tr><td>交换节点数</td><td>128 NVL + 128 spine ≈ 256</td><td>64 router</td><td>FT 4×</td></tr>
           <tr><td>成本 (估)</td><td>$10M+ (NVL Switch 贵)</td><td>$3-5M (商用 QM9700)</td><td>DF+ 便宜</td></tr>
-          <tr><td>代表系统</td><td>DGX SuperPOD, Meta 24K</td><td>Frontier, Aurora</td><td>-</td></tr>
+          <tr><td>代表系统</td><td>DGX SuperPOD, Meta 24K</td><td>Perlmutter (HPC)</td><td>-</td></tr>
         </table>
 
         <h3>真实部署参考</h3>
@@ -912,8 +912,7 @@ vs 64 GPU DF+ 50 Gbps → 24% 改善 (因为 group 大了, oversub 略缓)</pre>
           <tr><td>Meta 训练集群</td><td>24,576</td><td>Fat-Tree rail-opt</td><td>NVIDIA H100</td></tr>
           <tr><td>NVIDIA DGX SuperPOD</td><td>1,016 (单 superpod)</td><td>Fat-Tree rail-opt</td><td>NVIDIA H100</td></tr>
           <tr><td>字节 / 阿里 / 腾讯</td><td>10,000+</td><td>Fat-Tree rail-opt</td><td>NVIDIA H100/H200</td></tr>
-          <tr><td>Frontier</td><td>9,408 节点 × 4</td><td>Dragonfly+ (Slingshot)</td><td>AMD MI250X</td></tr>
-          <tr><td>Aurora</td><td>10,000+ 节点 × 6</td><td>Dragonfly+ (Slingshot)</td><td>Intel PVC</td></tr>
+          <tr><td>Perlmutter (LBNL)</td><td>6,000+</td><td>Dragonfly+ (Slingshot)</td><td>NVIDIA A100</td></tr>
         </table>`
     },
     {
@@ -1008,8 +1007,8 @@ $ NCCL_DEBUG=INFO python train.py  # 看 NCCL 选了哪些 path
 $ NCCL_DEBUG=VERSION                # NCCL 版本 + 算法
 $ nccl-tests/build/all_reduce_perf  # benchmark</pre>
 
-        <h3>Q9: 跟 Frontier / Aurora 比, 我们的优势?</h3>
-        <p><span class="ok">A</span>: 我们用 NVIDIA GPU + NVLink Switch, AI 训练 step time 比 Frontier/Aurora (AMD + Slingshot) 快 1.5-2 个数量级。代价是交换机成本高 ~3-6×, 但 GPU 时长成本是交换机的 100×, 整体 TCO 仍低。</p>
+        <h3>Q9: 跟 Slingshot (HPC) 集群比, 我们的优势?</h3>
+        <p><span class="ok">A</span>: 我们用 NVIDIA GPU + NVLink Switch, AI 训练 step time 比 Slingshot (HPC 集群) 快 1.5-2 个数量级。代价是交换机成本高 ~3-6×, 但 GPU 时长成本是交换机的 100×, 整体 TCO 仍低。</p>
 
         <h3>Q10: 推理集群和训练集群网络一样吗?</h3>
         <p><span class="ok">A</span>: 推理流量是点对点 burst, 不需要 NCCL collective。可以更便宜: 用普通 fat-tree (无 NVLink Switch), 跨 host 走通用 IB, 整体成本降 50%+。NVIDIA L40S / H100 PCIe 推理卡都这么部署。</p>

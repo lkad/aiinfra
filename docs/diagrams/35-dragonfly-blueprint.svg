@@ -461,9 +461,9 @@
       <text x="0" y="32" class="annotation">· ~254 hosts/router (本图 2)</text>
       <text x="0" y="48" class="annotation">· 几十-几百 group (本图 4)</text>
       <text x="0" y="64" class="annotation">· per-router: 15+31+8 = 54 ports</text>
-      <text x="0" y="84" class="annotation hl">代表系统:</text>
-      <text x="0" y="100" class="annotation">Frontier / Aurora</text>
-      <text x="0" y="116" class="annotation">Perlmutter / NREL</text>
+      <text x="0" y="84" class="annotation hl">真实部署:</text>
+      <text x="0" y="100" class="annotation">多用于 HPC 流量均匀场景</text>
+      <text x="0" y="116" class="annotation">(非 NVIDIA AI 训练默认)</text>
     </g>
   </g>
 

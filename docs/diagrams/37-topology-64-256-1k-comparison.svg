@@ -501,8 +501,8 @@
     <text x="1180" y="1696" class="annotation">代价: 交换机数量多 ~3-6× (NVLink Switch 贵)</text>
     <text x="1180" y="1714" class="annotation hl">→ NVIDIA AI 集群一律选 Fat-Tree</text>
     <text x="1180" y="1732" class="annotation">DGX SuperPOD / Meta / 国内大厂 AI 集群: 全 Fat-Tree</text>
-    <text x="1180" y="1750" class="annotation">DF+ 实际部署案例 (Slingshot 200G):</text>
-    <text x="1180" y="1768" class="annotation" style="fill:#94a3b8">Frontier / Aurora — 注: AMD GPU,无 NVLink Switch</text>
+    <text x="1180" y="1750" class="annotation">DF+ 实际部署:</text>
+    <text x="1180" y="1768" class="annotation" style="fill:#94a3b8">Perlmutter (LBNL) — NVIDIA A100 + Slingshot</text>
 
     <!-- Divider line -->
     <line x1="60" y1="1795" x2="2140" y2="1795" stroke="#0ea5e9" stroke-width="0.5"/>
