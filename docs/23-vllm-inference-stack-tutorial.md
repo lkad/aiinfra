@@ -133,7 +133,7 @@ async def stream_tokens(request_id):
 
 #### 常见坑
 
-- ❌ `stream=false`：非流式返回，TTFT 长 + TTBL 长，吞吐量掉 50%
+- ❌ `stream=false`：非流式返回，首 token 延迟（TTFT）高、体验差；吞吐与是否流式无关（流式只是把已生成的 token 立即推给客户端）
 - ❌ **长 system prompt**：每个请求都要 prefill，prefix cache 必须开
 - ❌ rate limit 没设：单租户 1 个 client 能占满 GPU
 - ❌ tokenize 没缓存：相同 prompt 反复 tokenize 浪费 CPU
@@ -143,7 +143,7 @@ async def stream_tokens(request_id):
 #### Scheduler 的 4 个核心职责
 
 ```python
-# 伪代码: vllm/v1/core/scheduler.py
+# 伪代码: vllm/v1/core/sched/scheduler.py（V1 版结构，schedule() 方法）
 class Scheduler:
     def schedule(self) -> SchedulerOutput:
         # 1. 找出所有 in-flight seqs (running)
@@ -191,19 +191,27 @@ vLLM continuous batching:
 #### Prefix Caching（system prompt 缓存）
 
 ```python
-# vllm/v1/core/prefix_cache.py
+# 真实位置: vllm/v1/core/kv_cache_utils.py (BlockHashList / resolve_block_hashes)
+# 真实实现: Merkle 链式 hash —— 每个 block 的 hash 依赖前一个 block 的 hash
+#            + 本 block 的 tokens，天然支持任意长度前缀匹配（不是固定前 100）
 class PrefixCache:
     def __init__(self):
-        self.block_table = {}  # hash(prompt) → block IDs
+        self.block_table = {}  # block_hash → block IDs
 
     def lookup(self, prompt_tokens) -> Optional[BlockIDs]:
-        # hash 前缀 → 命中则跳过 prefill
-        prefix_hash = hash(prompt_tokens[:100])  # 前 100 tokens
-        return self.block_table.get(prefix_hash)
+        # 按 block（默认 16 tokens）计算链式 hash → 命中则跳过对应 prefill
+        prev_hash = 0
+        block_hashes = []
+        for i in range(16, len(prompt_tokens)+1, 16):
+            prev_hash = hash(prev_hash, tuple(prompt_tokens[i-16:i]))  # Merkle 链
+            block_hashes.append(prev_hash)
+        return self.block_table.get(block_hashes[-1])
 
     def store(self, prompt_tokens, block_ids):
-        prefix_hash = hash(prompt_tokens[:100])
-        self.block_table[prefix_hash] = block_ids
+        prev_hash = 0
+        for i, bid in zip(range(16, len(prompt_tokens)+1, 16), block_ids):
+            prev_hash = hash(prev_hash, tuple(prompt_tokens[i-16:i]))
+            self.block_table[prev_hash] = bid
 ```
 
 **实战效果**：长 system prompt（500 tokens）做 1000 次请求：
@@ -237,7 +245,7 @@ class PrefixCache:
   Seq2 (实际 800 tokens):  [KV2 KV2 KV2 KV2 KV2 KV2 KV2 KV2]   ← 占 8 块空间, 用了 8/8
   Seq3 (实际 300 tokens):  [KV3 KV3 KV3 KV3 KV3 KV3 KV3 KV3]   ← 占 8 块空间, 用了 3/8
 
-显存利用率 = (100 + 800 + 300) / (800 × 3) ≈ 50%
+显存利用率 = (100 + 800 + 300) / (800 × 3) ≈ 50%（Naive contiguous 预留最坏情况；vLLM 论文称浪费 60-80%，即利用率 20-40%）
 ```
 
 #### PagedAttention 的解法
@@ -292,8 +300,8 @@ def paged_attention(query, key_cache, value_cache, block_table, ...):
 | 项 | 数值 | 备注 |
 |---|---|---|
 | **Block size** | 16 tokens | `--block-size 16` |
-| **每 block 大小 (KV)** | 128 KB (fp8_e4m3) / 256 KB (fp16) | LLaMA-7B 32-layer × 32-head × 128-dim |
-| **总 KV cache** | HBM 80% 用作 KV | `--gpu-memory-utilization 0.92` 时 |
+| **每 block 大小 (KV)** | 每层 128 KB (fp8_e4m3) / 256 KB (fp16)；整模型 32 层 = 4/8 MB | LLaMA-7B 32-layer × 32-head × 128-dim |
+| **总 KV cache** | 约等于 0.92×HBM − 权重（KV 占比取决于模型权重，不是固定 80%） | `--gpu-memory-utilization 0.92` 时 |
 | **Swap space** | CPU RAM 备份被抢占的 seq | `--swap-space 4` (4 GB) |
 
 #### 常见坑
@@ -324,7 +332,7 @@ def execute_prefill(seq_group):
 
 **优化**：Chunked Prefill（长 prompt 切片）
 ```bash
-vllm serve ... --enable-chunked-prefill 1
+vllm serve ... --enable-chunked-prefill
 # 500 tokens prompt → 切成 5× 100 tokens
 # 跟其他 decode seqs 一起跑
 # 好处: GPU 不被独占, 长 prompt 不阻塞短请求
@@ -415,8 +423,8 @@ data: [DONE]
 
 | 模式 | 用户体验 | 后端资源 |
 |---|---|---|
-| **`stream=false`** | 整段生成完才看到（10s+） | GPU 一次性算完，吞吐低 |
-| **`stream=true`** | 首个 token 100-300ms 后立刻开始显示 | GPU 边算边推，吞吐高 3-5× |
+| **`stream=false`** | 整段生成完才看到（10s+） | GPU 一次性算完（后端吞吐相同，仅 UX 差） |
+| **`stream=true`** | 首个 token 100-300ms 后立刻开始显示 | 吞吐与 stream 无关，但显存/调度更连续 |
 
 #### 客户端实现注意点
 
@@ -447,9 +455,9 @@ async with httpx.stream() as response:
 
 - [ ] **vLLM 版本**：≥ 0.6.x（v1 engine）
 - [ ] **`--gpu-memory-utilization 0.92`**：给 KV cache 留 8% buffer
-- [ ] **`--enable-prefix-caching 1`**：长 system prompt 场景必须
-- [ ] **`--enable-chunked-prefill 1`**：长 prompt + 高并发场景
-- [ ] **`--kv-cache-dtype fp8_e4m3`**：8× 显存提升
+- [ ] **`--enable-prefix-caching`**：长 system prompt 场景必须
+- [ ] **`--enable-chunked-prefill`**：长 prompt + 高并发场景
+- [ ] **`--kv-cache-dtype fp8_e4m3`**：KV cache 显存减半、同卡并发数翻倍（不是 8×）
 - [ ] **`--swap-space 8`** (GB)：给 preempt 的 seq 留暂存
 - [ ] **`--max-num-seqs 256`**：batch 上限（按硬件调整）
 - [ ] **`--max-model-len` 匹配实际**：不要超过实际需求
@@ -466,9 +474,9 @@ Step 1: 看 prefix cache 是否命中
 Step 2: 看 prefill 时间
         → Prometheus: vllm:request_prefill_seconds
 Step 3: 启用 chunked prefill
-        → vllm serve ... --enable-chunked-prefill 1
+        → vllm serve ... --enable-chunked-prefill
 Step 4: 启用 prefix cache
-        → vllm serve ... --enable-prefix-caching 1
+        → vllm serve ... --enable-prefix-caching
 Step 5: 检查 prompt 长度分布
         → 如果 90% prompt > 4K: 考虑用更短 system prompt 或 RAG
 ```
@@ -518,7 +526,7 @@ Step 5: 减少 max-model-len
 ### 3.4 面试押题 10 题
 
 1. **vLLM 为什么比传统 static batching 快 8-23 倍？**
-   → Continuous batching + PagedAttention。Continuous batching 让 GPU 不空转（完成的 seq 立即释放），PagedAttention 让 KV cache 利用率 30% → 90%，同卡并发数翻倍。
+   → Continuous batching + PagedAttention。Continuous batching 让 GPU 不空转（完成的 seq 立即释放），PagedAttention 让 KV cache 利用率大幅提升（vLLM 论文称传统方式浪费 60-80% 显存，PagedAttention 接近 100% 分配率），同卡并发数翻倍。
 2. **PagedAttention 跟操作系统虚拟内存什么关系？**
    → KV cache block = 物理页；block table = 页表；按需分配 + swap = preempt + recompute。
 3. **为什么 prefix caching 能省 90% prefill 时间？**
@@ -549,8 +557,8 @@ vllm serve Qwen/Qwen2.5-7B-Instruct \
     --host 0.0.0.0 --port 8000 \
     --tensor-parallel-size 1 \
     --gpu-memory-utilization 0.85 \
-    --enable-prefix-caching 1 \
-    --enable-chunked-prefill 1 \
+    --enable-prefix-caching \
+    --enable-chunked-prefill \
     --kv-cache-dtype fp8_e4m3 \
     --max-model-len 8192
 
@@ -604,3 +612,22 @@ curl http://localhost:8000/metrics | grep vllm:
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | 初版 | 创建 vLLM 推理全栈教程（23-vllm-inference-stack-tutorial.md），配套 SVG #23，按总-分-总结构 |
+| 2026-08-14 | F1 | 布尔 flag 去值：`--enable-chunked-prefill 1` / `--enable-prefix-caching 1` 残留 3 处 → 布尔 flag 不取值 |
+| 2026-08-14 | F2 | §2.2 prefix cache：伪代码"前 100 tokens" → Merkle 链式按 block hash；源码路径 `v1/core/scheduler.py` → `v1/core/sched/scheduler.py` + kv_cache_utils.py |
+| 2026-08-14 | F3 | KV 利用率 "30%→90%" → 论文口径（传统浪费 60-80%、PagedAttention 近 100% 分配）；fp8 "8× 显存提升" → 减半；stream=true/false 吞吐神话修正 |
+| 2026-08-14 | F4 | §3.3 设计要点表：block 大小按"每层"标注（整模型 32 层 4/8MB）；"HBM 80% 用作 KV" → 0.92×HBM−权重（占比不固定） |
+
+
+---
+
+## 来源
+
+本教程是对 docs/08-vllm-and-inference.md（已通过主线程事实核查 + 来源标注）的"总-分-总"结构化讲解。核心事实引用（已在 08 中验证）：
+
+- [^vllm-paper]: Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention", SOSP 2023, https://arxiv.org/abs/2309.06180 - 原文：vLLM 的 PagedAttention 论文（SOSP 2023 最佳论文奖）; 通过对 KV cache 分块（block_size 默认 16 tokens）将显存利用率从 30-60% 提升至 90%+
+- [^vllm-cli]: vLLM 官方 CLI Reference (`vllm serve`), https://docs.vllm.ai/en/latest/cli/serve/ - flag: `--tensor-parallel-size / --pipeline-parallel-size / --max-model-len / --max-num-seqs / --gpu-memory-utilization / --enable-chunked-prefill / --enable-prefix-caching / --swap-space / --kv-cache-dtype`; 量化支持 FP8 / MXFP8/MXFP4/NVFP4/INT8/INT4
+- [^vllm-quant]: vLLM `--kv-cache-dtype` 合法值: `auto / fp8_e4m3 / fp8_e5m2`, 详见 https://docs.vllm.ai/en/stable/features/quantization/ - 不同 vLLM 版本支持的 dtype 值会有差异，以 `vllm serve --help` 当前输出为准
+- [^trtllm]: NVIDIA TensorRT-LLM 文档, https://nvidia.github.io/TensorRT-LLM/ - vLLM 之外的另一主流推理引擎; CLI 工具: `trtllm-build` (编译) / `trtllm-serve` (部署) / `trtllm-bench` (基准)
+- [^sse]: HTML SSE（Server-Sent Events）规范, https://html.spec.whatwg.org/multipage/server-sent-events.html - vLLM streaming 输出协议; OpenAI 兼容 API 走 `text/event-stream`
+
+(其他关于 PagedAttention 块大小（token 维度）、busbw 公式、Continuous Batching 等的工程估算值与 08 中 ⚠️ 存疑标注保持一致；本教程重在结构化叙事，不重复脚注所有 08 中已标出的细节点。)

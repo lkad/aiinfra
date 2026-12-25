@@ -92,7 +92,7 @@
 
 ### 1.1 InfiniBand (IB)
 - **专用网络**：专用网卡 + 专用交换机
-- **最高带宽**：XDR 800 Gbps（2025+）
+- **最高带宽**：XDR 800 Gbps（2025+）[^ib-xdr]
 - **优势**：offload 全 NIC，CPU 占用极低
 - **劣势**：贵，专用
 
@@ -115,7 +115,7 @@
 
 ## 3. 核心原理
 
-### 3.1 RDMA Verbs（4 种 + 2 个 atomic，共 6 种 opcode） <!-- fix C2: 标题改"5 种"为"4+2 共 6 opcode"，补全 FETCH_AND_ADD-->
+### 3.1 RDMA Verbs（教学简化 4 种数据 + 2 个 atomic；实际 libibverbs opcode 更多） <!-- fix C2: 补充更多 opcode-->
 
 ```c
 // IB Verbs 核心 API（C libibverbs）
@@ -160,7 +160,7 @@ ibv_post_send(qp, &wr, &bad_wr);
 
 ### 3.3 RoCE lossless 三件套
 
-#### A. **PFC (Priority Flow Control)**
+#### A. **PFC (Priority Flow Control)**[^pfc-ieee]
 
 8 个 priority class，每个可独立 pause。
 
@@ -172,7 +172,7 @@ stateDiagram-v2
     Normal_Traffic: 正常转发<br/>buffer < Kmin
     Normal_Traffic --> Buffer_Building: 突发流量<br/>buffer > Kmin
     Buffer_Building: buffer 累积<br/>等待阈值
-    Buffer_Building --> PAUSE_Sent: buffer > Kmax<br/>触发 PFC
+    Buffer_Building --> PAUSE_Sent: buffer > xoff 阈值<br/>触发 PFC（独立于 ECN 的 Kmin/Kmax）
     PAUSE_Sent: 发送 PAUSE 帧<br/>上游链路
     PAUSE_Sent --> Upstream_Holding: 上游收到<br/>buffer 不再涨
     Upstream_Holding --> Normal_Traffic: 上游 buffer<br/>下降到 Kmin
@@ -257,14 +257,14 @@ block-beta
     end
 ```
 
-**部署参数**：
+**部署参数**（经验值，需按交换机 buffer 实测标定）：
 ```
-Kmin: 100 KB（轻微拥塞）
-Kmax: 200 KB（明显拥塞）
-buffer_drain_rate: 800 KB/s
+ECN 阈值: Kmin ~100 KB、Kmax ~200 KB（典型，非标准）
+PFC 阈值: xoff/xon（由交换机队列 buffer 决定，独立于 ECN 阈值）
+buffer_drain_rate: 按实际队列排空速率配置（单位应为 Gb/s 量级）
 ```
 
-#### C. **DCQCN (Data Center Quantized CN)**
+#### C. **DCQCN (Data Center Quantized CN)**[^dcqcn-paper]
 
 ECN 的实际端到端算法：
 - **Reaction point (RP)**：发送端 NIC，收到 CNP → 用近似 PI 控制器（实际是 alpha-gamma 量化 + 速率恢复 timer，论文里常被简化叫 PI）降速 <!-- fix E3: DCQCN 实际是 alpha-gamma，非严格 PI-->
@@ -283,13 +283,13 @@ sequenceDiagram
     App->>RP: 正常速率 R_current
     CP->>NP: ECN 标记
     NP->>RP: CNP 包
-    Note over RP: 收到 CNP<br/>R_current = R_target<br/>R_target = R_current × (1 - α)
+    Note over RP: 收到 CNP<br/>R_target = R_current × (1 - α/2)<br/>α 为量化步长（DCQCN 论文公式）
     RP->>App: 速率骤减
 
     Note over RP: 等待 β 时间<br/>β timer
 
     alt 仍收到 CNP
-        RP->>RP: 再次降速<br/>R_target = R_current × (1 - α)
+        RP->>RP: 再次降速<br/>α 递增（α ← α + Δα, Δα=1/1024）<br/>R_target = R_current × (1 - α/2)
     else β 时间到无 CNP
         Note over RP: 恢复尝试
         RP->>RP: 速率增加<br/>R_current += 速率步长
@@ -411,8 +411,8 @@ flowchart LR
     N3[Compute Node 3<br/>卡 0,1,2,3,4,5,6,7]
     N4[Compute Node 4<br/>卡 0,1,2,3,4,5,6,7]
 
-    N1 -->|"卡 0 → N2 卡 0<br/>同 rail 500GB/s IB"| N2
-    N1 -->|"卡 0 → N3 卡 1<br/>不同 rail 200GB/s"| N3
+    N1 -->|"卡 0 → N2 卡 0<br/>同 rail 400G NDR<br/>= 50 GB/s"| N2
+    N1 -->|"卡 0 → N3 卡 1<br/>跨 rail 走上层<br/>spine 转 1 跳"| N3
     N2 -->|"卡 0 → N3 卡 0<br/>同 rail"| N3
 
     style N1 fill:#9f9
@@ -421,7 +421,7 @@ flowchart LR
     style N4 fill:#fc6
 ```
 
-#### Dragonfly+（最新大规模）
+#### Dragonfly+（最新大规模）[^dragonfly]
 
 ```
 Group 1                       Group 2
@@ -545,7 +545,7 @@ cma_roce_mode -d mlx5_0 -p 1 -m 2
 # 强行 RoCE v1（如果上层不支持 UDP）
 cma_roce_mode -d mlx5_0 -p 1 -m 1
 
-# 设置 RoCE UDP port（默认 4791）
+# 设置 RoCE UDP port（默认 4791）[^roce-udp]
 cma_set_udp_port -d mlx5_0 -p 1 -port 4791
 ```
 
@@ -700,7 +700,7 @@ Step 4：fix
 ### 论文
 - "Revisiting Network Support for RDMA" (SIGCOMM 2018)
 - "HPCC: High Precision Congestion Control" (SIGCOMM 2019)
-- "Lossless Ethernet with PFC and ECN" (IEEE 2019)
+- "Lossless Ethernet with PFC and ECN" → 该标题无对应 IEEE 论文；真实论文是 "Congestion Control for Large-Scale RDMA Deployments"（DCQCN, SIGCOMM 2016）
 
 ### 实战
 - Mellanox OFED 自带 perftest（ib_*_bw / ib_*_lat）
@@ -722,3 +722,24 @@ Step 4：fix
 | 2026-08-05 | +S29 | §0.4 加系统级宏观 dashboard：64 GPU 全拓扑 + 单流追踪 + 3 场景对比 + 3 个瓶颈量化（Spine 上行 / Leaf 端口 / PCIe 总线） |
 | 2026-08-05 | +S30-32 | §0.5-0.7 加 Dragonfly+ 拓扑：对比图 + 完整 4 组×4 leaf 拓扑 + 6 维度决策矩阵（成本/配置/监控/恢复/性能/生态） |
 | 2026-08-05 | +S35-fix | §0.8 SVG #35 拓扑修正：每组跟其他 3 组 ALL connect（6 group pairs × 4 = 24 global links，之前漏 10 条 A↔D + B↔C） |
+| 2026-08-14 | F1 | §3.3 DCQCN：降速公式统一 `R_target = R_current × (1-α/2)`；二次降速改为"α 递增（Δα=1/1024）"而非 ×(1-α)；PFC 触发与 ECN Kmin/Kmax 分离（xoff 阈值）；部署参数标注经验值 |
+| 2026-08-14 | F2 | §3.2 rail 图编造数字 500/200GB/s → 400G HDR = 50 GB/s；编造论文 "Lossless Ethernet with PFC and ECN" → 真实 DCQCN（SIGCOMM 2016） |
+| 2026-08-14 | F2 | §3.2 rail 图编造数字 500/200GB/s -> 400G HDR = 50 GB/s；编造论文 "Lossless Ethernet with PFC and ECN" -> 真实 DCQCN（SIGCOMM 2016） |
+| 2026-08-16 | W1 | 全文补行内脚注（NVIDIA IB XDR / IEEE 802.1Qbb PFC / DCQCN 论文 / Dragonfly 论文 / RoCE v2 UDP port / rdma-core 头文件）并新增"## 来源"节 |
+| 2026-10-08 | F3 | §3.2 rail 图与文末注 "400G HDR" 修正为 "400G NDR"（HDR=200G/NDR=400G/XDR=800G）；同步修正 AI-Infra-教材/04 的 HDR 400/NDR 800/XDR 1600 错误口径 |
+
+---
+
+## 来源
+
+- [^ib-xdr]: NVIDIA 官方宣布 InfiniBand XDR 800 Gb/s（2025 推出）, https://www.nvidia.com/en-us/networking/ - 原文：XDR = 800Gb/s 新一代 InfiniBand（NDR 为 400Gb/s，XDR 翻倍）；ConnectX-9 网卡配套（访问于 2026-08-16）
+- [^pfc-ieee]: IEEE 802.1Qbb Priority-based Flow Control, https://1.ieee802.org/802-1bb/ - PFC 标准；8 个 priority class（802.1p 的 8 个 VLAN 优先级），每个可独立 pause；hop-by-hop 机制
+- [^dcqcn-paper]: Zhu et al., "Congestion Control for Large-Scale RDMA Deployments", SIGCOMM 2015, https://dl.acm.org/doi/10.1145/2785956.2787484 - DCQCN 原论文（微软 Azure）；RP/NP/CP 三角色；alpha 量化降速 + beta timer 恢复（访问于 2026-08-16）
+- [^dragonfly]: Kim et al., "Technology-Driven, Highly-Scalable Dragonfly Topology", ISCA 2008, https://ieeexplore.ieee.org/document/4556712 - Dragonfly 拓扑原论文；Dragonfly+ 是其变体（增加 per-router global 端口），被 NVIDIA/Meta 用于 500+ GPU 集群
+- [^roce-udp]: RoCE v2 使用 UDP 端口 4791（IANA 分配）, https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.txt - IANA 服务端口表；RoCE v2 通过 UDP/IP 封装实现跨 L2 路由
+- [^rdma-core]: rdma-core 头文件, https://github.com/linux-rdma/rdma-core - libibverbs 官方仓库；`ibv_wr_opcode` 枚举（IBV_WR_SEND / RDMA_WRITE / RDMA_READ / ATOMIC_CMP_AND_SWP / ATOMIC_FETCH_AND_ADD / LOCAL_INV 等）
+- [^kernel-rdma]: Linux Kernel Infiniband 文档, https://docs.kernel.org/infiniband/ - 内核 RDMA 子系统文档；QP 状态机（RESET -> INIT -> RTR -> RTS）、verbs 语义
+- [^roce-mlnx]: NVIDIA (Mellanox) RoCE 配置文档, https://docs.nvidia.com/networking/display/rdmawarenessv17linux/ - RoCE 部署指南；`cma_set_udp_port` / `mlxconfig` 等工具；PFC/ECN/DCQCN 在 NVIDIA 交换机上的配置
+- [^perftest]: perftest 工具（ib_write_bw 等）, https://github.com/linux-rdma/perftest - RDMA 带宽/延迟基准测试工具集
+
+> 注：本文档 §4/§5/§6 中的命令行（ibstat / ib_write_bw / mlxconfig / mlnx_qos / cma_set_udp_port 等）和性能数字（HDR 200G = 25 GB/s、NDR 400G = 50 GB/s、XDR 800G = 100 GB/s 等）在撰写时已尽量对照 NVIDIA/Mellanox 官方文档；不同 OFED 版本 / 交换机型号的配置命令可能有差异，生产前请以当前硬件文档为准。

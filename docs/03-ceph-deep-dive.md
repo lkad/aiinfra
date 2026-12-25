@@ -47,7 +47,44 @@ Ceph 是**统一的分布式存储系统**：
                           → PGs map to OSDs
 ```
 
-### 3.2 CRUSH 算法（核心）
+### 3.1.1 五个核心组件：谁管什么
+
+Ceph 集群由五类进程组成，面试常问"有哪些组件、各做什么"。用一句话记住：**OSD 存数据、MON 管状态、MGR 做监控、MDS 管文件元数据、RGW 开 S3 口**。
+
+| 组件 | 全称 | 职责 | 关键点 | 排查命令 |
+|---|---|---|---|---|
+| **OSD** | Object Storage Daemon | 真正存数据；负责复制 / 恢复 / 再平衡（backfill） | 每块盘一个 OSD；数据平面核心，最易故障 | `ceph osd status` / `ceph osd df` |
+| **MON** | Monitor | 维护集群权威状态（OSD map / PG map / CRUSH map 等）；Paxos 仲裁 | 通常 3 个（奇数）过半仲裁；**只被问地图、不参与数据读写** | `ceph mon stat` / `ceph quorum_status` |
+| **MGR** | Manager | 集群监控、dashboard、prometheus 指标、balancer 均衡 | 挂了不影响读写，但监控 / 均衡不可用 | `ceph mgr stat` / `ceph status` |
+| **MDS** | Metadata Server | **仅 CephFS 用**；管理文件元数据（目录 / 权限 / inode） | RBD 和 RGW 不需要 MDS；Luminous 起支持 active-active 多 MDS | `ceph mds stat` / `ceph fs dump` |
+| **RGW** | RADOS Gateway | 把 RADOS 暴露成 S3 / Swift 兼容对象存储 API | 本身不存数据，只是网关（数据仍在 OSD）；支持 multi-site 复制 | `radosgw-admin bucket list` |
+
+**数据路径 vs 元数据路径（架构理解的关键）**：
+
+```
+数据路径:  客户端 →(直连 OSD) 写 primary → 复制副本 → ack
+           （MON 不参与数据读写 → 横向扩展的前提）
+元数据路径: 客户端 → MON(拿地图) / MDS(CephFS 目录) / RGW(对象语义)
+```
+
+**一次写入的完整链路**（以 RGW 写 S3 对象为例）：
+
+```
+1. 客户端问 MON 要集群 map（缓存，之后不再问）
+2. RGW 收到 S3 请求 → librados 调用
+3. hash(object) → PG → CRUSH 算 OSD 集合（primary + 副本）
+4. 客户端直连 primary OSD 写入
+5. primary 并行复制到副本
+6. 全部副本 ack → 回复客户端成功
+```
+
+**常见坑**：
+- RGW 不是独立存储——它只是网关，数据还是存在 RADOS（OSD）里；
+- MDS 只服务 CephFS——RBD / RGW 不经过 MDS；
+- MON 只被"问地图"不被"问数据"——如果数据读写路径上出现 MON，说明架构理解有误；
+- 客户端通过 CRUSH 本地就能算数据在哪，不需要查中心元数据表——这是"客户端直连 OSD"能实现的前提。
+
+### 3.2 CRUSH 算法（核心）[^crush-paper]
 
 CRUSH = Controlled Replication Under Scalable Hashing
 
@@ -149,7 +186,7 @@ rule replicated_rule {
 ```
 
 **CRUSH 输入**：
-- `pgid`：128 bit = 5 bit pool id + 32 bit hash + 91 bit seed
+- `pgid`：现代 Ceph `pg_t` 是 64 bit = 32 bit pool id + 32 bit placement seed（ps）
 - CRUSH 把 pgid 映射到 OSD 集合
 
 ### 3.3 PG (Placement Group) 概念
@@ -333,24 +370,23 @@ sequenceDiagram
     Pri->>Cli: 8. ACK
 ```
 
-**BlueStore 关键 tunable**：
+**BlueStore 关键 tunable**[^bluestore-config]：
 
 ```ini
 [osd]
-# 1. 内存
-osd_memory_target = 4294967296     # 4 GB（推荐起步）
+# 1. 内存（osd_memory_target 官方默认 4Gi）
+osd_memory_target = 4294967296     # 4 GiB（官方默认值）
 
-# 2. 压缩（强烈推荐）
-bluestore_compression_algorithm = zstd
-bluestore_compression_min_blob_size = 4096
+# 2. 压缩（推荐 zstd，注意：Ceph 官方默认是 snappy；zstd CPU 开销高，官方文档标注"不推荐用于 BlueStore 小数据压缩"——生产先用 snappy 或实测）
+bluestore_compression_algorithm = snappy   # 官方默认；zstd 需实测 CPU 开销
+bluestore_compression_min_blob_size = 4096 # 4Ki 以下不压缩（官方默认 64Ki/64Ki hdd+ssd）
 
-# 3. 缓存
-osd_cache_size = 4294967296
-bluestore_cache_size = 2147483648
+# 3. 缓存（注意：没有 osd_cache_size 参数；BlueStore 缓存用 bluestore_cache_size）
+bluestore_cache_size = 2147483648          # 2 GiB（默认 0 时用 hdd=1Gi / ssd=3Gi）
 
-# 4. WAL 调优
-bluestore_wal_threads = 4
-bluestore_wal_write_size = 4194304
+# 4. WAL 调优（注意：bluestore_wal_threads / bluestore_wal_write_size 不是官方参数；官方用 bluestore_throttle_* 控制 IO 节流）
+bluestore_throttle_bytes = 67108864        # 64 MiB 官方默认
+bluestore_throttle_deferred_bytes = 134217728  # 128 MiB 官方默认
 
 # 5. RocksDB
 bluestore_rocksdb_options =
@@ -358,18 +394,18 @@ bluestore_rocksdb_options =
   max_write_buffer_number=4,
   compaction_style=level
 
-# 6. Checksum
+# 6. Checksum（官方默认 crc32c；可用 xxhash32/xxhash64）
 bluestore_csum_type = crc32c
 ```
 
 **AI Infra 的 BlueStore 实战**：
-- 训练数据池启用 `zstd`：~50% 空间节省，CPU 成本 < 5%
-- 启用 RocksDB cache：单 OSD 4GB 给 KV cache
+- 训练数据池启用压缩（官方默认 `snappy`；`zstd` 压缩率更高但 CPU 开销大，Ceph 官方文档明确"zstd 不推荐用于 BlueStore 小数据量压缩"）：~30-50% 空间节省（具体依赖数据可压缩性）
+- 启用 RocksDB cache：单 OSD 给 KV cache（受 `osd_memory_target` 约束，默认 4Gi 内自动调优 `bluestore_cache_autotune`）
 - 监控 OSD `apply latency` p99
 
 ---
 
-### 3.9 PG 状态机：完整的生命周期
+### 3.9 PG 状态机：完整的生命周期[^pg-states]
 
 PG 的状态比想象的复杂——**17 种 PG state**（Ceph Reef），每种都有特定含义。
 
@@ -911,22 +947,21 @@ erasure-code-isa-techniques = reed_solomon_van
 
 EC 不是免费的，**两件事**要钱：
 
-**代价 1：写放大**
+**代价 1：写放大（网络流量）**
 
 ```
-1 GB 写 → 6 个 chunk → 总共写 6 GB 网络流量
-具体花销：
-  - 网络 IO：6 GB（vs replica 3 GB 已经是 2 倍）
-  - 但 CPU 还有 RS 编码工作 ≈ 1-3 GB/s（看 CPU 性能）
+1 GB 写, EC 4+2 → 6 个 chunk（4 数据 + 2 校验），每个 250 MB
+总共写 1.5 GB 网络流量（1 GB 数据 + 0.5 GB 校验）
+对比 replica 3：写 3 GB 网络流量 → EC 省 50% 网络 IO
 ```
 
 **代价 2：CPU**
 
 ```
 RS 编码耗时（典型 64 核 Intel）：
-  - 数据 1 GB, k=4 m=2 → 编码 ≈ 50 ms
-  - 解码（带 1-2 个 OSD 缺失）≈ 100 ms
-  - 这是**应用 IO 增加 5-10%**
+   - 数据 1 GB, k=4 m=2 → 编码 ≈ 1000 ms（jerasure 单核 1 GB/s，可多核并行）
+   - 解码（带 1-2 个 OSD 缺失）≈ 1000-2000 ms
+   - 这是**应用 IO 增加 5-10%**（与 §3.12.9 的 1 GB/s 基准一致）
 
 对比：
   - isa 加速版能快 5 倍
@@ -1650,7 +1685,8 @@ PG 数适中（公式计算）：
   - 数据分布近均匀
 ```
 
-**Ceph 经验值**：PG = (replicas × OSDs × 100) / target_pool_size_per_osd，取接近的 2 的幂。
+**Ceph 经验值**[^pg-formula]：PG = (OSDs × 100) / pool_size，取接近的 2 的幂。
+其中 pool_size = 副本数（replicated）或 K+M（EC）。（原文曾写 `(replicas × OSDs × 100) / pool_size`，若把 replicas 同时代入分子分母会多乘 3 倍——按官方公式修正）
 
 #### 3.15.11 面试加问（基于本节）
 
@@ -2765,7 +2801,7 @@ DC1 恢复 (例如 4-6 小时后):
 
 DC1 网络断开 (但 DC1 自己运行):
   ↓
-  30s 内 MON 检测到 (heartbeat miss)
+   → MON 每 6s 收到 OSD 心跳，超过 `osd_heartbeat_grace`（默认 20s）没收到 → 标记 down
   ↓
   DC1 OSDs 标记 down
   ↓
@@ -3110,9 +3146,10 @@ AI Infra 场景的硬件选择经过仔细思量：
 
 ```
 50 nodes × 8 OSD / node × 4 TB NVMe × 3 replica
-= 50 × 8 × 4 × 3 = 480 TB 总（实际 480 TB 数据）
+= 50 × 8 × 4 = 1600 TB raw（≈1.6 PB）
+实际可用 ≈ 1600 / 3 ≈ 533 TB（3 副本开销）→ 可用 500 TB 级
 
-扩容 1 PB ≈ 260 nodes × 8 OSD × 4 TB × 3 replica
+扩容到 1 PB 可用（replica 3）≈ 需要 3 PB raw ≈ 94 nodes × 8 OSD × 4 TB
 ```
 
 **AI Infra 专用 Ceph 集群建议**：
@@ -3343,7 +3380,7 @@ ceph df                # 看使用率
 ### 7.1 基础概念题
 
 1. **pg_num 怎么选？为什么？**
-   - 答：根据公式 `(replicas × OSDs × 100) / pool_size` 取接近的 2 的幂，或用 pg_autoscale_mode
+   - 答：根据官方公式 `Total PGs = (OSDs × 100) / pool_size`（pool_size = 副本数或 K+M），取接近的 2 的幂；或用 pg_autoscale_mode（自动调优）[^pg-formula]
 
 2. **CRUSH rule 选择 "host" vs "rack" 区别？**
    - 答：host 是节点级（机架内），rack 是机架级（更多 fail over，但延迟略高）
@@ -4858,3 +4895,34 @@ Ceph 就像这样：
 ---
 
 **结论**：Ceph 不是银弹，但在合适场景中是**性价比最高的解**。
+
+## 13. 修订记录
+
+| 日期 | 项 | 修改 |
+|---|---|---|
+| 2026-08-14 | F1 | `pgid` 128bit → 64bit（32 pool + 32 ps）；EC 4+2 写放大 6GB → 1.5GB（省 50%）；jerasure 50ms → ~1000ms（ISA-L 才是 ~100ms） |
+| 2026-08-14 | F2 | 50×8×4×3=480TB → 1600TB raw ≈ 533TB 可用；260 nodes=1PB → 94 nodes；MON 检测 30s → osd_heartbeat_grace 20s |
+| 2026-08-14 | F2 | 50×8×4×3=480TB -> 1600TB raw ≈ 533TB 可用；260 nodes=1PB -> 94 nodes；MON 检测 30s -> osd_heartbeat_grace 20s |
+| 2026-08-16 | V1 | §3.8 BlueStore tunable：删除不存在的 `osd_cache_size` / `bluestore_wal_threads` / `bluestore_wal_write_size` 参数；改为官方 `bluestore_cache_size` / `bluestore_throttle_*`；压缩默认值 snappy 说明（zstd CPU 开销高） |
+| 2026-08-16 | V2 | §3.15 / §7.1 PG 公式勘正：`(replicas × OSDs × 100)/pool_size` -> 官方 `Total PGs = (OSDs × 100)/pool_size`（pool_size = 副本数或 K+M） |
+| 2026-08-16 | V3 | 全文补行内脚注（Ceph 官方 Placement Groups 文档 / BlueStore config ref / CRUSH 论文 / Ceph PG states / Ceph releases）并新增"## 来源"节 |
+| 2026-08-21 | V4 | §3.1.1 新增"五个核心组件：谁管什么"：OSD/MON/MGR/MDS/RGW 职责表 + 数据路径 vs 元数据路径 + 一次写入链路（与教材第 2 章对齐） |
+
+---
+
+## 来源
+
+- [^crush-paper]: Weil et al., "CRUSH: Controlled, Scalable, Decentralized Placement of Replicated Data", SC 2006, https://www.ssrc.ucsc.edu/Papers/weil-sc06.pdf - CRUSH 算法原始论文（Sage Weil, UCSC）
+- [^bluestore-config]: Ceph 官方文档 - BlueStore Configuration Reference, https://docs.ceph.com/en/reef/rados/configuration/bluestore-config-ref/ - 官方参数清单：`osd_memory_target`（默认 4Gi）、`bluestore_cache_size`（默认 0 → hdd 1Gi / ssd 3Gi）、`bluestore_cache_autotune`（默认 true）、`bluestore_compression_algorithm`（默认 snappy；官方明确"zstd 不推荐用于 BlueStore 小数据压缩"）、`bluestore_csum_type`（默认 crc32c）、`bluestore_min_alloc_size`（hdd/ssd 均 4Ki，Pacific+）、`bluestore_throttle_bytes`（默认 64Mi）、`bluestore_throttle_deferred_bytes`（默认 128Mi）。**不存在 `osd_cache_size` / `bluestore_wal_threads` / `bluestore_wal_write_size` 参数**（访问于 2026-08-16）
+- [^pg-formula]: Ceph 官方文档 - Placement Groups, https://docs.ceph.com/en/latest/rados/operations/placement-groups/ - 原文："Total PGs = (OSDs × 100) / pool size"（pool size 为副本数或 K+M）；"This value should be rounded up to the nearest power of two"；`mon_target_pg_per_osd` 默认 100（推荐 200）；PG autoscaling 默认 `warn` 模式（访问于 2026-08-16）
+- [^pg-states]: Ceph 官方文档 - Placement Groups states, https://docs.ceph.com/en/latest/rados/operations/pg-states/ - 完整 PG states 列表（Creating/Active/Clean/Degraded/Inconsistent/Peering/Recovering/Backfilling/Incomplete/Stale/Remapped/Scrubbing 等，17+ 状态）
+- [^ceph-releases]: Ceph Releases, https://docs.ceph.com/en/latest/releases/ - 版本时间线：Luminous 12 (2017)、Nautilus 14 (2019)、Octopus 15 (2020)、Pacific 16 (2021)、Quincy 17 (2022)、Reef 18 (2023)、Squid 19 (2024)、Tentacle 20 (2025+)（访问于 2026-08-16）
+- [^ec-jerasure]: Ceph Erasure Coding 文档, https://docs.ceph.com/en/reef/rados/operations/erasure-code/ - EC profile（jerasure / ISA-L / LRC 等）；k+m 参数与空间效率计算
+- [^ceph-rbd]: Ceph RBD 文档, https://docs.ceph.com/en/latest/rbd/ - RBD 块设备、snapshot、clone、layering
+- [^ceph-rgw]: Ceph RGW 文档, https://docs.ceph.com/en/latest/radosgw/ - S3/Swift 对象网关、multi-site 容灾
+- [^ceph-mds]: CephFS 文档, https://docs.ceph.com/en/latest/cephfs/ - MDS 架构、active-active（Luminous+）、subvolume
+- [^ceph-balancer]: Ceph Balancer 文档, https://docs.ceph.com/en/latest/rados/operations/balancer/ - 自动均衡（upmap / crush-compat mode）；`ceph balancer mode upmap`
+- [^ceph-recovery]: Ceph Recovery/Backfill 文档, https://docs.ceph.com/en/latest/rados/configuration/osd-config-ref/ - `osd_max_backfills`（默认 1）、`osd_recovery_max_active`（默认 3）等恢复参数
+- [^ceph-mon]: Ceph Monitor 文档, https://docs.ceph.com/en/latest/rados/configuration/mon-config-ref/ - MON quorum、heartbeat（`mon_osd_report_timeout` 默认 900s 等）
+
+> 注：本文档 §4/§5/§6/§11 的排障命令、配置示例（ceph.conf / ec-profile / crush rule / rbd / radosgw-admin / cephfs subvolume / Rook）在撰写时已尽量对照 Ceph 官方文档；如与具体版本行为有出入，请以 docs.ceph.com 对应版本文档为准。本文是学习笔记性质，非 Ceph 官方文档替代品。

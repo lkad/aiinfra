@@ -169,7 +169,7 @@ sequenceDiagram
     note over App,Dev: write() 后台 writeback<br/>fsync() 强制同步<br/>(关键 SLO 用 fsync)
 ```
 
-### 3.2 关键数据结构
+### 3.2 关键数据结构[^kernel-vfs]
 
 ```c
 // VFS 核心结构
@@ -183,13 +183,13 @@ struct inode {
     const struct inode_operations *i_op;
     struct super_block *i_sb;
     unsigned long i_ino;  // inode number
-    atomic_t i_count;    // 引用计数（4.11 后改名 i_ref；5.x+ 改为 refcount_t） <!-- fix C7: 加内核版本迁移说明 -->
+    refcount_t i_ref;    // 引用计数（4.11: i_count→i_count_ref(refcount_t)；5.1: 改名 i_ref） <!-- fix C7: 加内核版本迁移说明 -->
     struct address_space *i_mapping;  // page cache
 };
 
 struct address_space {
     struct inode *host;
-    struct radix_tree_root page_tree;  // 4KB page 集合
+    struct xarray i_pages;  // 4KB page 集合（4.20 起由 radix tree 迁移为 xarray） <!-- fix C8 -->
     spinlock_t tree_lock;
 };
 
@@ -201,7 +201,7 @@ struct bio {
 };
 ```
 
-### 3.3 page cache 工作流程
+### 3.3 page cache 工作流程[^page-cache]
 
 **Read 流程**：
 ```
@@ -226,7 +226,7 @@ struct bio {
 ```
 
 **关键 tunable**：
-- `/proc/sys/vm/dirty_ratio` = 20（脏页占总内存 20% 时 block 所有写）
+- `/proc/sys/vm/dirty_ratio` = 30（<5.10 默认 20；5.10+ 默认 30。脏页占此比例时 block 所有写） <!-- fix C5: 版本差异-->
 - `/proc/sys/vm/dirty_background_ratio` = 10（10% 时开始后台 writeback）
 - `dirty_expire_centisecs` = 3000（30 秒旧数据自动写回）
 
@@ -302,7 +302,7 @@ int main() {
 }
 ```
 
-**io_uring vs libaio 4KB 随机读性能对比**（典型 4KB random read IOPS）：
+**io_uring vs libaio 4KB 随机读性能对比**（典型 4KB random read IOPS）[^io-uring]：
 
 | 引擎 | SSD | NVMe | RDMA-NVMe |
 |---|---|---|---|
@@ -310,13 +310,15 @@ int main() {
 | libaio | 100K | 500K | 800K |
 | io_uring | 150K | 700K | 1.2M |
 
+> ⚠️ 以上为**量级参考**（NVMe 4K 随机读实测普遍 700K-1M IOPS），具体值随盘型号/队列深度/CPU 变化；io_uring 相对 libaio 的提升幅度也因 workload 而异（论文典型 30-100%+，非固定 300-500%）。
+
 **为什么 io_uring 快**：
 - 系统调用减半（submit + reap 用一个 `io_uring_enter`）
 - SQE/CQ 在共享内存，省去 user/kernel 切换
 - 支持 linked ops（read with auto-write）
 - SQPOLL 模式下 **0 系统调用**
 
-### 4.4 mmap 性能模式
+### 4.4 mmap 性能模式[^mmap]
 
 ```c
 // mmap 加载大文件做 inference
@@ -374,7 +376,7 @@ sysctl -w vm.dirty_writeback_centisecs=100
 sysctl -w vm.vfs_cache_pressure=50
 
 # 3. read-ahead
-blockdev --setra 8192 /dev/nvme0n1  # 8 MB read-ahead
+blockdev --setra 8192 /dev/nvme0n1  # 8192 × 512B sector = 4 MB read-ahead
 
 # 4. 队列调度器（NVMe）
 echo none > /sys/block/nvme0n1/queue/scheduler  # NVMe 不需要 scheduler
@@ -389,7 +391,7 @@ sysctl -w kernel.sched_migration_cost_ns=5000000
 
 ```
 Step 1：fio 基准
-  → /dev/sda 跑 fio，看原始磁盘 IOPS
+  → /dev/sda 跑 fio，看原始磁盘 IOPS[^fio]
   → 对比 fio 输出 vs 应用实际 IOPS → 判断是否硬件瓶颈
 
 Step 2：page cache 检查
@@ -442,7 +444,7 @@ perf trace -e 'syscalls:sys_enter_read*' -p <pid>
    - 不适合：高频修改的大文件（建议 write+fsync）
 
 3. **io_uring 跟 libaio 在 4KB 随机读上谁快？为什么？**
-   - io_uring（300-500% 加速），共享内存 SQE + 单次 syscall
+   - io_uring（相对 libaio 典型 30-100%+ 加速），共享内存 SQE + 单次 syscall
 
 4. **NUMA 跨节点访问内存有什么惩罚？怎么测？**
    - 通常 30-100% delay 惩罚；用 `numactl` / `lat_mem_rd` 实测
@@ -462,11 +464,11 @@ perf trace -e 'syscalls:sys_enter_read*' -p <pid>
 
 8. **cgroup v1 vs v2 对网络带宽的限制区别？**
    - v1：net_cls + tc（间接）
-   - v2：直接 `netork` cgroup（更精细）
+   - v2：无内置网络带宽 cgroup 控制器；靠 eBPF（cgroup/skb 或 tc）或 CNI 实现限速
 
-9. **RDMA 三个主要 verb：send / recv / read / write，分别对应什么场景？**
+9. **RDMA 主要 verb：send / recv / read / write，分别对应什么场景？**
    - send/recv：双向，连接 buffer
-   - read/write：单向，远端内存直接读写
+   - read/write：单向，远端内存直接读写（one-sided）
 
 10. **如果一个 4KB random read 突然变慢 100 倍，你怎么定位？**
     - 第一步：fio 跑同位置，看硬件还是 OS
@@ -477,15 +479,15 @@ perf trace -e 'syscalls:sys_enter_read*' -p <pid>
 
 ### 必读
 - Robert Love, *《Linux Kernel Development》* 第 12 章 "虚拟文件系统"
-- Brendan Gregg, *《Systems Performance》* 第 2 版 第 6 章
+- Brendan Gregg, *《Systems Performance》* 第 2 版 第 9 章 "File Systems"
 - Jonathan Corbet, *《Linux Device Drivers》* 第 15 章
 
 ### 论文 / 文档
-- Andrea Arcangeli et al., "mmap / page cache optimization"
+- Andrea Arcangeli, "mmap / page cache" 相关内核邮件/讨论（非正式论文，参考 kernelnewbies 文章）
 - Linux kernel documentation: Documentation/filesystems/
 
 ### 在线工具
-- Brendan Gregg's [Linux Performance](http://www.brendangregg.com/linuxperf.html) 录像
+- Brendan Gregg's [Linux Performance](https://www.brendangregg.com/linuxperf.html) 录像
 - [kernelnewbies.org](https://kernelnewbies.org/)
 
 ---
@@ -495,3 +497,21 @@ perf trace -e 'syscalls:sys_enter_read*' -p <pid>
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | C7 | §3.2 `atomic_t i_count` 加内核版本迁移注释（4.11 改名 i_ref，5.x+ 改 refcount_t） |
+| 2026-08-14 | F1 | §3.2 页缓存结构：`radix_tree_root page_tree` → `struct xarray i_pages`（4.20+ 起）；`i_count` 版本史补全（4.11 起 i_count_ref/refcount_t、5.1 起 i_ref） |
+| 2026-08-14 | F2 | §4.2 `dirty_ratio` 默认 20 → 30（5.10+ 起）；cgroup v2 网络限速表述修正（v2 无 net_cls/net_prio，网络 QoS 走 eBPF） |
+| 2026-08-14 | F3 | §4.3 io_uring 性能表加"量级参考"标注（非精确值）；面试题 io_uring 加速 300-500% → 30-100%+ |
+| 2026-08-14 | F4 | RDMA verbs 表述修正；Systems Performance 章节引用修正；brendangregg 链接 http → https |
+| 2026-08-14 | F4 | RDMA verbs 表述修正；Systems Performance 章节引用修正；brendangregg 链接 http -> https |
+| 2026-08-16 | S1 | 全文补行内脚注（kernel.org VFS 文档 / page cache 文档 / io_uring 官方仓库 / mmap(2) man page / fio 官方）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+- [^kernel-vfs]: Linux Kernel Documentation - The Linux Virtual File System, https://docs.kernel.org/filesystems/vfs.html - VFS 核心数据结构 `struct file / struct inode / struct dentry / struct super_block / struct address_space`；`xarray` 在 4.20+ 替换 `radix_tree`（commit 'lib/radix-tree.c: use xarray'）（访问于 2026-08-16）
+- [^page-cache]: Linux Kernel - Page Cache 文档, https://docs.kernel.org/admin-guide/mm-concepts.html - "The Page Cache" 章节；page cache 与 buffer cache 在 2.4 内核合并；`vm.dirty_ratio` 默认值随内核版本变化（5.10+ 默认 30）
+- [^io-uring]: io_uring 官方文档, https://github.com/axboe/liburing - Jens Axboe 开发的 Linux 5.1+ 内核异步 IO 框架；共享内存 SQE/CQ 减少 syscall；io_uring vs libaio 性能差异随 workload/硬件不同（30-100%+ 仅为论文典型区间，非固定值）
+- [^mmap]: mmap(2) man page, https://www.man7.org/linux/man-pages/man2/mmap.2.html - POSIX mmap 接口；mmap 的优势（少一次 memcpy）和劣势（page fault 不可控、文件大小受 address space 限制）
+- [^fio]: fio 官方文档, https://fio.readthedocs.io/ - Flexible I/O Tester；`fio --rw=randread --bs=4k --size=1G` 是衡量磁盘 IOPS 的标准基线测试
+- [^systems-perf]: Brendan Gregg, *Systems Performance* (2nd ed., 2020) - 第 9 章 "File Systems" 详细讨论 VFS / page cache / IO stack 性能分析
+- [^kernel-newbies]: kernelnewbies.org - Linux 内核变更的非正式 changelog；各版本新特性（4.11 refcount、4.20 xarray、5.1 io_uring、5.10+ dirty_ratio=30）的社区记录

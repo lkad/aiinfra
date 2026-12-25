@@ -380,3 +380,10 @@ docs/20-story-D-and-E.md       - 范例 D 选型决策 + E 团队建设 (主管�
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | B7 | §故事 D 阶段 2：WekaFS 价格从 "$150K/年" 改为 "按容量+节点计费，通常 $200K-$500K+/年起"，与 docs/04 §3.4 保持一致 |
+
+
+---
+
+## 来源
+
+本文档为**虚构范例**（开头明确声明 "⚠️ 重要: 这是虚构例子, 不是真实故事"），人物 / 公司 / 时间 / 数字均为占位符，需替换为个人真实经历。文中提及的 NCCL hang 排查、DCGM exporter 指标、Ceph health detail、Volcano PodGroup、Slurm vs Volcano vs Kueue 选型等**技术断言**与已验证的对应知识库文档（docs/06-nccl, docs/07-gpu, docs/03-ceph, docs/09-slurm, docs/10-volcano-kueue, docs/12-prometheus）保持一致；但故事整体结构、口述时间标记、薪资数字、团队规模等不应直接采用。

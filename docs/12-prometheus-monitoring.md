@@ -84,7 +84,7 @@ flowchart LR
     style R2 fill:#fc6
 ```
 
-**告警生命周期**：
+**告警生命周期**[^prom-alert-states]：
 
 ```mermaid
 stateDiagram-v2
@@ -92,24 +92,18 @@ stateDiagram-v2
     Inactive: Inactive<br/>规则不满足
     Inactive --> Pending: 第一次满足条件
     Pending: Pending<br/>for: 5m 计时
-    Pending --> Active: 5 分钟持续满足
-
-    note right of Pending
-        这个 for: timer
-        避免毛刺告警
-        很关键
+    Pending --> Firing: for 时间到
+    note right of Firing
+        Firing: 持续满足条件
+        才发 AlertManager
     end note
 
-    Active: Active<br/>已通过 AlertManager
-    Active --> Firing: 发给 AlertManager
-    Firing: Firing<br/>receiver 已收到
+    Firing: Firing<br/>AlertManager 收到
 
     Pending --> Inactive: 中途不再满足
-    Active --> Inactive: 条件消失
-    Active --> Resolved: for: time 过
+    Firing --> Inactive: 条件消失
+    Firing --> Resolved: 恢复后自动发 resolved
     Resolved --> [*]
-
-    Firing --> Resolved
 
     note left of Firing
         AlertManager 会按 routing tree
@@ -189,8 +183,10 @@ scrape_configs:
 ```
 
 ### 4.2 核心 AI Infra 指标
+#### GPU 指标[^dcgm-exporter-metrics]
 
-#### GPU 指标
+> 注：以下为 **dcgm-exporter 导出指标名**（Prometheus 指标名与 DCGM API 字段枚举名略有差异，如 API 侧 `DCGM_FI_DEV_GPU_UTIL_RATIO` / `DCGM_FI_DEV_GPU_TEMP_CELSIUS` 在 exporter 侧常映射为 `DCGM_FI_DEV_GPU_UTIL` / `DCGM_FI_DEV_GPU_TEMP`）。
+
 ```
 DCGM_FI_DEV_GPU_UTIL       利用率 (%)
 DCGM_FI_DEV_GPU_TEMP       温度 (°C)
@@ -214,13 +210,17 @@ mlx5_port_rp_cnp_received       # IB/RoCE congestion
 mlx5_port_phy_link_down_events
 ib_ext_port_info_state           # IB 端口状态
 ```
+#### 存储（Ceph）[^ceph-mgr-metrics]
 
-#### 存储（Ceph）
 ```
-ceph_osd_op_per_sec
-ceph_pool_bytes_written
-ceph_osd_apply_latency_ms
-ceph_pool_objects
+ceph_osd_op_w                 # OSD 写 ops 计数（rate → 写 IOPS）
+ceph_osd_op_r                 # OSD 读 ops 计数（rate → 读 IOPS）
+ceph_osd_op_w_out_bytes       # 写吞吐（rate → B/s）
+ceph_osd_op_r_out_bytes       # 读吞吐
+ceph_pool_write_bytes_total   # pool 写字节
+ceph_pool_objects_total       # pool 对象数
+ceph_osd_apply_latency_seconds # mgr prometheus 模块的直方图
+ceph_cluster_used_bytes       # 集群用量
 ```
 
 #### 业务/AI
@@ -356,16 +356,13 @@ route:
   group_interval: 5m
   repeat_interval: 4h
   routes:
-  - match:
-      severity: 'critical'
+  - matchers:
+      - severity = 'critical'
     receiver: 'oncall-pager'
     repeat_interval: 1h
-  - match:
-      team: 'ml-eng'
+  - matchers:
+      - team = 'ml-eng'
     receiver: 'ml-eng-slack'
-    # critical alerts to ML team Slack only
-    matchers:
-      - team = "ml-eng"
 
 receivers:
 - name: 'oncall-pager'
@@ -549,3 +546,17 @@ Step 3：确认 repeat_interval 设置
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | A3 | §4.2 GPU 指标：`DCGM_FI_DEV_GPU_MEM_CLOCK`/`DCGM_FI_DEV_GPU_SM_CLOCK` → `DCGM_FI_DEV_MEM_CLOCK`/`DCGM_FI_DEV_SM_CLOCK`（去掉误加的 `GPU_` 前缀） |
+| 2026-08-14 | F1 | §4.1 alert 状态机：删除不存在的 "Active" → 只有 Inactive/Pending/Firing（Resolved 是通知） |
+| 2026-08-14 | F2 | §4.2 ceph_exporter 指标名修正：ceph_osd_op_per_sec → ceph_osd_op_w/r、ceph_pool_bytes_written → ceph_pool_write_bytes_total 等 |
+
+| 2026-08-16 | M1 | §4.6 AlertManager 路由：`match:`（0.22 起废弃）统一为 `matchers:` 列表写法，去除原示例中 match/matchers 混用 |
+| 2026-08-16 | M2 | §4.2 GPU 指标块加注：dcgm-exporter 导出名 vs DCGM API 字段枚举名的差异（对照 doc 07 §3.5） |
+| 2026-08-16 | M3 | 全文补行内脚注（Prometheus 官方 alerting rules / dcgm-exporter / Ceph mgr prometheus module）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+[^prom-alert-states]: Prometheus 官方文档 - Alerting rules, https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/ - 原文："The optional `for` clause causes Prometheus to wait for a certain duration between first encountering a new expression output vector element and counting an alert as firing for this element... Elements that are active, but not firing yet, are in the pending state"；`keep_firing_for` 同页定义（访问于 2026-08-16）
+[^dcgm-exporter-metrics]: NVIDIA DCGM Exporter, https://github.com/NVIDIA/dcgm-exporter - 默认端口 9400，指标名如 `DCGM_FI_DEV_GPU_UTIL`、`DCGM_FI_DEV_GPU_TEMP`（exporter 侧命名）；与 DCGM API 字段枚举（https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html）存在 `_RATIO`/`_CELSIUS` 等后缀差异（访问于 2026-08-16）
+[^ceph-mgr-metrics]: Ceph 官方文档 - mgr/prometheus module, https://docs.ceph.com/en/latest/mgr/prometheus/ - ceph-mgr prometheus 模块暴露 `ceph_osd_op_*`、`ceph_pool_*` 等指标（访问于 2026-08-16）

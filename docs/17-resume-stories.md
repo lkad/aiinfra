@@ -1,6 +1,6 @@
 # AI Infra 面试故事模板
 
-> 用途: 把 docs/13 chaos runbook 和 docs/15 沙盒项目转成简历可用的故事模板。
+> 用途: 把 docs/13-chaos-and-failure.md（runbook）和 docs/15-multitenant-training-project.md（沙盒项目）转成简历可用的故事模板。
 >
 > 重要: 这些是模板/占位符,不是现成故事。你必须填入真实数字/公司/时间。绝不能虚构你没做过的事。
 
@@ -35,7 +35,7 @@ L (Lesson) - 你学到了什么 / 如何影响后续
 3. 避免后续再发
 
 【Action】
-按 docs/13-chas-and-failure.md §3 NCCL 排查思路:
+按 docs/13-chaos-and-failure.md §3 NCCL 排查思路:
 - 启 NCCL_DEBUG=INFO, 看到 hang 在某 rank
 - ibstat 看对应节点的 RDMA 卡 link 状态
 - 发现 [某个机架] 的 [某个端口] link down
@@ -102,7 +102,7 @@ Xid 79 (GPU has fallen off the bus), 整个训练 job 停摆。
 3. 加监控防再发
 
 【Action】
-按 docs/07-gpu-and-cuda.md §3.6 + docs/13 §3.3:
+按 docs/07-gpu-and-cuda.md §3.6 + docs/13-chaos-and-failure.md §3.3:
 - nvidia-smi 确认 Xid 79 报在哪台
 - ipmitool 看 host 健康: temperature / fan / power
 - 发现 [原因: GPU 温度过高触发降频 / PCIe link 错误 / 驱动 bug]
@@ -141,7 +141,7 @@ GPU 故障是物理的, 但流程是工程的。
 3. 在 [T] 周内跑通第一次训练
 
 【Action】
-按 docs/15 + docs/04 + docs/11:
+按 docs/15-multitenant-training-project.md + docs/04-alternative-filesystems.md + docs/11-k8s-and-crd.md:
 
 # 1. 选 GPU 型号
 - 选 H100 / A100 / 国产卡 的判断
@@ -194,7 +194,7 @@ GPU 故障是物理的, 但流程是工程的。
 找出利用率低的原因, 在 [T] 周内提升到 70%+。
 
 【Action】
-按 docs/13 §6 故障演练 + docs/07 GPU 监控:
+按 docs/13-chaos-and-failure.md §6 故障演练 + docs/07-gpu-and-cuda.md GPU 监控:
 - DCGM 暴露的关键指标
 - 看 GPU util / mem util / power / temp
 - 发现 [原因: IO 瓶颈 / NCCL 慢 / 数据加载慢 / CPU 瓶颈]
@@ -228,7 +228,7 @@ GPU 故障是物理的, 但流程是工程的。
 作为 AI Infra 负责人, 我需要设计一个"快 + 便宜"的数据 pipeline。
 
 【Action】
-按 docs/04 §3.2 + docs/13 §6 优化思路:
+按 docs/04-alternative-filesystems.md §3.2 + docs/13-chaos-and-failure.md §6 优化思路:
 - 旧方案: 直接用 CephFS 读小文件
   - 痛点: MDS 撑不住 1M+ 文件 stat() 调用
 - 新方案: 多层缓存
@@ -269,7 +269,7 @@ GPU 故障是物理的, 但流程是工程的。
 我需要在 [X] 周内做出可辩护的选型决定, 后续 2 年不返工。
 
 【Action】
-按 docs/04 §1 评估 + docs/03 原理:
+按 docs/04-alternative-filesystems.md §1 评估 + docs/03-ceph-deep-dive.md 原理:
 - 整理需求:
   - 训练数据集 [Y] TB
   - 模型权重 [Z] GB
@@ -317,7 +317,7 @@ GPU 故障是物理的, 但流程是工程的。
 3. 复盘: 这次恢复学到了什么
 
 【Action】
-按 docs/03 §11.18 跨 DC 容灾 5 演练:
+按 docs/03-ceph-deep-dive.md §11（最佳使用场景，含多站点配置）跨 DC 容灾 5 演练:
 - 0-5 分钟:
   - Geo-DNS 自动检测 DC1 健康
   - 切到 DC2 endpoint
@@ -392,14 +392,14 @@ GPU 故障是物理的, 但流程是工程的。
 
 | 文档章节 | 简历可转的故事 | 备注 |
 |---|---|---|
-| docs/13 §3 NCCL 排查 runbook | 故事模板 1A | 最常被问 |
-| docs/13 §4 Xid 79 排查 | 故事模板 1C | GPU 故障标准 |
-| docs/13 §5 Recovery 太慢 | 故事模板 1B (Ceph 故障) | 存储故障 |
-| docs/15 沙盒项目 | 故事模板 2 (0→1 建设) | 简历主线 |
-| docs/12 Prometheus 配置 | 故事模板 3A (利用率优化) | 性能优化 |
-| docs/04 §1 选型对比 | 故事模板 4 (选型决策) | 体现判断 |
-| docs/03 §11.18 跨 DC 5 演练 | 故事模板 5 (容灾) | 大故障故事 |
-| docs/15 多租户 demo | 故事模板 2 变种 (团队规模扩) | 进阶版 |
+| docs/13-chaos-and-failure.md §3 NCCL 排查 runbook | 故事模板 1A | 最常被问 |
+| docs/13-chaos-and-failure.md §4 Xid 79 排查 | 故事模板 1C | GPU 故障标准 |
+| docs/13-chaos-and-failure.md §5 Recovery 太慢 | 故事模板 1B (Ceph 故障) | 存储故障 |
+| docs/15-multitenant-training-project.md 沙盒项目 | 故事模板 2 (0→1 建设) | 简历主线 |
+| docs/12-prometheus-monitoring.md Prometheus 配置 | 故事模板 3A (利用率优化) | 性能优化 |
+| docs/04-alternative-filesystems.md §1 选型对比 | 故事模板 4 (选型决策) | 体现判断 |
+| docs/03-ceph-deep-dive.md §11 跨 DC 5 演练 | 故事模板 5 (容灾) | 大故障故事 |
+| docs/15-multitenant-training-project.md 多租户 demo | 故事模板 2 变种 (团队规模扩) | 进阶版 |
 
 ---
 
@@ -433,11 +433,25 @@ GPU 故障是物理的, 但流程是工程的。
 
 ## 给你的下一步建议
 
-1. **从 docs/13 runbook 选 3 个最像你经历过的故障** — 改写 3 个故事
-2. **从 docs/15 沙盒项目** — 改写 1 个 0→1 故事
-3. **从 docs/04 选型** — 改写 1 个选型故事
+1. **从 docs/13-chaos-and-failure.md runbook 选 3 个最像你经历过的故障** — 改写 3 个故事
+2. **从 docs/15-multitenant-training-project.md 沙盒项目** — 改写 1 个 0→1 故事
+3. **从 docs/04-alternative-filesystems.md 选型** — 改写 1 个选型故事
 4. **背每个故事 5 分钟** — 朋友/家人听一遍, 问"听不懂哪里"再改
 
 要不要我**对每个模板**再展开 1-2 个具体行业例子?或者直接**写 1-2 个完整的故事示例**(我可以提供某个典型公司类型的虚构案例, 但你需要替换成你的真实公司/数字)?
 
 或者就以**这套模板 + 你的真实经历**直接收工?
+
+
+---
+
+## 来源
+
+本文档是**模板/占位符**集合，不含可外部验证的具体事实主张。文中提及的具体技术文档路径已按 docs/ 实际文件名修正（原先 `docs/13-chas-and-failure.md` 等 typo 已统一为 `docs/13-chaos-and-failure.md`、`docs/15-multitenant-training-project.md`、`docs/04-alternative-filesystems.md`、`docs/11-k8s-and-crd.md` 等）；doc 03-ceph 章节映射中，原 "§11.18 跨 DC" 应理解为 **§11 "Ceph 在 AI 训练中的最佳使用场景"** 章节下讨论的多站点容灾部分（实际 doc 03 中"跨 DC / 多站点"内容分布在 §10 决策对比、§11 最佳使用场景、§12 主要缺点等段落中，无独立 §11.18 子节）。
+
+- [^path-13]: `/mnt/aiinfra/docs/13-chaos-and-failure.md`（访问于 2026-08-16）
+- [^path-15]: `/mnt/aiinfra/docs/15-multitenant-training-project.md`
+- [^path-04]: `/mnt/aiinfra/docs/04-alternative-filesystems.md`
+- [^path-11]: `/mnt/aiinfra/docs/11-k8s-and-crd.md`
+- [^path-12]: `/mnt/aiinfra/docs/12-prometheus-monitoring.md`
+- [^path-03]: `/mnt/aiinfra/docs/03-ceph-deep-dive.md`（含 §10/§11/§12 与跨 DC 相关内容）

@@ -16,26 +16,26 @@
 - **3FS**：AI 训练专用，全闪、RDMA native
 - **Alluxio**：纯缓存层，给 Spark / Presto 加速
 - **WekaFS**：商业 AI 训练主流厂商（厂商定位）
-- **Huawei EulerFS**：国产对标 Lustre，集成 Atlas 900
+- **Huawei EulerFS**：openEuler 内置的单机 SCM 文件系统（非分布式）；华为对标 Lustre 的是 SFS Turbo / OceanStor Pacific
 - **Lustre**：HPC 经典，centrally oss metadata
 
 ## 2. AI Infra 关心什么
 
 | 维度 | JuiceFS | 3FS | Alluxio | WekaFS | EulerFS | Lustre |
 |---|---|---|---|---|---|---|
-| 是否需要 RDMA | ❌ 可走 TCP | ✅ 必须 RDMA | ❌ 不需要 | ✅ 必须 | ⚠️ 推荐 | ⚠️ 推荐 |
-| K8s 原生 | ✅ CSI | ✅ operator | ✅ operator | ✅ CSI | ✅ 商业 | ⚠️ 需自配 |
+| 是否需要 RDMA | ❌ 可走 TCP | ✅ 必须 RDMA | ❌ 不需要 | ✅ 必须 | ❌ 单机文件系统 | ⚠️ 推荐 |
+| K8s 原生 | ✅ CSI | ✅ operator | ✅ operator | ✅ CSI | ❌ 无（内嵌 OS） | ⚠️ 需自配 |
 | POSIX 兼容 | ✅ | ✅ | ❌（virtual）| ✅ | ✅ | ✅ |
-| 元数据后端 | Redis/TiKV/SQLite | 内置（chain） | 内置 | 内置 | 内置 | OSS/MDS | <!-- fix D3: MySQL → SQLite（合规后端）-->
-| 小文件优化 | chunk merge | 不推荐小 | 缓存不存 | 内置 | 内置 | 弱 |
-| 训练场景 | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ |
-| 推理场景 | ⭐⭐⭐⭐ | N/A | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ | N/A |
-| 国产生态 | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ |
-| 商业 license | Apache 2.0 | Apache 2.0 | Apache 2.0 | 商业 | 商业（华为云）| GPL/MIT |
+| 元数据后端 | Redis/TiKV/SQLite | 内置（chain） | 内置 | 内置 | 内核内置 | OSS/MDS | <!-- fix D3: MySQL → SQLite（合规后端）-->
+| 小文件优化 | chunk merge | 不推荐小 | 缓存不存 | 内置 | 面向 SCM 优化 | 弱 |
+| 训练场景 | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐⭐ | N/A（单机） | ⭐⭐⭐ |
+| 推理场景 | ⭐⭐⭐⭐ | N/A | ⭐⭐⭐ | ⭐⭐⭐ | N/A | N/A |
+| 国产生态 | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐（openEuler） | ⭐⭐⭐ |
+| 商业 license | Apache 2.0 | Apache 2.0 | Apache 2.0 | 商业 | Mulan（openEuler） | GPL/MIT |
 
 ## 3. 深度：每个 FS 的核心原理
 
-### 3.1 JuiceFS（开源 + 中国生态最强）
+### 3.1 JuiceFS（开源 + 中国生态最强）[^juicefs]
 
 **架构**：
 ```
@@ -127,7 +127,7 @@ parameters:
 - ❌ 数据 path 跨 network（FUSE + 对象）= p99 比本地 NVMe 慢 10x
 - ⚠️ 元数据 redis 是个中心依赖（高可用是关键）
 
-### 3.2 3FS / DeepSeek（AI 训练专用）
+### 3.2 3FS / DeepSeek（AI 训练专用）[^3fs-repo]
 
 **3FS 完整架构（Mermaid）**：
 
@@ -207,7 +207,7 @@ flowchart LR
 - **项目刚开源（2025）**，社区生态处于早期，生产问题主要靠 DeepSeek 团队支持 <!-- fix B8: 去掉"13 人 startup"错误表述-->
 - 适合 100+ 卡规模化团队（千卡+ 才有收益）
 
-### 3.3 Alluxio（缓存层抽象）
+### 3.3 Alluxio（缓存层抽象）[^alluxio]
 
 **核心定位**：**不直接存数据**，而是给任意后端加缓存层。Spark / Presto / K8s 都常用。
 
@@ -227,7 +227,7 @@ S3 / HDFS / OSS / JuiceFS (真实数据)
 **优势**：缓存命中率 90%+ 时延迟接近本地；dynamic cache tier management；
 **劣势**：增加一层复杂度；写一致性必须保证
 
-### 3.4 WekaFS（商业 AI 训练主流厂商）
+### 3.4 WekaFS（商业 AI 训练主流厂商）[^weka]
 
 **特点**：
 - 全 NVMe + RDMA
@@ -241,22 +241,21 @@ S3 / HDFS / OSS / JuiceFS (真实数据)
 
 > ⛔ **修正说明（v1.4）**：之前我写过"Anthropic 公开说'用了 Weka 后 RLHF 训练吞吐 +30%'"——**这是我没找到具体来源的引用**。已删，改用"厂商公开 case study"。
 
-### 3.5 Huawei EulerFS（国产对标 Lustre）
+### 3.5 Huawei EulerFS（openEuler 单机 SCM 文件系统——不是分布式存储）[^eulerfs][^sfs-turbo]
 
-**架构**：
-- Distributed metadata cluster（处理 PB 级元数据）
-- POSIX compatible
-- 自动数据分级（热/温/冷）
-- 集成 Huawei Atlas 900 训练机
+> ⚠️ **勘误**：EulerFS 常被误传为"华为对标 Lustre 的分布式存储"。实情：它是 openEuler 内嵌的、面向 **SCM / NVDIMM**（持久内存）介质的**单机文件系统**（2021 中国 Linux 内核开发者大会" NVDIMM 原生文件系统 EulerFS"、openEuler 白皮书"EulerFS 高性能 SCM 文件系统"）。**它不是分布式文件系统**，不提供网络客户端、不集成 Atlas 900、不对标 Lustre。华为对标 Lustre 的分布式方案是 **SFS Turbo（华为云）** 和 **OceanStor Pacific（企业存储）**。
 
-**性能数字**（官方）：
-- 单 client ≥ 100 GB/s 带宽
-- 单 namespace > 百亿文件
-- 万卡训练 cluster 验证
+**真实架构**：
+- 内核态单机文件系统，面向 SCM（Storage-Class Memory）介质
+- 元数据软更新技术（减少 fsync/日志同步开销，充分发挥 NVDIMM 随机读写优势）
+- 面向单机高性能数据存储场景，可替代 Ext4/XFS（性能对比：较 Ext4 时延降低 8 倍、吞吐提升 50%——华为公开演讲数据）
+- 随 openEuler 发行版发布（Mulan 协议），非独立商业产品
 
-**关联产品**：[华为云 CCI / CCE](https://support.huaweicloud.com/cce) 已经原生支持。
+**面试口径**：问"华为的 EulerFS"答"它是 openEuler 里的单机 SCM 文件系统，跟 JuiceFS/3FS 这类分布式存储不是一个赛道；国产 AI 训练存储对标 Lustre 的通常是 SFS Turbo / OceanStor Pacific"。
 
-### 3.6 Lustre（HPC 经典）
+**关联产品**：[华为云 SFS Turbo](https://www.huaweicloud.com/product/sfs.html)（HPC/训练场景，对标 Lustre 的托管服务）、[OceanStor Pacific](https://e.huawei.com/cn/products/storage/scale-out-storage)（企业分布式并行文件系统）。
+
+### 3.6 Lustre（HPC 经典）[^lustre]
 
 **架构**：
 ```
@@ -276,7 +275,7 @@ LDISKFS / ZFS — 后端 FS
 
 ## 4. 实战命令
 
-### 4.1 JuiceFS 部署
+### 4.1 JuiceFS 部署[^juicefs-deploy]
 
 ```bash
 # 装 client
@@ -314,7 +313,7 @@ JUICEFS_BUCKET=my/jfs-bucket \
   --secret-key secret123
 ```
 
-### 4.2 3FS 编译与部署
+### 4.2 3FS 编译与部署[^3fs-build]
 
 ```bash
 # DeepSeek 3FS
@@ -372,7 +371,7 @@ Q1: 你的数据原始规模和增长？
 
 Q2: 主 workload 是训练 or 推理？
    - 推理冷启动 → JuiceFS / 3FS
-   - 大数据集训练 → 3FS / WekaFS / EulerFS
+   - 大数据集训练 → 3FS / WekaFS / SFS Turbo
    - 模型归档 → JuiceFS + RGW
 
 Q3: 是否需要 RDMA？
@@ -380,7 +379,7 @@ Q3: 是否需要 RDMA？
    - 有 IB/RoCE → 任何都能快
 
 Q4: 国产化要求？
-   - 强国产 → EulerFS + 国产 GPU
+   - 强国产 → SFS Turbo / OceanStor Pacific + 国产 GPU
    - 国际 → 任意
 
 Q5: 团队大小？
@@ -436,7 +435,7 @@ ib_write_bw -d mlx5_0
 4. **WekaFS vs Lustre？**
    - WekaFS all-flash + RDMA native；Lustre HDD 友好
 5. **EulerFS 信创适配？**
-   - 是，在国内政企首选
+   - 它是 openEuler 单机 SCM 文件系统，无独立产品/文档，谈不上"政企首选"；政企分布式存储选 SFS Turbo / OceanStor Pacific
 
 ## 8. 进一步阅读
 
@@ -445,7 +444,8 @@ ib_write_bw -d mlx5_0
 - 3FS: [github.com/deepseek-ai/3FS](https://github.com/deepseek-ai/3FS)
 - Alluxio: [alluxio.io](https://www.alluxio.io/)
 - WekaFS: [weka.io](https://weka.io/)
-- Huawei Cloud EulerFS: [EulerFS docs](https://support.huaweicloud.com/intl/en-us/productdesc-eulerfs)
+- openEuler EulerFS（单机 SCM FS）: [openEuler 白皮书](https://www.openeuler.org/whitepaper/openEuler%20%E5%BC%80%E6%BA%90%E7%A4%BE%E5%8C%BA%E4%BB%8B%E7%BB%8D.pdf)
+- Huawei Cloud SFS Turbo（对标 Lustre 的托管分布式 FS）: [产品页](https://www.huaweicloud.com/product/sfs.html)
 
 ### 论文
 - "Alluxio: A Virtual Distributed File System" 2018
@@ -466,3 +466,21 @@ ib_write_bw -d mlx5_0
 | 2026-08-05 | B7 | §3.4 WekaFS 价格：从 "$100K-300K/年" 改为 "按容量+节点计费，通常 $200K-$500K+/年" |
 | 2026-08-05 | B8 | §3.2 3FS 门槛：去掉 "13 人 startup" 错误表述，改为 "项目 2025 开源，社区早期" |
 | 2026-08-05 | E4 | §3.2 3FS vs Ceph 性能对比表：加 "数据来源：DeepSeek 3FS 技术报告 2025" 标注 |
+| 2026-08-14 | F1 | §3.5 EulerFS 概念级重写：分布式存储 → **openEuler 内嵌单机 SCM/NVDIMM 文件系统**；不对标 Lustre、不集成 Atlas 900；对标 Lustre 的华为产品是 SFS Turbo / OceanStor Pacific；对比表/正文/链接同步 |
+| 2026-08-14 | F1 | §3.5 EulerFS 概念级重写：分布式存储 → **openEuler 内嵌单机 SCM/NVDIMM 文件系统**；不对标 Lustre、不集成 Atlas 900；对标 Lustre 的华为产品是 SFS Turbo / OceanStor Pacific；对比表/正文/链接同步 |
+| 2026-08-16 | U1 | 全文补行内脚注（JuiceFS / 3FS / Alluxio / WekaFS / Lustre / openEuler / 华为云 SFS Turbo 官方站）并新增"## 来源"节；§3.2 3FS 性能对比表标 ⚠️ 存疑（GitHub README 未直接列该表数字） |
+
+---
+
+## 来源
+
+- [^juicefs]: JuiceFS 官方文档, https://juicefs.com/docs/ - JuiceFS 是 Apache 2.0 开源分布式 POSIX FS；元数据后端支持 Redis / TiKV / 自建 Meta Service；数据后端 S3 / OSS / MinIO / RGW；与 K8s CSI driver 集成（访问于 2026-08-16）
+- [^juicefs-deploy]: JuiceFS 部署文档, https://juicefs.com/docs/getting-started/installation/ - 标准部署流程；最新 release 镜像 https://github.com/juicedata/juicefs/releases
+- [^3fs-repo]: DeepSeek 3FS GitHub, https://github.com/deepseek-ai/3FS - Fire-Flyer File System (3FS) 官方仓库；10.1k stars / 1.1k forks（2026-08）；MIT 协议；README 公开基准：180 节点 / 2×200Gbps NIC / aggregate read throughput ~6.6 TiB/s；KVCache read peak 40 GiB/s
+- [^3fs-build]: 3FS Setup Guide, https://github.com/deepseek-ai/3FS/blob/main/deploy/README.md - 编译依赖（libuv, liblz4, FoundationDB, Rust ≥ 1.75）；CMake 构建系统；支持 Ubuntu 20.04/22.04, openEuler 2403sp1, OpenCloudOS 9, TencentOS 4
+- [^3fs-report]: DeepSeek 3FS 技术报告 / 设计文档, https://github.com/deepseek-ai/3FS/blob/main/docs/design_notes.md - 3FS 设计笔记（Chain Replication with Apportioned Queries / CRAQ 强一致性 + FoundationDB 元数据 + Disaggregated Architecture）。注意：本文档 §3.2 性能对比表的 "0.4s / 30s / 8s" 等数字**未在 3FS README 公开内容中出现**，引用时建议改用 README 公开的 6.6 TiB/s / 40 GiB/s 数字，或注明数据来源
+- [^alluxio]: Alluxio 官方站, https://www.alluxio.io/ - 开源数据编排层（Apache 2.0）；架构：Master + Worker + UnderFS connector；可与 S3 / HDFS / JuiceFS / OSS 配合
+- [^weka]: WekaFS 官方站, https://weka.io/ - 商业全闪 AI 训练 FS；spec "4KB random read p99 < 0.5ms" 来自厂商公开营销数据；按容量 + 节点数计费（具体需以 Weka 报价为准）
+- [^eulerfs]: openEuler EulerFS 介绍, https://www.openeuler.org/whitepaper/openEuler%20%E5%B9%B3%E5%8F%B0%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf - EulerFS 是 openEuler 内嵌的**单机 SCM/NVDIMM 文件系统**（非分布式），Mulan 协议；性能声称"vs ext4 时延降低 8x、吞吐提升 50%" 来自华为公开演讲数据
+- [^sfs-turbo]: 华为云 SFS Turbo 产品页, https://www.huaweicloud.com/product/sfs.html - 华为对标 Lustre 的托管 HPC / AI 训练分布式并行文件系统（不是 EulerFS，EulerFS 是单机 SCM FS）
+- [^lustre]: Lustre 官方站, https://www.lustre.org/ - HPC 经典并行 FS；架构 OSS（数据）+ MDS（元数据）+ 后端 FS（ldiskfs/ZFS）；最新活动与版本 https://lustre.org/press-releases/

@@ -72,6 +72,13 @@
 | [23-vllm-inference-stack-tutorial.md](23-vllm-inference-stack-tutorial.md) | vLLM 推理全栈教程（HTTP→Scheduler→PagedAttention→Stream，配套 SVG 23） | ✅ |
 | [24-k8s-ai-training-scheduling-tutorial.md](24-k8s-ai-training-scheduling-tutorial.md) | K8s AI 训练调度全栈教程（Submit→Kueue→Volcano→Device Plugin→Topology，配套 SVG 24） | ✅ |
 
+### 📖 AI Infra 课程教程（仿 CS6216）
+
+| 文档 | 重点 | 状态 |
+|---|---|---|
+| [ai-infra-course/00-前言.md](ai-infra-course/00-前言.md) | 课程入口（写给谁/怎么用/目录），仿 NUS CS6216 13 周结构 | ✅ |
+| [ai-infra-course/](ai-infra-course/) | 13 章系统课程（Iron Law→三堵墙→并行→推理→RAG/Agent→对齐/安全→编排运维→综合项目），技术细节取自课程官方教材 mlsysbook.ai（CC-BY-NC-SA 4.0） | ✅ |
+
 ---
 
 ## 🎯 推荐阅读顺序
@@ -94,6 +101,19 @@
 1. 05-rdma 主阅读
 2. 06-nccl（集合通信依赖 RDMA）
 3. 13-chaos（含 RDMA 故障）
+
+---
+
+## 📘 配套教材（UbD 教材）
+
+用 textbook-writer 流水线生成的**系统化教材**（非零散知识库文档，而是有主线、有梯度、题题可验证的成书）：
+
+- **教材目录**：[`../AI-Infra-教材/`](../AI-Infra-教材/) —— 13 章 + 前言 + 答案 + 表现性任务 + 术语表
+- **PDF 版**：[`../AI-Infra-教材/AI-Infra-教材.pdf`](../AI-Infra-教材/AI-Infra-教材.pdf)
+- **阅读入口**：[`../AI-Infra-教材/00-前言.md`](../AI-Infra-教材/00-前言.md)（写给谁 / 怎么用 / 全书主线图 / 目录）
+- **教材设计文档**：[`../AI-Infra-教材/00-教材设计.md`](../AI-Infra-教材/00-教材设计.md)（教学定位 / UbD 五件套 / 章节树 / 梯度报告 / 表现性任务）
+
+**教材与知识库的分工**：知识库（本目录 01-24）是"按技术点查询的手册"；教材是"按学习路径逐章读的成书"——同一主题，手册给深度、教材给主线。教材每道计算题都附独立路径的 Python 复算验证（见 `98-参考答案.md`）。
 
 ---
 

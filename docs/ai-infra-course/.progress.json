@@ -1,0 +1,33 @@
+{
+  "textbook_name": "AI Infra System 课程（仿 CS6216）",
+  "subject": "AI Infra System / Machine Learning Systems（GPU 集群基础设施方向）",
+  "subject_profile": "stem",
+  "answer_layout": "separate",
+  "created_at": "2026-09-16",
+  "updated_at": "2026-09-16",
+  "current_stage": 5,
+  "gates": {
+    "stage2_ubd_confirmed": true,
+    "stage3_outline_confirmed": true
+  },
+  "chapters": {
+    "total": 13,
+    "done": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "next": 14
+  },
+  "stage5_passed": true
+}

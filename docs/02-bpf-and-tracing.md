@@ -26,7 +26,7 @@ AI Infra 工程师要排查的"卡 / 慢 / 内存泄漏"问题 80% 都涉及：*
 
 ## 3. 核心原理
 
-### 3.1 BPF 整体架构
+### 3.1 BPF 整体架构[^bpf-docs]
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -158,7 +158,7 @@ flowchart TD
 | **kprobe** | tracepoint 没有时 | ★★★ | ★★★★★ |
 | **uprobes** | 用户态函数 | ★★★ | ★★★★★ |
 | **perf_event** | 硬件 counter | ★★★★★ | 硬件 PMU 决定 |
-| **raw_tracepoint** | 6.x 起的更轻量 | ★★★★★ | ★★★★★ |
+| **raw_tracepoint** | Linux 4.17+ 更轻量（跳过 tracepoint 宏） | ★★★★★ | ★★★★★ |
 
 ### 3.3 BPF Maps
 
@@ -180,7 +180,7 @@ BPF_MAP_TYPE_RINGBUF     // 大数据流（Linux 5.8+）
 
 ## 4. 实战命令
 
-### 4.1 bpftrace 基础（一行命令）
+### 4.1 bpftrace 基础（一行命令）[^bpftrace]
 
 ```bash
 # 装
@@ -211,30 +211,27 @@ kretprobe:do_sys_open /comm == "python"/ {
 ### 4.2 诊断 IO stall 模式
 
 ```bash
-# 通用：所有 task 在 D 状态（uninterruptible sleep）超过 100ms
+# 看被唤醒的任务（sched_wakeup 参数: comm, pid, prio, success, target_cpu）
 sudo bpftrace -e '
-kprobe:psi_monitor  /arg0 == 1/ {
-  // some_avg10 = arg0
-}
-tracepoint:sched_wakeup /args[3] > 100*1000000/ {
-  printf("%s woke after %d ms\n", args[1], args[3]/1000000);
+tracepoint:sched:sched_wakeup {
+  printf("%s (pid %d) woken on cpu %d\n", args->comm, args->pid, args->target_cpu);
 }
 '
 
-# 直接看 IO 路径
+# 看 IO 路径
 sudo bpftrace -e '
-kprobe:__submit_bio {
+kprobe:submit_bio {
   @start[tid] = nsecs;
-  @size[tid] = arg1;
+  @size[tid] = arg0->bi_iter.bi_size;   # bio 大小
 }
-kprobe:bio_end_io {
-  $delta = nsecs - @start[tid];
-  @io_us = hist($delta/1000);
+kprobe:submit_bio_noacct {
+  @start[tid] = nsecs;
+  @size[tid] = arg0->bi_iter.bi_size;
 }
 '
 ```
 
-### 4.3 perf 全场景
+### 4.3 perf 全场景[^perf]
 
 ```bash
 # 系统级 CPU 火焰图（默认 10 秒）
@@ -323,17 +320,17 @@ cat /proc/softirqs
 ### 6.1 "AI 模型加载慢"标准调试
 
 ```
-$ sudo bpftrace -e '
+# 看是哪个文件在 page fault（filemap_get_pages 签名: folio, file, mapping）
+sudo bpftrace -e '
 kprobe:filemap_get_pages {
-  $mp = (struct file *)arg0;
-  printf("file=%s start\n", $mp->f_path.dentry->d_name.name);
+  $file = (struct file *)arg1;
+  printf("file=%s start\n", $file->f_path.dentry->d_name.name);
 }
 '
-# 看是哪个文件在 page fault
 
 $ sudo bpftrace -e '
 tracepoint:syscalls:sys_enter_openat /comm == "python" || comm == "pytorch"/ {
-  printf("file=%s\n", str(args[2]));
+  printf("file=%s\n", str(args->filename));
 }
 '
 # 看 python / pytorch 进程在 open 哪些文件
@@ -345,15 +342,15 @@ tracepoint:syscalls:sys_enter_openat /comm == "python" || comm == "pytorch"/ {
 # 1. NCCL 内部日志
 NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=ALL
 
-# 2. 抓 QP event
+# 2. 抓 mlx5 CQ event（真实符号: mlx5_cq_complete）
 sudo bpftrace -e '
-kprobe:mlx5_mlx5_cq_event {
+kprobe:mlx5_cq_complete {
   @count["cq_event"]++;
 }
 
 tracepoint:net:net_dev_xmit {
-  $dev = args->name;
-  @bytes[$dev] = sum(args->len);
+  $dev = args->dev;
+  @bytes[$dev->name] = sum(args->len);
 }
 '
 
@@ -370,10 +367,10 @@ while true; do
   sleep 5
 done
 
-# trace alloc / free 配对
+# trace alloc / free 配对（kmalloc args: call_site, ptr, bytes_req, bytes_alloc, gfp_flags）
 sudo bpftrace -e '
 tracepoint:kmem:kmalloc /comm == "python"/ {
-  @bytes[comm] += arg1;
+  @bytes[comm] += args->bytes_req;
 }
 tracepoint:kmem:kfree /comm == "python"/ {
   @frees[comm]++;
@@ -383,7 +380,7 @@ tracepoint:kmem:kfree /comm == "python"/ {
 # 看是谁创建的临时 buffer
 sudo bpftrace -e '
 kprobe:__kmalloc /comm == "python"/ {
-  @bytes_hist = hist(args[1]);
+  @bytes_hist = hist(args[0]);   # __kmalloc(size, gfp): arg0=size
 }
 '
 ```
@@ -411,8 +408,8 @@ kprobe:__kmalloc /comm == "python"/ {
 - [perf wiki](https://perf.wiki.kernel.org/)
 
 ### 必看
-- Brendan Gregg, *《BPF Performance Tools》* 第 1-15 章
-- Brendan Gregg, *《Systems Performance》* 第 8 章 "tracing"
+- Brendan Gregg, *《BPF Performance Tools》*（tracing 主题核心书）
+- Brendan Gregg, *《Systems Performance》* 第 2 版 第 8 章 "Memory" / 第 9 章 "File Systems"（含 tracing 章节索引）
 
 ### 实操
 - 跑 [bpftrace one-liners tutorial](https://github.com/iovisor/bpftrace/blob/master/docs/tutorial_one_liners.md)
@@ -420,3 +417,27 @@ kprobe:__kmalloc /comm == "python"/ {
 ### 高阶
 - 内核 BPF 文档：[docs.kernel.org/bpf](https://docs.kernel.org/bpf/)
 - Linux kernel source: `tools/lib/bpf/` 自带 docs
+
+## 9. 修订记录
+
+| 日期 | 项 | 修改 |
+|---|---|---|
+| 2026-08-14 | F1 | tracepoint 签名修正：sched_wakeup args、submit_bio args->bi_iter.bi_size、filemap_get_pages(folio,file,mapping)、openat args->filename、mlx5_cq_complete（详见 error-corrections §5.1#19-24） |
+| 2026-08-14 | F2 | `__kmalloc` arg1 → arg0/args->bytes_req；Systems Performance 章节引用修正 |
+| 2026-08-14 | F2 | `__kmalloc` arg1 -> arg0/args->bytes_req；Systems Performance 章节引用修正 |
+| 2026-08-16 | T1 | 全文补行内脚注（kernel BPF 文档 / bpftrace GitHub / perf wiki / Brendan Gregg 著作）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+- [^bpf-docs]: Linux Kernel BPF 文档, https://docs.kernel.org/bpf/ - 官方 BPF 子系统文档：program types（kprobe/uprobe/tracepoint/XDP/LSM 等）、map types（hash/array/ringbuf/perf_event_array）、helper functions、verifier 规则；ringbuf 在 Linux 5.8+（commit 4d4dd9e）
+- [^bpftrace]: bpftrace GitHub, https://github.com/iovisor/bpftrace - Brendan Gregg 等人开发的高级 BPF DSL；one-liner 教程 https://github.com/iovisor/bpftrace/blob/master/docs/tutorial_one_liners.md
+- [^perf]: perf(1) man page / perf wiki, https://perf.wiki.kernel.org/ - Linux 性能分析工具；`perf record` / `perf stat` / `perf script` 等；Brendan Gregg FlameGraph https://github.com/brendangregg/FlameGraph
+- [^bcc]: BCC (BPF Compiler Collection) GitHub, https://github.com/iovisor/bcc - bpftrace 的"前辈"（更接近完整程序、适合 production 部署）
+- [^bpf-perf-tools]: Brendan Gregg, *BPF Performance Tools* (Addison-Wesley, 2019) - 1100+ 页专著；BPF 跟踪主题的核心参考书
+- [^systems-perf]: Brendan Gregg, *Systems Performance* (2nd ed., 2020) - 第 5 章 "Applications" / 第 6 章 "CPUs" / 第 8 章 "Memory" / 第 9 章 "File Systems" / 第 12 章 "Tracing" 涵盖整套性能分析方法论
+- [^kernel-bpf-api]: Linux kernel 源码 `tools/lib/bpf/` - BPF 库 + CO-RE（Compile Once, Run Everywhere）机制；libbpf 是 BCC/bpftrace 底层依赖
+- [^kernel-tracing]: Linux Kernel - tracing subsystem 文档, https://docs.kernel.org/trace/index.html - tracepoint / ftrace / kprobe / perf_event 顶层说明
+
+（其他技术声明如 `submit_bio(args->bi_iter.bi_size)`（5.x+ 改用 bio_iter）、`__kmalloc(arg0, size)` 签名、`filemap_get_pages(folio, file, mapping)`（5.18+ folio 化）等均已在 F1/F2 修订项中标注：跨内核版本 API 差异显著，调用前请用 `bpftrace -l` 查实际签名）

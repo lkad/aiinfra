@@ -178,28 +178,24 @@ metadata:
   name: team-a
 spec:
   cohort: prod                # 共享 cohort: 跨 CQ 公平
-  resources:
-    - name: nvidia.com/gpu
-      nominalQuota: 32         # 硬上限: 32 GPU
-  priority: 100                # 优先级 (跨 cohort 时生效)
   queueingStrategy: StrictFIFO
-
----
-apiVersion: kueue.x-k8s.io/v1beta1
-kind: Cohort
-metadata:
-  name: prod
-spec:
-  members: [team-a, team-b, team-c]
-  fairSharing:
-    weight: 100
+  resourceGroups:
+    - coveredResources: [nvidia.com/gpu]
+      flavors:
+        - name: default
+          resources:
+            - name: nvidia.com/gpu
+              nominalQuota: 32     # nominalQuota: 32 GPU
 ```
+
+> v1beta1 无独立 Cohort CRD，cohort 只是 ClusterQueue 上的字符串字段，同名即同池。
+> 优先级用 WorkloadPriorityClass 声明，不写在 ClusterQueue 上。
 
 #### 关键决策
 
 | 策略 | 适用 |
 |---|---|
-| **nominalQuota** | 硬上限，超过立刻拒绝 |
+| **nominalQuota** | 本 CQ 名义配额；cohort 内可借额度受 borrowingLimit/总配额限制 |
 | **cohort + fairSharing** | 多 CQ 共享池，按 weight 分配 |
 | **priority + preempt** | 高优抢占低优 |
 | **queueingStrategy StrictFIFO** | 默认 FCFS |
@@ -238,9 +234,9 @@ metadata:
   name: llama3-train
 spec:
   minMember: 8                    # 必须 8 个 pod 同时可调度
-  minAvailable: 8                  # 同 minMember
   queue: default
   priorityClassName: high
+  # 注: minAvailable 是 VolcanoJob 字段, PodGroup 用 minMember
 ```
 
 **Volcano 调度逻辑**：
@@ -641,3 +637,19 @@ kubectl logs -n volcano-system volcano-scheduler | grep preempt
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | 初版 | 创建 K8s AI 训练调度全栈教程（24-k8s-ai-training-scheduling-tutorial.md），配套 SVG #24，按总-分-总结构 |
+| 2026-08-14 | F1 | Kueue 部分：ClusterQueue 嵌套 schema、无 Cohort CRD、priority 在 WorkloadPriorityClass（同 docs/10） |
+
+
+---
+
+## 来源
+
+本教程是对 docs/10-volcano-kueue.md / docs/11-k8s-and-crd.md / docs/09-slurm-basics.md（均已通过主线程事实核查 + 来源标注）的"总-分-总"结构化讲解。核心事实引用（已在 10/11/09 中验证）：
+
+- [^volcano-cncf]: CNCF Volcano 项目页, https://www.cncf.io/projects/volcano/ - 原文："Volcano was accepted to CNCF on April 9, 2020 and moved to the Incubating maturity level on March 21, 2022"; 5.9k stars / 1.5k forks（2026-08）; 文档 https://volcano.sh/
+- [^kueue-cncf]: Kueue GitHub README, https://github.com/kubernetes-sigs/kueue - Kueue 是 CNCF Kubernetes sub-project（kubernetes-sigs）; 2.9k stars; API: v1beta2; 文档 https://kueue.sigs.k8s.io/
+- [^kubeflow-trainer]: Kubeflow Trainer GitHub, https://github.com/kubeflow/trainer - "Kubeflow Trainer v2.0 has been officially released" (2025-07); 新 API: `TrainJob` + `TrainingRuntime`; 旧 PyTorchJob/MPIJob 属 V1 legacy（在 `release-1.9` 分支维护）
+- [^topology]: K8s Device Plugins, https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/ - extended resource 注册机制; `huawei.com/Ascend910` / `nvidia.com/gpu` 等通过 device plugin 暴露
+- [^gang-scheduling]: Volcano Gang Scheduling 插件, https://volcano.sh/zh/docs/KeyFeatures/UnifiedScheduling/ - PodGroup CRD (`scheduling.volcano.sh/v1beta1`) + `minMember` 字段; 避免资源不足时部分 pod 启动后 NCCL hang
+
+(教程中的性能数字如 5/8 节点 AllReduce 带宽等属经验值; 详细技术声明在 09/10/11 知识库中已逐条标注来源。)

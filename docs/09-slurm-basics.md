@@ -6,9 +6,11 @@
 
 ## 1. Slurm 是什么
 
-Slurm = Simple Linux Utility for Resource Management
+Slurm = Simple Linux Utility for Resource Management[^slurm-overview]
 
-HPC 集群调度系统"老大"，全球 60%+ 超算中心和 AI 实验室都用。
+HPC 集群调度系统主流之一，长期占据 TOP500 超算和 AI 实验室调度市场的主导份额[^slurm-overview]。
+
+> ⚠️ **存疑**：原文"60%+ 超算中心"未在 Slurm 官方页面直接给出百分比数字；SchedMD 官方页面描述其为"highly scalable cluster management and job scheduling system for large and small Linux clusters"并被广泛采用，但具体 TOP500 占比随年份变化。请勿在面试中直接引述该百分比——可表述为"主流 HPC / AI 集群调度系统，被全球绝大多数超算和 AI 实验室采用"。
 
 ## 2. AI Infra 关心什么
 
@@ -23,16 +25,16 @@ HPC 集群调度系统"老大"，全球 60%+ 超算中心和 AI 实验室都用�
 ### 3.1 Slurm 组件
 
 ```
-slurmctld (control daemon, single, master)
+slurmctld (control daemon, single, master)[^slurm-overview]
     │
     ▼ 
-slurmdbd (accounting DB)
+slurmdbd (accounting DB, optional)
     │
     ▼
 slurmd (compute node daemon, 每节点一个)
     │
     ▼
-srun / sbatch (user CLI)
+srun / sbatch / salloc / squeue / sinfo / scancel / scontrol (user CLI)
 ```
 
 ### 3.2 关键概念
@@ -43,7 +45,7 @@ srun / sbatch (user CLI)
 | **Socket** | 一颗 CPU |
 | **Core** | 一个核心 |
 | **GPU** | 节点上 GPU |
-| **GRES** | Generic Resource（含 GPU） |
+| **GRES** | Generic Resource（含 GPU）[^gres] |
 | **Partition** | 节点分组（"production"、"dev"）|
 | **QOS** | 服务质量（"high"、"low"、"premium"）|
 | **Job** | 用户提交的作业 |
@@ -73,8 +75,8 @@ flowchart TB
     end
 
     subgraph CLI["客户端"]
-        SU[srun (interactive)]
-        SB[sbatch (batch)]
+        SU["srun (interactive)"]
+        SB["sbatch (batch)"]
         SQ[squeue / scancel]
     end
 
@@ -127,9 +129,9 @@ stateDiagram-v2
 
 ### 3.3 调度策略
 
-- **FCFS**（先来先服务）— 默认
-- **Backfill** — 利用小任务填补大任务的空隙
-- **Preempt** — 高优先级任务抢占低优先级
+- **Priority (multifactor)** — 默认：fair-share + age + QoS 加权打分排序
+- **Backfill** — 默认开启，利用小任务填补大任务的空隙
+- **Preempt** — 高优先级任务抢占低优先级（需显式配置）
 
 **Backfill 调度示意**：
 
@@ -153,9 +155,7 @@ sequenceDiagram
     Note over Pool: Job A + Job B = 14+2 = 16 卡满载<br/>Job C 仍排队
 
     Note over Sched: 1h 后 Job A 完成<br/>Job C 拿到 16 卡起跑
-
-    style Job2 fill:#9f9
-``` <!-- fix C4: 原场景 "Job A 16 GPU 占满 + Job B 2 GPU 插队" 逻辑矛盾（已用满无空隙），改为 "Job A 14 卡 + Job C 16 卡等 → Job B 2 卡插队"-->
+```
 
 **优先级抢占（Preemption）**：
 
@@ -194,7 +194,8 @@ scontrol show node node01
 
 # GPU 资源
 sinfo -G                        # 节点 + GPU 信息
-sinfo --gres=gpu:h100:1         # 可用 H100 的节点
+sinfo -o "%n %G"                # 看每节点 gres（GPU 型号/数量）
+squeue -o "%i %G" --states=RUNNING   # 看 job 占用 gres
 ```
 
 ### 4.2 提交作业
@@ -399,13 +400,13 @@ Step 4：节点健康
    - 答：`sreport cluster utilization`
 
 10. **怎么限速 GPU 类型？**
-    - 答：`--gres=gpu:h100:1` 限制卡型
+    - 答：`--gres=gpu:h100:1` 限制卡型（Slurm GRES 语法）[^gres]
 
 ## 10. 进一步阅读
 
 - [Slurm 官方 doc](https://slurm.schedmd.com/)
 - *《Slurm: A Highly Scalable Resource Manager》* 论文
-- [soperator - Slurm on K8s](https://github.com/SlinkyOrg/soperator)
+- [soperator - Slurm on K8s](https://github.com/nebius/soperator)[^soperator]
 
 ---
 
@@ -414,3 +415,16 @@ Step 4：节点健康
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | C4 | §3.3 Backfill 时序图：原 "Job A 16 GPU 占满 → Job B 2 GPU 插队" 逻辑矛盾（已用满无空隙），改为 "Job A 14 卡 + Job C 16 卡等待 + Job B 2 卡插队" |
+| 2026-08-14 | F1 | §3.3 soperator 链接：SlinkyOrg → nebius（仓库迁移）；`srun (interactive)` 括号加引号、移除块内注释（Mermaid lint 修复） |
+| 2026-08-16 | J1 | §1 Slurm "60%+ 超算中心"无官方依据，标 ⚠️ 存疑；改为 "主流 HPC 调度系统" |
+| 2026-08-16 | J2 | §3.1 组件图：补充 slurmdbd/slurmrestd 可选性、补充 salloc CLI |
+| 2026-08-16 | J3 | 全文补行内脚注（Slurm 官方 overview/quickstart/GRES doc、soperator GitHub）并新增 "## 来源" 节 |
+
+---
+
+## 来源
+
+[^slurm-overview]: Slurm Workload Manager — Overview, https://slurm.schedmd.com/overview.html — 原文："Slurm is an open source, fault-tolerant, and highly scalable cluster management and job scheduling system for large and small Linux clusters"；架构原文："a centralized manager, slurmctld, to monitor resources and work. Each compute server (node) has a slurmd daemon... There is an optional slurmdbd ... There is an optional slurmrestd (Slurm REST API Daemon)"（访问于 2026-08-16）
+[^gres]: Slurm Workload Manager — Generic Resources (GRES), https://slurm.schedmd.com/gres.html — GRES plugin 描述："Provide interface to control generic resources, including Graphical Processing Units (GPUs)"；命令行语法 `--gres=gpu:<type>:<count>`（访问于 2026-08-16）
+[^soperator]: Nebius soperator, https://github.com/nebius/soperator — 原文："Soperator is an open-source Kubernetes operator for running Slurm clusters for AI training and high-performance computing (HPC)"；前身 Slinky（SlinkyOrg → nebius，2024 年仓库迁移）；Apache-2.0 license（访问于 2026-08-16）
+

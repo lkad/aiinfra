@@ -1,0 +1,192 @@
+<AllReduceLab />
+
+export const AllReduceLab = () => {
+  const models = [
+    { name: "1B bf16", gb: 2 },
+    { name: "7B bf16", gb: 14 },
+    { name: "70B bf16", gb: 140 },
+    { name: "小消息 100 MB", gb: 0.1 },
+  ];
+  const links = [
+    { name: "NVLink 4（单向）", bw: 450, lat: 0.000002 },
+    { name: "IB 400G", bw: 50, lat: 0.000005 },
+    { name: "IB 200G", bw: 25, lat: 0.000005 },
+    { name: "100G 以太网", bw: 12.5, lat: 0.00005 },
+  ];
+  const [mi, setMi] = useState(1);
+  const [li, setLi] = useState(0);
+  const [epos, setEpos] = useState(222);
+  const [tc, setTc] = useState(5);
+
+  const m = models[mi];
+  const l = links[li];
+  const e = 1 + (9 * epos) / 1000;
+  const N = Math.pow(2, Math.round(e));
+  const M = m.gb * 1e9;
+
+  const perRank = (2 * (N - 1) * M) / N;
+  const tBw = perRank / (l.bw * 1e9);
+  const tLat = 2 * (N - 1) * l.lat;
+  const tRing = tBw + tLat;
+  const tStar = (2 * (N - 1) * M) / (l.bw * 1e9) + 2 * (N - 1) * l.lat;
+  const tComp = tc / N;
+  const rho = tRing / tComp;
+
+  const W = 520;
+  const H = 230;
+  const L = 58;
+  const T = 16;
+  const eMin = 1;
+  const eMax = 10;
+  const X = (ex) => L + ((ex - eMin) / (eMax - eMin)) * W;
+
+  const samples = [];
+  for (let i = 0; i <= 40; i++) {
+    const ex = eMin + ((eMax - eMin) * i) / 40;
+    const n = Math.pow(2, ex);
+    samples.push({
+      ex: ex,
+      ring: (2 * (n - 1) * M) / (n * l.bw * 1e9) + 2 * (n - 1) * l.lat,
+      star: (2 * (n - 1) * M) / (l.bw * 1e9) + 2 * (n - 1) * l.lat,
+      comp: tc / n,
+    });
+  }
+  const all = [];
+  samples.forEach((s) => {
+    all.push(s.ring, s.star, s.comp);
+  });
+  all.push(tRing);
+  const lo = Math.floor(Math.log10(Math.min.apply(null, all)));
+  const hi = Math.ceil(Math.log10(Math.max.apply(null, all)));
+  const decades = Math.max(3, hi - lo);
+  const Y = (v) => T + H - ((Math.log10(v) - lo) / decades) * H;
+  const ticks = [];
+  for (let d = lo; d <= lo + decades; d++) ticks.push(Math.pow(10, d));
+  const path = (key) => samples.map((s, i) => (i === 0 ? "M" : "L") + X(s.ex).toFixed(1) + "," + Y(s[key]).toFixed(1)).join(" ");
+
+  const fmtT = (s) =>
+    s < 0.001 ? (s * 1e6).toFixed(1) + " µs" : s < 1 ? (s * 1e3).toFixed(1) + " ms" : s < 60 ? s.toFixed(2) + " s" : (s / 60).toFixed(1) + " min";
+  const pct = Math.round((tLat / tRing) * 100);
+  const eff = 1 / (1 + rho);
+  const tone = rho < 0.1 ? "#16A34A" : rho < 0.5 ? "#CA8A04" : "#DC2626";
+  const verdict =
+    rho < 0.1
+      ? "通信税很轻：这套配置下扩展性接近线性。"
+      : rho < 0.5
+      ? "通信已经吃掉一部分：再加卡，边际收益开始下降。"
+      : rho < 1
+      ? "通信税超过计算：扩到这么大，加速比已经明显不线性。"
+      : "通信主导：这一档配置的扩展基本失效，该换互联、加 ZeRO 分片或改并行策略。";
+  const chip = (on) => ({
+    border: "1px solid " + (on ? "#16A34A" : "rgba(127,127,127,.35)"),
+    background: on ? "rgba(22,163,74,.12)" : "transparent",
+    color: "inherit",
+    font: "inherit",
+    cursor: "pointer",
+    padding: "5px 9px",
+    borderRadius: 8,
+    fontSize: 12.5,
+  });
+  const card = { border: "1px solid rgba(127,127,127,.2)", borderRadius: 8, padding: "8px 10px" };
+  const cap = { opacity: 0.6, fontSize: 11.5 };
+
+  return (
+    <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, margin: "14px 0" }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+        {models.map((x, i) => (
+          <button key={x.name} type="button" onClick={() => setMi(i)} style={chip(i === mi)}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+        {links.map((x, i) => (
+          <button key={x.name} type="button" onClick={() => setLi(i)} style={chip(i === li)}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+
+      <svg viewBox="0 0 600 290" style={{ width: "100%", height: "auto" }} role="img" aria-label="AllReduce 时间随卡数变化">
+        <rect x={L} y={T} width={W} height={H} fill="none" stroke="currentColor" strokeOpacity="0.25" />
+        {ticks.map((v) => (
+          <g key={"y" + v}>
+            <line x1={L} y1={Y(v)} x2={L + W} y2={Y(v)} stroke="currentColor" strokeOpacity="0.1" />
+            <text x={L - 8} y={Y(v) + 3} fontSize="9" textAnchor="end" fill="currentColor" fillOpacity="0.6">
+              {v >= 1 ? v.toFixed(0) + "s" : v >= 0.001 ? (v * 1000).toFixed(0) + "ms" : (v * 1e6).toFixed(0) + "µs"}
+            </text>
+          </g>
+        ))}
+        {[2, 8, 32, 128, 512].map((v) => (
+          <g key={"x" + v}>
+            <text x={X(Math.log2(v))} y={T + H + 14} fontSize="9" textAnchor="middle" fill="currentColor" fillOpacity="0.6">
+              {v}
+            </text>
+          </g>
+        ))}
+        <path d={path("star")} fill="none" stroke="#DC2626" strokeOpacity="0.75" strokeWidth="1.8" strokeDasharray="4 3" />
+        <path d={path("comp")} fill="none" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="2 4" />
+        <path d={path("ring")} fill="none" stroke="#16A34A" strokeWidth="2.5" />
+        <line x1={X(Math.log2(N))} y1={T} x2={X(Math.log2(N))} y2={T + H} stroke="#CA8A04" strokeWidth="1.5" strokeDasharray="3 3" />
+        <circle cx={X(Math.log2(N))} cy={Y(tRing)} r="5" fill="#CA8A04" />
+        <text x={L + W / 2} y={T + H + 32} fontSize="10" textAnchor="middle" fill="currentColor" fillOpacity="0.6">
+          卡数 N（对数轴）
+        </text>
+      </svg>
+
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 11.5, opacity: 0.7, margin: "6px 0 10px" }}>
+        <span style={{ color: "#16A34A" }}>— ring AllReduce</span>
+        <span style={{ color: "#DC2626" }}>- - 参数服务器（根节点串行）</span>
+        <span>··· 单卡计算时间 ÷ N</span>
+      </div>
+
+      <div style={{ display: "grid", gap: 6, fontSize: 12.5, marginBottom: 10 }}>
+        <label>
+          卡数 N：<strong>{N}</strong>
+          <input type="range" min="0" max="1000" value={epos} onChange={(ev) => setEpos(Number(ev.target.value))} style={{ width: "100%" }} />
+        </label>
+        <label>
+          单卡每步计算时间：<strong>{tc.toFixed(1)} s</strong>
+          <input type="range" min="5" max="200" value={tc * 10} onChange={(ev) => setTc(Number(ev.target.value) / 10)} style={{ width: "100%" }} />
+        </label>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8, fontSize: 12.5 }}>
+        <div style={card}>
+          <div style={cap}>每卡通信量 2(N−1)/N·M</div>
+          <strong>{(perRank / 1e9).toFixed(2)} GB</strong>（≈{((perRank / (2 * M)) * 100).toFixed(1)}% 的 2M）
+        </div>
+        <div style={card}>
+          <div style={cap}>带宽项</div>
+          <strong>{fmtT(tBw)}</strong>
+        </div>
+        <div style={card}>
+          <div style={cap}>延迟项 2(N−1)·α</div>
+          <strong>{fmtT(tLat)}</strong>（占 {pct === 0 ? "<1" : pct}%）
+        </div>
+        <div style={card}>
+          <div style={cap}>ring 总时间</div>
+          <strong>{fmtT(tRing)}</strong>
+        </div>
+        <div style={card}>
+          <div style={cap}>参数服务器方案</div>
+          <strong>{fmtT(tStar)}</strong>
+        </div>
+        <div style={card}>
+          <div style={cap}>通信计算比 ρ</div>
+          <strong style={{ color: tone }}>{rho.toFixed(2)}</strong>（效率上限 {(eff * 100).toFixed(0)}%）
+        </div>
+      </div>
+
+      <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(127,127,127,.08)", fontSize: 13 }}>
+        <strong style={{ color: tone }}>{verdict}</strong>
+        <div style={{ opacity: 0.75, marginTop: 4 }}>
+          2·M/β = {fmtT((2 * M) / (l.bw * 1e9))}：这是 ring 的渐近下界，N 再大也不会超过它。
+        </div>
+      </div>
+      <div style={{ marginTop: 8, fontSize: 11.5, opacity: 0.6 }}>
+        带宽取单向典型值；α 取典型一跳延迟（NVLink 约 2 µs、IB 约 5 µs、TCP 约 50 µs）。参数服务器方案按根节点串行收发估算。
+      </div>
+    </div>
+  );
+};

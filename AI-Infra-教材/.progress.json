@@ -1,0 +1,41 @@
+{
+  "textbook_name": "AI Infra 工程师实战（GPU 集群方向）",
+  "subject": "AI Infra / GPU 集群方向（AI Infra Engineer 面试备考）",
+  "subject_profile": "stem",
+  "answer_layout": "separate",
+  "created_at": "2026-08-20",
+  "updated_at": "2026-08-21",
+  "current_stage": 5,
+  "gates": {
+    "stage2_ubd_confirmed": true,
+    "stage3_outline_confirmed": true
+  },
+  "chapters": {
+    "total": 13,
+    "done": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "next": 14
+  },
+  "stage5_passed": true,
+  "last_audit": {
+    "date": "2026-08-21",
+    "chapters": 13,
+    "total_exercises": 106,
+    "verified": 104,
+    "need_author_confirm": 0,
+    "bloom_rule3_note": "已补齐: 第1章例1-5 + 第6章例6-5 共2道理解层题, 规则3通过"
+  }
+}

@@ -13,14 +13,14 @@
 | axolotl | ⚠️ | 多 | ⚠️ | ⭐⭐⭐⭐ |
 | swift | ✅ | 多 | ✅ | ⭐⭐⭐⭐ |
 
-LLaMA-Factory 是**中文社区最强**且**对国产硬件支持最好**的选择。
+LLaMA-Factory 是**中文社区最强**且**对国产硬件支持最好**的选择[^llamafactory-paper][^llamafactory-npu]。
 
 ## 2. 安装
 
 ```bash
-# 基础装
-git clone --depth 1 https://github.com/hiyouga/LLaMA-Factory.git
-cd LLaMA-Factory
+# 基础装（注意：仓库已统一大小写为 LlamaFactory；原 LLaMA-Factory 路径仍可访问但为重命名后的别名）[^llamafactory]
+git clone --depth 1 https://github.com/hiyouga/LlamaFactory.git
+cd LlamaFactory
 pip install -e ".[torch,metrics]"
 
 # 全功能装（含 DeepSpeed / Flash Attention）
@@ -125,6 +125,7 @@ stateDiagram-v2
 - **PPO / GRPO**：RLHF 第二阶段
 - **KTO / DPO / ORPO**：直接偏好优化（无 reward model）
 - **Pretrain**：预训练（from scratch）
+- **SimPO**（[arxiv 2405.14734](https://arxiv.org/abs/2405.14734)）：LLaMA-Factory 2025 起的最新 preference learning 算法
 
 ### 3.2 训练方法
 
@@ -305,9 +306,11 @@ vllm serve merged_model \
 ```bash
 docker run -p 8080:80 \
     -v /models/qwen:/data \
-    ghcr.io/huggingface/text-generation-inference \
+    ghcr.io/huggingface/text-generation-inference:latest \
     --model-id /data/merged_model
 ```
+
+> ⚠️ **存疑**：Hugging Face TGI（Text Generation Inference）已逐渐被 **vLLM** + OpenAI-compatible server 取代；TGI 仍可工作，但生产新部署建议直接用 vLLM（见 §7.1）。TGI 镜像 tag `latest` 是简化写法，**生产前请固定版本 tag** 以保证可重现。
 
 ## 8. 数据集准备
 
@@ -461,5 +464,26 @@ llamafactory-cli train /my-work/llama-factory-sft.yaml \
 
 - [LLaMA-Factory GitHub](https://github.com/hiyouga/LLaMA-Factory)
 - [LLaMA-Factory 文档](https://llamafactory.readthedocs.io/)
-- [Zero Inefficiency: Training Free 论文](https://arxiv.org/abs/1911.02122)
+- [ZeRO: Memory Optimizations Toward Training Trillion Parameter Models（arXiv 1911.02122）](https://arxiv.org/abs/1911.02122)
 - *《DeepSpeed & Megatron-LM 实战》* (重要参考)
+
+## 14. 修订记录
+
+| 日期 | 项 | 修改 |
+|---|---|---|
+| 2026-08-14 | F1 | §ZeRO 论文标题：误标 "Zero Inefficiency" → **ZeRO: Memory Optimizations Toward Training Trillion Parameter Models**（arXiv 1911.02122） |
+| 2026-08-14 | F1 | §ZeRO 论文标题：误标 "Zero Inefficiency" → **ZeRO: Memory Optimizations Toward Training Trillion Parameter Models**（arXiv 1911.02122） |
+| 2026-08-16 | Q1 | §2 安装：仓库已统一大小写为 `LlamaFactory`（原 `LLaMA-Factory` 为 GitHub 自动重命名后的别名，URL 仍可访问）；仓库 74.2k stars |
+| 2026-08-16 | Q2 | §7.2 TGI 标 ⚠️ 存疑：HF TGI 已被 vLLM 替代为主流；`latest` tag 不建议生产用 |
+| 2026-08-16 | Q3 | 全文补行内脚注（LLaMA-Factory 论文 arXiv 2403.13372 / GitHub / NPU 文档 / ZeRO 论文 1911.02122）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+[^llamafactory]: LLaMA-Factory GitHub, https://github.com/hiyouga/LlamaFactory - 74.2k stars / 9.1k forks（2026-08）；文档 https://llamafactory.readthedocs.io/；支持 100+ LLM/VLM 模型的统一微调框架，集成 SFT / DPO / KTO / ORPO / SimPO / PPO / RM / Pretrain 等 8+ 训练范式（访问于 2026-08-16）
+[^llamafactory-paper]: LLaMA-Factory 论文, https://arxiv.org/abs/2403.13372 - "LlamaFactory: Unified Efficient Fine-Tuning of 100+ Language Models"（访问于 2026-08-16）
+[^llamafactory-npu]: LLaMA-Factory Ascend NPU 文档, https://llamafactory.readthedocs.io/en/latest/multibackend/npu/index.html - 官方支持昇腾 NPU 训练 / 推理（使用 `torch_npu` / `torchair` 适配层）；与华为 CANN 生态兼容（访问于 2026-08-16）
+[^zero-paper]: ZeRO 论文, https://arxiv.org/abs/1911.02122 - "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"（Microsoft Research, 2019）；Deepspeed 的核心技术
+[^simpo-paper]: SimPO 论文, https://arxiv.org/abs/2405.14734 - "SimPO: Simple Preference Optimization with a Reference-Free Reward"（2024）
+[^qwen-paper]: Qwen2.5, https://qwenlm.github.io/blog/qwen2.5/ - 阿里通义千问团队；Qwen2.5-7B-Instruct 为 LLaMA-Factory 文档示例主流模型

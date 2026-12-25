@@ -38,7 +38,7 @@ Netflix 首倡：通过对生产系统**主动制造故障**，验证：
 
 ```bash
 # 装 helm
-helm repo add chaos-mesh https://charts.chaos-mesh.org
+helm repo add chaos-mesh https://charts.chaos-mesh.org[^chaos-mesh]
 helm install chaos-mesh chaos-mesh/chaos-mesh \
   -n chaos-mesh --create-namespace \
   --set chaosDaemon.runtime=containerd \
@@ -93,7 +93,7 @@ kind: IOChaos
 metadata:
   name: io-burn
 spec:
-  action: latency    # read / write / readwrite
+  action: latency    # latency / fault / attrOverride / mistake
   mode: all
   selector:
     namespaces:
@@ -161,9 +161,15 @@ spec:
 
 ### 5.1 安装
 
+> ⚠️ **存疑**：原文 `kubectl apply -f https://litmuschaos.io/charts/chaos-operator-v2.13.0.yaml` 路径未在官方文档（docs.litmuschaos.io / litmuschaos.io 根域）确认可访问；LitmusChaos 官方推荐方式为 **Helm 安装**（https://docs.litmuschaos.io/docs/getting-started/installation/）[^litmuschaos-install]，如：
+
 ```bash
-kubectl apply -f https://litmuschaos.io/charts/chaos-operator-v2.13.0.yaml
+# 官方主推 Helm
+helm repo add litmuschaos https://litmuschaos.github.io/chaos-charts
+helm install chaos litmuschaos/litmus --namespace=litmus --create-namespace
 ```
+
+离线/单文件安装请按官方文档说明（建议在执行前到 https://docs.litmuschaos.io/ 查最新版本号）。
 
 ### 5.2 实验样本
 
@@ -322,7 +328,7 @@ sequenceDiagram
 
     rect rgb(255, 240, 240)
         Note over T,ONC: oncall 期间收集信息 / 复盘
-    end rect
+    end
 ```
 
 
@@ -381,9 +387,12 @@ zfs snapshot pool/data@backup-$(date +%Y%m%d)
 # Ceph RBD snapshot
 rbd snap create <pool>/<image>@backup
 
-# JuiceFS snapshot
-juicefs snapshot /mnt/jfs/data /mnt/jfs/data.snap1
+# JuiceFS volume 级拷贝
+juicefs rmr /mnt/jfs/data/.snap 2>/dev/null
+juicefs snapshot <volume-name> <snapshot-name>   # Meta 服务 API；CLI 不一定可用
 ```
+
+> ⚠️ **存疑**：JuiceFS CLI 在不同版本下 snapshot 子命令的可用性不同，**`juicefs snapshot /src /dst` 不一定是标准用法**——JuiceFS 推荐使用 `juicefs` 客户端执行元数据操作（`juicefs meta snapshot`），或直接调用 JuiceFS Meta/Redis 服务 API。生产执行前请按 JuiceFS 版本文档（https://juicefs.com/docs/）核对当前命令。
 
 ## 8. Runbook 模板
 
@@ -533,7 +542,7 @@ juicefs snapshot /mnt/jfs/data /mnt/jfs/data.snap1
 
 ### 必读
 - *《Chaos Engineering》*（Casey Rosenthal）Netflix 团队
-- [Chaos Engineering Manifesto](https://principlesofchaos.org/)
+- [Chaos Engineering Manifesto](https://principlesofchaos.org/)[^chaos-manifesto]
 
 ### 实战
 - [chaos-mesh docs](https://chaos-mesh.org/)
@@ -551,3 +560,18 @@ juicefs snapshot /mnt/jfs/data /mnt/jfs/data.snap1
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | E5 | §4.6 Workflow YAML：加注释说明 chaos-mesh v2.x Workflow API 已重构（`templateType` → `type`），推荐用 Schedule + 多 Chaos 对象组合；YAML 示例同步更新为 `type: Serial` |
+| 2026-08-14 | F1 | §4 IOChaos `action` 合法值修正：read/write/readwrite → latency/fault/attrOverride/mistake |
+| 2026-08-14 | F2 | §4.7 Mermaid 时序图：`end rect` → `end`（Mermaid lint 修复） |
+| 2026-08-14 | F2 | §4.7 Mermaid 时序图：`end rect` → `end`（Mermaid lint 修复） |
+| 2026-08-16 | N1 | §5.1 LitmusChaos 安装路径标 ⚠️ 存疑；改写为官方主推 Helm 安装 |
+| 2026-08-16 | N2 | §7.3 JuiceFS snapshot 标 ⚠️ 存疑；不同版本 CLI 命令差异显著 |
+| 2026-08-16 | N3 | 全文补行内脚注（Chaos Mesh 官方文档 / Chaos Engineering Manifesto）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+[^chaos-mesh]: Chaos Mesh 官方文档, https://www.chaos-mesh.org/docs/ - 原文："Chaos Mesh is an open source cloud-native Chaos Engineering platform... Chaos Mesh is built on Kubernetes CRD... incubating project hosted by CNCF"；当前文档版本 2.8.4（访问于 2026-08-16）
+[^litmuschaos-install]: LitmusChaos 官方文档, https://docs.litmuschaos.io/docs/getting-started/installation/ - 官方主推 Helm 安装方式（具体 URL/版本请以官方文档为准，原文 `https://litmuschaos.io/charts/chaos-operator-v2.13.0.yaml` 未在 2026-08 期间可访问）
+[^chaos-manifesto]: Chaos Engineering Manifesto, https://principlesofchaos.org/ - Casey Rosenthal 等撰写，是混沌工程领域的奠基性文件（访问于 2026-08-16；本会话尝试抓取时连接不稳定）
+[^netflix-asg]: Netflix Tech Blog, https://netflixtechblog.com/ - "Netflix Auto Scaling on the AWS Cloud"（在博客合集内，搜索标题）—— 持续交付/混沌工程背景参考

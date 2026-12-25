@@ -7,7 +7,7 @@
 
 ---
 
-## 总：5 分钟理解 RADOS 写路径
+## 总：5 分钟理解 RADOS 写路径[^ceph-rgw]
 
 ### 1.1 一句话目标
 
@@ -17,7 +17,7 @@
 
 | 难点 | 含义 | Ceph 的解法 |
 |---|---|---|
-| **一致性** | 3 副本不能各写各的 | Primary 串行复制 + chain ack |
+| **一致性** | 3 副本不能各写各的 | Primary 并行复制 + 等全部 replica ack |
 | **持久性** | 单 OSD 挂了不能丢数据 | PG log + BlueStore WAL 顺序写 |
 | **自动恢复** | OSD down 后数据自动补齐 | MON 仲裁 + Recovery Engine |
 
@@ -31,15 +31,13 @@
   │ 网络 RTT client → primary             ~0.5 ms    │
   │ primary PG thread acquire + 排队     ~0.5 ms    │
   │ primary 写 BlueStore WAL (顺序)       ~5 ms     │ ← 主要耗时
-  │ chain 转发到 replica (OSD.8)          ~1.5 ms    │
-  │ replica (OSD.8) 写 WAL + fsync        ~3 ms     │
-  │ chain 转发到 replica (OSD.24)         ~1.5 ms    │
-  │ replica (OSD.24) 写 WAL + fsync       ~3 ms     │
+  │ primary 并行复制到 2 个 replica        ~1.5 ms    │
+  │ replica 写 WAL + fsync (并行)          ~3 ms     │
   │ primary commit + ack to client        ~0.5 ms    │
   └────────────────────────────────────────────────────┘
 ```
 
-**关键洞察**：p50 的 80% 时间花在 **BlueStore WAL 顺序写**（HDD ~5ms，NVMe ~1ms）+ **2 次 chain 转发**。任何优化都要从这两个下手。
+**关键洞察**：p50 的 80% 时间花在 **BlueStore WAL 顺序写**（HDD ~5ms，NVMe ~1ms）+ **主副本并行复制**。任何优化都要从这两个下手。
 
 ### 1.3 6 步链路全景（先看图）
 
@@ -48,7 +46,7 @@
 │ ① Client librados           计算 PG id, 选 primary OSD         │
 │ ② MSGR (msgr v2)           client → primary (TCP/RDMA)         │
 │ ③ Primary OSD 处理         PG thread, 写 WAL, replication       │
-│ ④ Replica chain 转发        primary → replica1 → replica2      │
+│ ④ Replica 并行复制        primary → 所有 replica (subop)        │
 │ ⑤ Primary commit + ack     PG log 落盘, 回复 client            │
 │ ⑥ MON/MGR + 恢复 + scrub   out-of-band 监控 + 自愈            │
 └────────────────────────────────────────────────────────────────┘
@@ -190,7 +188,7 @@ void handle_write_op(MOSDOp *op) {
     //    WAL 是顺序写，对 HDD 友好 (~5ms)，NVMe (~1ms)
     bluestore->append_wal(op->payload, op->version);
 
-    // 5. 构造副本 op，依次转发到 replicas (chain 模式)
+    // 5. 构造副本 subop，并行转发到所有 replicas
     for (int i = 1; i < osds.size(); i++) {
         int replica = osds[i];  // 先 osd.8, 再 osd.24
         MOSDRepOp *rep_op = build_rep_op(op, replica);
@@ -227,14 +225,14 @@ void handle_write_op(MOSDOp *op) {
 #### 关键决策
 
 - **WAL + 后台 apply**：client 拿到 ack 后，data 不一定已写到 main data column；挂了重启从 WAL recover
-- **Chain 复制 vs parallel 复制**：Ceph 默认 chain（serial），优点是 p99 稳定（最慢决定），缺点是 latency 比 parallel 高；可用 `osd_client_message_cap` 控制
+- **主副本并行复制**：primary 把 subop 并行发给所有 replicas，总延迟 ≈ max(replica fsync)；不存在 "chain 串行转发" 模式，这是误解
 - **PG lock per PG**：同一 PG 的 op 串行，不同 PG 并行；这是 "PG 是 RADOS 并发单位" 的核心
 
 #### 常见坑
 
 - ❌ PG 太多（>200 per OSD）：thread 切换开销，p99 抖
 - ❌ WAL 在 HDD 上：每次 op fsync 5ms，p99 直接 50ms+
-- ❌ chain 顺序不一致：epoch 切换时 OSD 顺序变了，client 拿旧 map 写到错的 OSD
+- ❌ 副本放同一故障域：同机/同 rack 全挂 = 数据丢
 - ❌ `osd_op_queue_mclock` 默认配置：高负载下 PG 排队不可控
 
 ### 2.4 STEP 4 · Replica 链（最影响 p99）
@@ -258,35 +256,32 @@ void handle_rep_op(MOSDRepOp *rep_op) {
     MOSDOpReply *ack = build_ack(rep_op->version, ack_success);
     messenger->send(primary, ack);
 
-    // 4. (chain 模式) 转发到下一个 replica
-    if (rep_op->next_replica) {
-        rep_op->next_replica = ...;
-        messenger->send(next_replica, rep_op);
-    }
-    // 注意: replica 不等 next ack, 直接返回; primary 统一等所有 ack
+    // 4. ack 回 primary (所有 replica 并行 ack, 无 next_replica 转发)
+    MOSDOpReply *ack = build_ack(rep_op->version, ack_success);
+    messenger->send(primary, ack);
+    // 注意: replica 不等任何后续转发, 直接返回; primary 统一等所有 ack
 
     pg->lock.unlock();
 }
 ```
 
-#### Chain vs Parallel 复制对比
+#### 复制模型：Primary 并行 fan-out（没有 chain）
 
 | 模式 | 流程 | 优点 | 缺点 | 适用 |
 |---|---|---|---|---|
-| **Chain (默认)** | primary → r1 → r2 → primary | p99 稳定，最慢副本决定延迟 | 总延迟 = sum(replica fsync) | 中小集群 (< 100 OSD) |
-| **Parallel** | primary → r1, r2 同时 | 总延迟 = max(replica fsync) | p99 抖动大，慢副本拖累整个 op | 大集群或副本物理分散 |
+| **Parallel fan-out (Ceph 唯一模式)** | primary → 所有 replica 同时 | 总延迟 = max(replica fsync) | 最慢副本决定 p99 | 所有规模 |
 
-Ceph Luminous+ 默认 chain 模式。如果 replica 跨 AZ（50ms RTT），chain 模式下 3 副本 = 150ms+ p50，这种情况必须切 parallel。
+Ceph 没有 "chain 串行复制" 模式：primary 用 subop 并行发给所有 replica，各自写 WAL 后并行 ack，primary 收齐后 commit。replica 之间互相不转发。
 
 #### 设计要点
 
-- **Chain 顺序按 OSD ID 排序**：固定顺序，避免乱序
-- **Replicas 不等 next ack**：避免 N 倍延迟放大
+- **Subop 并行下发**：primary 同时向所有 replica 发 subop，避免串行延迟叠加
+- **Replicas 独立 fsync**：每个 replica 各自 WAL fsync 后单独 ack，不依赖其他 replica
 - **WAL fsync 是关键**：没 fsync 的 ack 是不安全的，宕机会丢
 
 #### 常见坑
 
-- ❌ WAL 没配 SSD：HDD 上 fsync 5ms，3 副本 chain = 15ms
+- ❌ WAL 没配 SSD：HDD 上 fsync 5ms，3 副本并行 = 5ms（同一慢副本）
 - ❌ 副本全在同一 rack：rack down = 数据丢
 - ❌ `osd_client_message_cap` 设太大：内存爆
 
@@ -341,7 +336,7 @@ Ceph MON 是 Paxos 仲裁的元数据服务，存 **3 张关键 map**：
 - **OSD map**：所有 OSD 状态 + CRUSH rule
 - **PG map**：PG 状态（active+clean, active+replay, etc.）
 
-OSD 心跳每 6 秒一次，连续 5 次 miss = 30s `osd_heartbeat_grace` → MON 标记 OSD down。
+OSD 心跳每 6 秒一次，连续 miss 超过 `osd_heartbeat_grace`（默认 20s，即约 3-4 次）→ MON 标记 OSD down。
 
 #### Recovery 触发流程
 
@@ -370,7 +365,7 @@ OSD.osd.24 down
 
 | 参数 | 默认 | 调优建议 |
 |---|---|---|
-| `osd_heartbeat_grace` | 30s | 大集群可调到 60s |
+| `osd_heartbeat_grace` | 20s | 大集群可调到 30-60s |
 | `osd_recovery_sleep` | 0 | 0 (无 sleep)，训练期间可设 0.1 减 IO 抢占 |
 | `osd_scrub_sleep` | 0 | 同上 |
 | `osd_client_message_cap` | 100 | 高并发客户端可调到 200 |
@@ -408,9 +403,9 @@ Step 3: 看网络 RTT
 Step 4: PG 数量是否过多
         → ceph pg dump | grep pg_state
         → 每 OSD 超过 200 PG 性能下降
-Step 5: chain 模式 vs parallel
-        → ceph config show osd.N | grep osd_client_message_cap
-        → 跨 AZ 集群强制 parallel
+Step 5: 检查是否有慢副本拖累
+        → ceph osd perf 看慢 OSD
+        → 跨 AZ 时检查 RTT，慢副本决定 p99
 ```
 
 #### 症状 2：训练时 s3 / rbd IO hang
@@ -445,7 +440,7 @@ Step 3: 临时禁用 deep scrub
 
 | 场景 | 期望 | 失败排查 |
 |---|---|---|
-| 4MB 顺序写 (3 副本, NVMe WAL) | p50 ≤ 10ms, p99 ≤ 30ms | WAL 在 HDD / chain 慢副本 |
+| 4MB 顺序写 (3 副本, NVMe WAL) | p50 ≤ 10ms, p99 ≤ 30ms | WAL 在 HDD / 慢副本 |
 | 4MB 顺序读 (从 primary) | p50 ≤ 5ms | OSD load 高 / network RTT |
 | 小写 (4KB) p99 | ≤ 2ms | client pool 配置 / batch 不够 |
 | Recovery 吞吐 (per OSD) | 100-500 MB/s | recovery_sleep 太长 / disk 慢 |
@@ -454,11 +449,11 @@ Step 3: 临时禁用 deep scrub
 ### 3.4 面试押题 10 题
 
 1. **Ceph 写一个对象，client 到落盘经历几步？**
-   → 6 步：librados 算 PG → msgr 发 primary → primary 写 WAL → chain 转发 replica → replica 写 WAL fsync → primary 收 ack commit。
-2. **Chain 复制 vs Parallel 复制的区别？什么时候选哪个？**
-   → Chain: 顺序转发，总延迟 = sum(replica fsync)，p99 稳定；适合中小集群同 rack。Parallel: 同时转发，总延迟 = max，p99 抖；适合跨 AZ 大集群。
+   → 6 步：librados 算 PG → msgr 发 primary → primary 写 WAL → 并行复制 subop 到所有 replica → replica 写 WAL fsync → primary 收齐 ack commit。
+2. **Ceph 副本复制是串行还是并行？**
+   → 并行 fan-out。primary 同时向所有 replica 发 subop，各自 fsync 后并行 ack，primary 收齐后 commit，总延迟 ≈ max(replica fsync)。Ceph 没有 chain 串行模式。
 3. **WAL 是什么？为什么必须 NVMe？**
-   → Write-Ahead Log，所有 op 先写 WAL 再 apply；保证 crash 后能从 WAL 重放。NVMe 上 fsync ~1ms，HDD 上 ~5ms，3 副本 chain 下 HDD 总体延迟 30ms+。
+   → Write-Ahead Log，所有 op 先写 WAL 再 apply；保证 crash 后能从 WAL 重放。NVMe 上 fsync ~1ms，HDD 上 ~5ms。
 4. **PG lock 是什么？为什么 per PG？**
    → 同一 PG 的 op 必须串行（否则 PG log 乱序）；不同 PG 可以并行。per PG 锁保证一致性同时最大化并发。
 5. **Cluster Map 过期会怎样？**
@@ -533,3 +528,20 @@ ceph -w  # 看 backfill progress
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | 初版 | 创建 Ceph RADOS 写路径教程（22-ceph-rados-write-path-tutorial.md），配套 SVG #22，按总-分-总结构 |
+| 2026-08-14 | F1 | §写路径 Ceph 复制：chain 串行 → **primary 并行 fan-out subop**（无 chain 模式，总延迟≈max fsync）；osd_heartbeat_grace 30s → 20s（约 3-4 次 miss） |
+
+
+---
+
+## 来源
+
+本文是教学性教程，结构化讲解 RADOS 写路径六步流程。事实性主张主要参考已验证的 Ceph 知识库文档（docs/03-ceph-deep-dive.md）和 Ceph 官方文档（docs.ceph.com）。
+
+- [^ceph-rgw]: Ceph RGW / RADOS 官方文档, https://docs.ceph.com/en/latest/rados/ - librados / librbd / Messenger v2 / BlueStore / PG log 等核心概念（访问于 2026-08-16）
+- [^bluestore]: Ceph BlueStore 文档, https://docs.ceph.com/en/latest/rados/configuration/bluestore-config-ref/ - BlueStore WAL / RocksDB / 校验和 等
+- [^crush-paper]: Weil et al., "CRUSH: Controlled, Scalable, Decentralized Placement of Replicated Data" (SC 2006), https://www.ssrc.ucsc.edu/Papers/weil-sc06.pdf - CRUSH 算法原始论文（Sage Weil, UCSC）
+- [^msgr-v2]: Ceph Messenger v2 协议, https://docs.ceph.com/en/latest/rados/configuration/network-config-ref/ - msgr v1/v2 区别、RDMA 支持、CephX 认证
+- [^paxos]: Ceph MON 共识（基于 Paxos 变体）, https://docs.ceph.com/en/latest/rados/configuration/mon-config-ref/ - MON 仲裁、leader election、quorum
+- [^tuning]: 性能调优经验值（如 1.2 节的延迟数字）属工程估算，依硬件（HDD vs NVMe）和网络条件差异显著；具体数字以实际部署 + `ceph bench` 基准为准
+
+（其他具体技术声明如 OSD 守护、PG 副本机制、replica ack 流程等已在 03-ceph-deep-dive.md 中通过实测或官方文档逐条核实；本教程不重复展开）

@@ -1,0 +1,166 @@
+<RooflineLab />
+
+export const RooflineLab = () => {
+  const devices = [
+    { name: "A100 80GB SXM", peak: 312, bw: 2.04 },
+    { name: "H100 SXM", peak: 989, bw: 3.35 },
+    { name: "H200 SXM", peak: 989, bw: 4.8 },
+    { name: "RTX 4090", peak: 165.2, bw: 1.008 },
+  ];
+  const marks = [
+    { label: "matmul 大分块", i: 341.3 },
+    { label: "ReLU", i: 0.125 },
+  ];
+  const [di, setDi] = useState(0);
+  const [pos, setPos] = useState(796);
+  const d = devices[di];
+  const I = Math.pow(10, -1 + (4 * pos) / 1000);
+  const ridge = d.peak / d.bw;
+  const ceil = Math.min(d.peak, d.bw * I);
+  const ceil2 = Math.min(2 * d.peak, d.bw * I);
+  const gain = ceil2 / ceil;
+
+  const W = 520;
+  const H = 260;
+  const L = 56;
+  const T = 18;
+  const X = (v) => L + ((Math.log10(v) + 1) / 4) * W;
+  const Y = (v) => T + H - ((Math.log10(v) + 1) / Math.log10(20000)) * H;
+  const iStart = Math.max(0.1, 0.1 / d.bw);
+  const iStart2 = iStart;
+  const ridge2 = (2 * d.peak) / d.bw;
+
+  const grid = [0.1, 1, 10, 100, 1000].map((v) => v);
+  const vgrid = [0.1, 1, 10, 100, 1000];
+
+  const verdict =
+    I < ridge * 0.9
+      ? ["内存受限", "性能被 BW × I 卡住：换峰值算力更高的卡没有用，提高算术强度才有用。"]
+      : I > ridge * 1.1
+      ? ["计算受限", "已经撞到平顶：继续提高算术强度没有用，该看算力、occupancy、指令效率。"]
+      : ["脊点附近", "两边都敏感：先量实测离天花板有多远，再决定往哪边优化。"];
+  const tone = I < ridge * 0.9 ? "#CA8A04" : I > ridge * 1.1 ? "#2563EB" : "#16A34A";
+  const chip = (on) => ({
+    border: "1px solid " + (on ? "#16A34A" : "rgba(127,127,127,.35)"),
+    background: on ? "rgba(22,163,74,.12)" : "transparent",
+    color: "inherit",
+    font: "inherit",
+    cursor: "pointer",
+    padding: "5px 9px",
+    borderRadius: 8,
+    fontSize: 12.5,
+  });
+  const fmt = (v) => (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2));
+
+  return (
+    <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, margin: "14px 0" }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+        {devices.map((x, i) => (
+          <button key={x.name} type="button" onClick={() => setDi(i)} style={chip(i === di)}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+
+      <svg viewBox="0 0 600 320" style={{ width: "100%", height: "auto" }} role="img" aria-label="roofline 交互图">
+        <rect x={L} y={T} width={W} height={H} fill="none" stroke="currentColor" strokeOpacity="0.25" />
+        {grid.map((v) => (
+          <line key={"gx" + v} x1={X(v)} y1={T} x2={X(v)} y2={T + H} stroke="currentColor" strokeOpacity="0.1" />
+        ))}
+        {grid.map((v) => (
+          <line key={"gy" + v} x1={L} y1={Y(v)} x2={L + W} y2={Y(v)} stroke="currentColor" strokeOpacity="0.1" />
+        ))}
+        {grid.map((v) => (
+          <text key={"tx" + v} x={X(v)} y={T + H + 14} fontSize="10" textAnchor="middle" fill="currentColor" fillOpacity="0.6">
+            {v}
+          </text>
+        ))}
+        {vgrid.map((v) => (
+          <text key={"ty" + v} x={L - 8} y={Y(v) + 3} fontSize="10" textAnchor="end" fill="currentColor" fillOpacity="0.6">
+            {v}
+          </text>
+        ))}
+
+        <polyline
+          points={X(iStart2) + "," + Y(d.bw * iStart2) + " " + X(ridge2) + "," + Y(2 * d.peak) + " " + X(1000) + "," + Y(2 * d.peak)}
+          fill="none"
+          stroke="#2563EB"
+          strokeOpacity="0.55"
+          strokeDasharray="5 4"
+          strokeWidth="1.5"
+        />
+        <polyline
+          points={X(iStart) + "," + Y(d.bw * iStart) + " " + X(ridge) + "," + Y(d.peak) + " " + X(1000) + "," + Y(d.peak)}
+          fill="none"
+          stroke="#16A34A"
+          strokeWidth="2.5"
+        />
+
+        <circle cx={X(ridge)} cy={Y(d.peak)} r="4" fill="#16A34A" />
+        <text x={X(ridge) + 7} y={Y(d.peak) + 15} fontSize="10" fill="currentColor" fillOpacity="0.75">
+          {"脊点 " + fmt(ridge)}
+        </text>
+
+        {marks.map((m) => (
+          <g key={m.label}>
+            <circle cx={X(m.i)} cy={Y(Math.min(d.peak, d.bw * m.i))} r="3.5" fill="currentColor" fillOpacity="0.55" />
+            <text x={X(m.i)} y={Y(Math.min(d.peak, d.bw * m.i)) - 8} fontSize="9.5" textAnchor="middle" fill="currentColor" fillOpacity="0.65">
+              {m.label}
+            </text>
+          </g>
+        ))}
+
+        <line x1={X(I)} y1={Y(ceil)} x2={X(I)} y2={T + H} stroke="#CA8A04" strokeWidth="1.5" strokeDasharray="3 3" />
+        <circle cx={X(I)} cy={Y(ceil)} r="6" fill="#CA8A04" fillOpacity="0.85" stroke="#CA8A04" />
+
+        <text x={L + W / 2} y={T + H + 34} fontSize="10.5" textAnchor="middle" fill="currentColor" fillOpacity="0.6">
+          算术强度 I（FLOP/byte，对数轴）
+        </text>
+        <text x={14} y={T + H / 2} fontSize="10.5" textAnchor="middle" fill="currentColor" fillOpacity="0.6" transform={"rotate(-90 14 " + (T + H / 2) + ")"}>
+          可达性能（TFLOP/s，对数轴）
+        </text>
+      </svg>
+
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", fontSize: 11.5, opacity: 0.7, marginBottom: 8 }}>
+        <span>— 当前设备</span>
+        <span style={{ color: "#2563EB" }}>- - 算力 ×2 的同代卡</span>
+        <span style={{ color: "#CA8A04" }}>● 你选的工作点</span>
+      </div>
+
+      <label style={{ display: "block", fontSize: 13, marginBottom: 8 }}>
+        算术强度：<strong>{I < 10 ? I.toFixed(3) : I.toFixed(1)}</strong> FLOP/byte
+        <input
+          type="range"
+          min="0"
+          max="1000"
+          value={pos}
+          onChange={(e) => setPos(Number(e.target.value))}
+          style={{ width: "100%" }}
+        />
+      </label>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, fontSize: 13 }}>
+        <div style={{ border: "1px solid rgba(127,127,127,.2)", borderRadius: 8, padding: "8px 10px" }}>
+          <div style={{ opacity: 0.6, fontSize: 11.5 }}>峰值 / 带宽</div>
+          <strong>{d.peak} TFLOP/s</strong> · {d.bw} TB/s
+        </div>
+        <div style={{ border: "1px solid rgba(127,127,127,.2)", borderRadius: 8, padding: "8px 10px" }}>
+          <div style={{ opacity: 0.6, fontSize: 11.5 }}>这个强度下的天花板</div>
+          <strong style={{ color: tone }}>{fmt(ceil)} TFLOP/s</strong>
+        </div>
+        <div style={{ border: "1px solid rgba(127,127,127,.2)", borderRadius: 8, padding: "8px 10px" }}>
+          <div style={{ opacity: 0.6, fontSize: 11.5 }}>换成算力 ×2 的卡</div>
+          <strong>{fmt(ceil2)} TFLOP/s</strong>（{gain.toFixed(2)}×）
+        </div>
+      </div>
+
+      <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(127,127,127,.08)", fontSize: 13 }}>
+        <strong style={{ color: tone }}>{verdict[0]}</strong>
+        <div style={{ opacity: 0.75, marginTop: 4 }}>{verdict[1]}</div>
+      </div>
+      <div style={{ marginTop: 8, fontSize: 11.5, opacity: 0.6 }}>
+        峰值取 FP16/BF16 稠密（不含稀疏）；带宽取 HBM 标称值。脊点 = 峰值 ÷ 带宽。
+      </div>
+    </div>
+  );
+};

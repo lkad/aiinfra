@@ -8,13 +8,13 @@
 
 ### 1.1 Volcano
 
-CNCF **Graduated project** (2023)。K8s 原生 batch scheduling system。
-**核心能力**：Gang scheduling / Fair-share / Queue hierarchy / Topology-aware
+CNCF **Incubating 项目**[^volcano-cncf]（2020.04.09 被 CNCF 接受，2022.03.21 晋升 Incubating；2026-08 数据：5.9k stars / 1.5k forks）。K8s 原生 batch scheduling system。
+**核心能力**：Gang scheduling / Fair-share / Queue hierarchy / Topology-aware / 多集群调度 / 在线+离线混部 / NUMA-aware
 
 ### 1.2 Kueue
 
-SIG K8s Incubating。K8s 原生 **轻量级** job queueing system。
-**核心能力**：ClusterQueue / Workload / ResourceFlavor / 配额管理
+**CNCF Kubernetes 子项目**（kubernetes-sigs，CNCF Artwork 项目 `projects/kubernetes/sub-projects/kueue`）[^kueue-cncf]。K8s 原生 **轻量级** job queueing system。
+**核心能力**：ClusterQueue / Workload / ResourceFlavor / 配额管理 / Cohort / Topology-Aware Scheduling / MultiKueue 多集群
 
 ## 2. AI Infra 关心什么
 
@@ -87,9 +87,9 @@ metadata:
   name: my-job
 spec:
   minMember: 8          # gang 最小 8 副本
-  minAvailable: 8
   queue: default        # Queue 名
   priorityClassName: high-priority
+  # 注: minAvailable 是 VolcanoJob 的字段, PodGroup 没有; PodGroup 只有 minMember/minResources/queue/priorityClassName
 ```
 
 **PodGroup 工作原理**：
@@ -105,7 +105,7 @@ stateDiagram-v2
     Completed --> [*]
     Failed --> [*]
 
-    Pending --> Failed: 排队超时<br/>(spec.timeout)
+    Pending --> Failed: 排队超时<br/>(VolcanoJob policy 配 timeout 触发 Action, PodGroup 无 timeout 字段)
 
     note right of Running
         一旦 Running 状态
@@ -163,7 +163,7 @@ flowchart TB
 |---|---|
 | **gang** | PodGroup 整组起 |
 | **priority** | 多类优先级 |
-| **fairshare** | 公平份额 |
+| **proportion** | 公平份额（旧版叫 fairshare，已更名） |
 | **drf** | Dominant Resource Fairness |
 | **topology** | 拓扑感知 |
 | **capacity** | 容量调度 |
@@ -172,7 +172,7 @@ flowchart TB
 ### 3.4 部署
 
 ```bash
-helm repo add volcano-sh https://volcano-sh.github.io/helm-charts
+helm repo add volcano-sh https://volcano-sh.github.io/helm-charts[^volcano-helm]
 helm install volcano volcano-sh/volcano \
     -n volcano-system --create-namespace \
     --set custom.admissionQueue=default
@@ -281,13 +281,16 @@ metadata:
   name: team-a
 spec:
   namespaceSelector: {}
-  resources:
-    - name: cpu
-      nominalQuota: 64
-    - name: nvidia.com/gpu
-      nominalQuota: 8
   queueingStrategy: StrictFIFO
-  priority: 100
+  resourceGroups:
+    - coveredResources: [cpu, nvidia.com/gpu]
+      flavors:
+        - name: default
+          resources:
+            - name: cpu
+              nominalQuota: 64
+            - name: nvidia.com/gpu
+              nominalQuota: 8
 ```
 
 #### LocalQueue
@@ -313,7 +316,7 @@ metadata:
 spec:
   podSets:
     - name: workers
-      replicas: 4
+      count: 4
       template:
         spec:
           containers:
@@ -325,17 +328,22 @@ spec:
 
 ### 4.2 Cohort（多租户共享池）
 
+v1beta1 里 **没有独立的 Cohort CRD**，Cohort 只是 ClusterQueue 上的一个字符串字段：写相同 `spec.cohort` 名的 ClusterQueue 会自动组成一个共享池（队列间配额可互相借用）。
+
 ```yaml
 apiVersion: kueue.x-k8s.io/v1beta1
-kind: Cohort
+kind: ClusterQueue
 metadata:
-  name: prod-cohort
+  name: team-a
 spec:
-  members:
-    - team-a
-    - team-b
-  fairSharing:
-    weight: 100
+  cohort: prod-cohort   # 同名即同池
+  resourceGroups:
+    - coveredResources: [nvidia.com/gpu]
+      flavors:
+        - name: default
+          resources:
+            - name: nvidia.com/gpu
+              nominalQuota: 8
 ```
 
 ### 4.3 Kueue vs Volcano 核心差异
@@ -344,12 +352,12 @@ spec:
 |---|---|---|
 | **侵入性** | 替换 scheduler | 只增 CRD |
 | **Gang scheduling** | 内置 | 通过 Workload podSets |
-| **Topology** | 完整插件 | 弱 |
+| **Topology** | 完整插件 | Topology-Aware Scheduling[^kueue-topo]（v0.6+ 已较强，非"弱"） |
 | **多租户** | Queue hierarchy | ClusterQueue + Cohort |
-| **Preemption** | 强 | Workload eviction |
+| **Preemption** | 强（v1.15 Gang-Granularity Preemption） | Workload eviction |
 | **学习曲线** | 中 | 平（CRD first）|
-| **GitHub star** | ~3.6k | ~1.8k |
-| **CNCF** | Graduated | Incubating |
+| **GitHub star** | 5.9k[^volcano-repo] | 2.9k[^kueue-repo] |
+| **CNCF** | Incubating[^volcano-cncf] | Kubernetes sub-project（CNCF）[^kueue-cncf] |
 
 ## 5. 与 K8s core scheduler 集成
 
@@ -373,7 +381,7 @@ Kueue 通过 admission webhook 拦截 Workload 资源。
 ### 6.1 完整 Yaml 示例
 
 ```yaml
-# 团队 A、B、C 三租户 + 公平份额
+# 团队 A、B、C 三租户 + 公平份额（Cohort）
 ---
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: ResourceFlavor
@@ -381,8 +389,7 @@ metadata:
   name: h100
 spec:
   nodeLabels:
-    - key: gpu
-      value: h100
+    gpu: h100          # nodeLabels 是 map（key: value），不是 list
 ---
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: ClusterQueue
@@ -391,10 +398,14 @@ metadata:
 spec:
   cohort: prod
   namespaceSelector: {}
-  resources:
-    - { name: nvidia.com/gpu, nominalQuota: 8 }
-  priority: 100
   queueingStrategy: StrictFIFO
+  resourceGroups:
+    - coveredResources: [nvidia.com/gpu]
+      flavors:
+        - name: h100
+          resources:
+            - name: nvidia.com/gpu
+              nominalQuota: 8
 ---
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: ClusterQueue
@@ -402,9 +413,14 @@ metadata:
   name: team-b-prod
 spec:
   cohort: prod
-  resources:
-    - { name: nvidia.com/gpu, nominalQuota: 4 }
-  priority: 50
+  queueingStrategy: StrictFIFO
+  resourceGroups:
+    - coveredResources: [nvidia.com/gpu]
+      flavors:
+        - name: h100
+          resources:
+            - name: nvidia.com/gpu
+              nominalQuota: 4
 ---
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: ClusterQueue
@@ -412,19 +428,14 @@ metadata:
   name: team-c-dev
 spec:
   cohort: experimental
-  resources:
-    - { name: nvidia.com/gpu, nominalQuota: 8 }
-  priority: 10
   queueingStrategy: BestEffortFIFO
----
-apiVersion: kueue.x-k8s.io/v1beta1
-kind: Cohort
-metadata:
-  name: prod
-spec:
-  members: [team-a-critical, team-b-prod]
-  fairSharing:
-    weight: 100
+  resourceGroups:
+    - coveredResources: [nvidia.com/gpu]
+      flavors:
+        - name: h100
+          resources:
+            - name: nvidia.com/gpu
+              nominalQuota: 8
 ```
 
 ### 6.2 用户提交
@@ -517,3 +528,25 @@ Step 5：scheduler plugin 是否装好
 - [Kueue 官方](https://kueue.sigs.k8s.io/)
 - [K8s batch scheduling CNCF blog](https://www.cncf.io/blog/)
 - *《Kubernetes Patterns》* 第 28 章
+
+## 12. 修订记录
+
+| 日期 | 项 | 修改 |
+|---|---|---|
+| 2026-08-14 | F1 | Volcano：CNCF "Graduated" → **Incubating**；PodGroup `minAvailable` → minMember/minResources/queue/priorityClassName；插件 `fairshare` → `proportion`（旧名） |
+| 2026-08-14 | F2 | Kueue：ClusterQueue 扁平 schema → 嵌套 resourceGroups→flavors→resources；v1beta1 无 Cohort CRD（`spec.cohort` 字符串）；priority 在 WorkloadPriorityClass |
+| 2026-08-16 | K1 | §1.2 Kueue "非 CNCF" → "CNCF Kubernetes sub-project"（kubernetes-sigs Kueue 已收录 cncf/artwork/projects/kubernetes/sub-projects/kueue，Kueue 自身站 footer 标 "Kubernetes Authors"，docs.kueue.sigs.k8s.io） |
+| 2026-08-16 | K2 | §4.3 对比表：Kueue Topology "弱" → "Topology-Aware Scheduling（v0.6+ 已较强，非"弱"）"；GitHub star 数更新（Volcano 5.9k / Kueue 2.9k） |
+| 2026-08-16 | K3 | §1.1 Volcano：补充"2026-08 数据 5.9k stars / 1.5k forks"；补充核心能力清单（多集群调度 / 在线+离线混部 / NUMA-aware） |
+| 2026-08-16 | K4 | 全文补行内脚注（CNCF Volcano page / Volcano + Kueue GitHub / Volcano helm-charts / Volcano v1.15 release）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+[^volcano-cncf]: CNCF — Volcano Project Page, https://www.cncf.io/projects/volcano/ — 原文："Volcano was accepted to CNCF on April 9, 2020 and moved to the Incubating maturity level on March 21, 2022"（访问于 2026-08-16）
+[^volcano-repo]: Volcano GitHub, https://github.com/volcano-sh/volcano — Stars 5.9k / Forks 1.5k（访问于 2026-08-16）；README 确认 "Volcano is an incubating project of the Cloud Native Computing Foundation (CNCF)"
+[^volcano-helm]: Volcano Helm Charts, https://github.com/volcano-sh/helm-charts — `helm repo add volcano-sh https://volcano-sh.github.io/helm-charts`（访问于 2026-08-16）
+[^kueue-cncf]: Kueue GitHub README "Graphic assets" 章节, https://github.com/kubernetes-sigs/kueue — 原文："Kueue: https://github.com/cncf/artwork/tree/main/projects/kubernetes/sub-projects/kueue"；kueue.sigs.k8s.io 站 footer: "©2026 The Kubernetes Authors | Documentation Distributed under CC BY 4.0"——kubernetes-sigs 是 CNCF Kubernetes 项目下的子项目群（访问于 2026-08-16）
+[^kueue-repo]: Kueue GitHub, https://github.com/kubernetes-sigs/kueue — Stars 2.9k / Forks 750；README 描述 Kueue 是 Kubernetes-native Job Queueing，"Production Readiness status" 列出 v1beta2 API / MultiKueue / Topology-Aware Scheduling 等成熟功能（访问于 2026-08-16）
+[^kueue-topo]: Kueue README Features 章节, https://github.com/kubernetes-sigs/kueue — 原文："Topology-Aware Scheduling: Allows to optimize the Pod-to-Pod communication throughput by scheduling aware of the data-center topology"；与 Roadmap 同章节 "Improve user experience for Topology Aware Scheduling" 一致（访问于 2026-08-16）

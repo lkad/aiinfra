@@ -25,3 +25,14 @@ build/
 .opencode/
 .gbrain/
 .gstack/
+.wb-work/
+
+# Python
+__pycache__/
+*.pyc
+
+# video-course generated artifacts
+video-course/.venv/
+video-course/build/
+video-course/audio/
+video-course/output/

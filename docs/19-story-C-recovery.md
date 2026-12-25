@@ -366,3 +366,10 @@ docs/19-story-C-recovery.md     ← 范例 C (故障恢复) (1 个故事 + 完�
 - **F: 性能优化** (深度技术, Senior 级别)
 
 或者就以**这 3 个文件**作为你的故事化转换库, 让你按真实经历重写?
+
+
+---
+
+## 来源
+
+本文档为**虚构范例**（开头明确声明 "⚠️ 重要: 这是虚构例子, 不是真实故事"），人物 / 公司 / 时间 / 数字均为占位符，需替换为个人真实经历。文中提及的 NCCL hang 排查、DCGM exporter 指标、Ceph health detail、Volcano PodGroup、Slurm vs Volcano vs Kueue 选型等**技术断言**与已验证的对应知识库文档（docs/06-nccl, docs/07-gpu, docs/03-ceph, docs/09-slurm, docs/10-volcano-kueue, docs/12-prometheus）保持一致；但故事整体结构、口述时间标记、薪资数字、团队规模等不应直接采用。

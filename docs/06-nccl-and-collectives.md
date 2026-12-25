@@ -50,15 +50,15 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph Before["初始"]
-        C1[Rank 0<br/>[a]]
-        C2[Rank 1<br/>[b]]
-        C3[Rank 2<br/>[c]]
+        C1["Rank 0<br/>[a]"]
+        C2["Rank 1<br/>[b]"]
+        C3["Rank 2<br/>[c]"]
     end
 
     subgraph After["AllGather 后"]
-        D1[Rank 0<br/>[a,b,c]]
-        D2[Rank 1<br/>[a,b,c]]
-        D3[Rank 2<br/>[a,b,c]]
+        D1["Rank 0<br/>[a,b,c]"]
+        D2["Rank 1<br/>[a,b,c]"]
+        D3["Rank 2<br/>[a,b,c]"]
     end
 
     C1 -.->|AllGather| D1
@@ -73,15 +73,15 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph Before["初始"]
-        E1[Rank 0<br/>[a1,a2,a3]]
-        E2[Rank 1<br/>[b1,b2,b3]]
-        E3[Rank 2<br/>[c1,c2,c3]]
+        E1["Rank 0<br/>[a1,a2,a3]"]
+        E2["Rank 1<br/>[b1,b2,b3]"]
+        E3["Rank 2<br/>[c1,c2,c3]"]
     end
 
     subgraph After["ReduceScatter 后"]
-        F1[Rank 0<br/>[sum_1]]
-        F2[Rank 1<br/>[sum_2]]
-        F3[Rank 2<br/>[sum_3]]
+        F1["Rank 0<br/>[sum_1]"]
+        F2["Rank 1<br/>[sum_2]"]
+        F3["Rank 2<br/>[sum_3]"]
     end
 
     note["每个 rank 拿的不是<br/>完整 sum，是 sum 的<br/>1/N 部分"]
@@ -96,9 +96,9 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    G[Root Rank<br/>[data]] -->|"copy"| H1[Rank 1<br/>[data]]
-    G -->|"copy"| H2[Rank 2<br/>[data]]
-    G -->|"copy"| H3[Rank 3<br/>[data]]
+    G["Root Rank<br/>[data]"] -->|"copy"| H1["Rank 1<br/>[data]"]
+    G -->|"copy"| H2["Rank 2<br/>[data]"]
+    G -->|"copy"| H3["Rank 3<br/>[data]"]
 
     style G fill:#9f9
 ```
@@ -108,23 +108,23 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph In["初始 (rank_i 持有 [i*N, ..., i*N+N-1])"]
-        I0[Rank 0<br/>[0,1,2,3]]
-        I1[Rank 1<br/>[4,5,6,7]]
-        I2[Rank 2<br/>[8,9,10,11]]
-        I3[Rank 3<br/>[12,13,14,15]]
+        I0["Rank 0<br/>[0,1,2,3]"]
+        I1["Rank 1<br/>[4,5,6,7]"]
+        I2["Rank 2<br/>[8,9,10,11]"]
+        I3["Rank 3<br/>[12,13,14,15]"]
     end
 
     subgraph Out["After AllToAll (rank_j 收所有 rank 的第 j 个元素)"]
-        J0[Rank 0<br/>[0,4,8,12]]
-        J1[Rank 1<br/>[1,5,9,13]]
-        J2[Rank 2<br/>[2,6,10,14]]
-        J3[Rank 3<br/>[3,7,11,15]]
+        J0["Rank 0<br/>[0,4,8,12]"]
+        J1["Rank 1<br/>[1,5,9,13]"]
+        J2["Rank 2<br/>[2,6,10,14]"]
+        J3["Rank 3<br/>[3,7,11,15]"]
     end
 
     I0 -.->|AllToAll| J0
     I1 -.->|AllToAll| J1
     I2 -.->|AllToAll| J2
-    I3 -.->|AllToAll| J3 <!-- fix C3: 数据修正为 N×N 矩阵语义正确版本-->
+    I3 -.->|AllToAll| J3
 
     style Out fill:#fc6
 ```
@@ -199,7 +199,7 @@ flowchart LR
 - latency：O(N-1) 步
 - 步骤耗时公式（reduce-scatter + all-gather 两个阶段）：
   ```
-  T = 2(N-1) × α + 2(N-1)/N × β × size <!-- fix A6: 补全 Ring AllReduce 完整公式（含 reduce-scatter + all-gather）-->
+  T = 2(N-1) × α + 2(N-1)/N × β × size[^nccl-ring-formula] <!-- fix A6: 补全 Ring AllReduce 完整公式（含 reduce-scatter + all-gather）-->
   其中：
     α = latency per step
     β = bandwidth inverse
@@ -265,12 +265,12 @@ flowchart TD
     style G fill:#9f9
 ```
 
-**NVLS（NCCL 5.x 新增，H100 专属）**：
+**NVLS（NVLink SHARP，H100 专属，自 NCCL 2.21 起实验性支持）**[^nvls-h100]：
 - 利用 NVLink Switch System 把多机 GPU 共享到一个高带宽交换机
 - 减少 ring 中的跳数
 - 对 16-32 卡以上场景显著加速
 
-**NCCL 默认**：根据 network topology + message size 自动选
+**NCCL 默认**：`NCCL_ALGO` 默认未设置时，NCCL 按"节点拓扑 + 架构"自动选择可用算法[^nccl-algo-default]
 
 ### 3.3 NVLink / NVSwitch / IB 角色
 
@@ -279,16 +279,16 @@ Node 间通信  ┌────────────┐
             │     IB      │  ← 跨节点，使用 RDMA / RoCE
             └────────────┘
 Node 内通信  ┌────────────┐
-            │ NVLink 4.0  │  ← 节点内卡间，900 GB/s（H100 SXM 8 卡全连） <!-- fix A1: NVLink 5.0 → 4.0（H100 是 NVLink 4.0，5.0 是 Blackwell）-->
-            └────────────┘
+             │ NVLink 4.0  │  ← 节点内卡间，900 GB/s（H100 SXM 8 卡全连）[^nvlink-h100] <!-- fix A1: NVLink 5.0 → 4.0（H100 是 NVLink 4.0，5.0 是 Blackwell）-->
+             └────────────┘
 卡内通信    ┌────────────┐
-            │ NVSwitch   │  ← 部分服务器（如 HGX）
-            └────────────┘
+             │ NVSwitch   │  ← 部分服务器（如 HGX）
+             └────────────┘
 GPU-CPU     ┌────────────┐
-            │   PCIe    │
-            │  Gen4:32  │  ← 通常 64 GB/s bidir
-            │  Gen5:64  │
-            └────────────┘
+             │   PCIe    │
+             │  Gen4     │  ← ~32 GB/s 单向，~64 GB/s bidir
+             │  Gen5     │  ← ~64 GB/s 单向，~128 GB/s bidir（H100）[^pcie-gen5-h100]
+             └────────────┘
 ```
 
 **单节点 GPU 拓扑（H100 HGX 8 卡）**：
@@ -330,7 +330,7 @@ flowchart TB
     end
 
     subgraph Outgoing["对外连接"]
-        IB1[ConnectX-7<br/>NDR IB 400G]
+        IB1[ConnectX-7<br/>NDR IB 400G][^cx7-h100]
         IB2[ConnectX-7<br/>NDR IB 400G]
         IB3[ConnectX-7<br/>NDR IB 400G]
         IB4[ConnectX-7<br/>NDR IB 400G]
@@ -395,15 +395,15 @@ NCCL_ALGO=Ring,Tree,NVLS  # 优先 Ring，失败 Tree
 NCCL_PROTO=Simple          # Simple 或 LL128
 
 # 调优
-NCCL_BUFFSIZE=4194304  # 4 MB buffer
-NCCL_NTHREADS=8
-NCCL_NSOCKS_PERTHREAD=2
-NCCL_SOCKET_NTHREADS=2
+NCCL_BUFFSIZE=4194304  # 4 MB buffer（官方默认值）[^nccl-buffsize]
+NCCL_NTHREADS=512      # 每 CUDA block 的 CUDA 线程数；合法值 64/128/256/512，近代 GPU 默认 512[^nccl-nthreads]
+NCCL_NSOCKS_PERTHREAD=2  # 每个 helper thread 的 socket 数；非 AWS 默认 1、AWS 默认 8[^nccl-nsocks]
+NCCL_SOCKET_NTHREADS=2   # 网络 helper thread 数；非云环境默认 1，AWS 默认 2，gVNIC 默认 4[^nccl-sockets]
 
 # 调试
 NCCL_DEBUG=INFO
 NCCL_DEBUG_SUBSYS=ALL
-NCCL_DEBUG_FILE=/tmp/nccl-%h-%p.log
+NCCL_DEBUG_FILE=/tmp/nccl-%h-%p.log  # %h=hostname，%p=PID；可设 /dev/stdout 或 /dev/stderr[^nccl-debug-file]
 
 # 新一代通信
 NCCL_COLLNET_ENABLE=1   # SHARP 网络合通信
@@ -437,7 +437,7 @@ mpirun -np 8 -H node1,node2,node3,node4 \
  1073741824    268435456     float     sum       -1  2533.5  423.87  423.87      0
 ```
 
-algbw = algorithmic bandwidth, busbw = bus bandwidth
+algbw = algorithmic bandwidth, busbw = bus bandwidth[^nccl-perf-formula]
 
 ### 4.2 模拟 NCCL hang 排查
 
@@ -467,8 +467,9 @@ nsys profile -t cuda,nccl --stats=true python train.py
 nsys export -t sqlite profile.nsys-rep
 # 输出 sqlite 可视化
 
-# NCCL 专门化 profile
-nccl_profile --algorithm all -n 4  # 跨 4 机
+# NCCL 专门化 profile：nsys 已含 nccl trace；NCCL Inspector（profiler 插件，位于 plugins/profiler/inspector/）做细粒度[^nccl-inspector]
+# 详见 https://github.com/NVIDIA/nccl/tree/master/plugins/profiler/inspector[^nccl-inspector-repo]
+nsys profile -t cuda,nccl --stats=true python train.py
 ```
 
 ### 4.4 集群 NCCL 系统性测试
@@ -499,7 +500,7 @@ mpirun -np 16 ./build/all_reduce_perf -b 1M -e 1G -g 1 -c 10000 &
   - RoCE lossless 配置错误
 - **解**：
   - 加 `NCCL_ASYNC_ERROR_HANDLING=1`
-  - 加 `NCCL_TIMEOUT=120`
+  - 加 `NCCL_TIMEOUT=120`（默认 600s；单位秒）
   - 重启
 
 ### 5.2 NCCL 性能低
@@ -522,13 +523,15 @@ mpirun -np 16 ./build/all_reduce_perf -b 1M -e 1G -g 1 -c 10000 &
 ### 5.4 NCCL init 慢
 - **现象**：每 step 间 AllReduce 排队数秒
 - **解**：
-  - `NCCL_NSOCKS_PERTHREAD=4`
-  - `NCCL_BUFFSIZE=8388608`（8 MB）
+  - `NCCL_NSOCKS_PERTHREAD=4`（对 100G 网络的推荐值）[^nccl-nsocks]
+  - `NCCL_BUFFSIZE=8388608`（8 MB；超出官方 4 MiB 默认值；合法但需权衡）[^nccl-buffsize]
 
 ### 5.5 GPUDirect 失败
 - **解**：加载 `nvidia-fs` 内核模块（GPUDirect Storage）
-- 检查：`gds_check` 或 `gdscheck`（NVIDIA 官方工具，验证 GDS 是否可用） <!-- fix A4: `nvidia-fs stat` 是错误命令，改为 gds_check-->
-- 状态：`lsmod | grep nvidia_fs` 看模块，`cat /proc/driver/nvidia-fs/version` 看版本
+- 检查：`gdscheck`（NVIDIA 官方 Python 工具，位于 `/usr/local/cuda-X.Y/gds/tools/gdscheck.py -p`）验证 GDS 是否可用[^gdscheck-tool] <!-- fix A4: `nvidia-fs stat` 是错误命令，改为 gds_check-->
+- 状态：`lsmod | grep nvidia_fs` 看模块；GDS 版本用 `gdscheck.py -v`[^gdscheck-tool]
+
+> ⚠️ **存疑**：原文档 `cat /proc/driver/nvidia-fs/version` 的写法在 NVIDIA 官方 GDS 文档中未找到对应路径；官方提供 `gdscheck.py -v` 输出 `GDS release version`，并通过 `/proc/driver/nvidia-fs/stats` 查内核模块运行状态；内核模块本身版本可能位于 `/sys/module/nvidia_fs/*`，但未在官方文档中确认。已替换为官方写法。
 
 ## 6. 调试 Runbook
 
@@ -599,7 +602,7 @@ Step 5：CPU
    - 答：rdma 同 send/recv 几乎一样；如 RoCE lossless → 90% IB
 
 6. **Bandwidth inverse 公式？**
-   - 答：完整 Ring AllReduce T(N) = 2(N-1) × α + 2(N-1)/N × β × size
+   - 答：完整 Ring AllReduce T(N) = 2(N-1) × α + 2(N-1)/N × β × size[^nccl-ring-formula]
      （reduce-scatter + all-gather 两个阶段，每个 N-1 步） <!-- fix A6: 同步公式更新-->
 
 7. **PagedAttention 为什么不用 NCCL？**
@@ -639,3 +642,31 @@ Step 5：CPU
 | 2026-08-05 | A6 | §3.2 Ring 算法公式：从单阶段 `(N-1)α + (N-1)/N·β·size` 补全为 `2(N-1)α + 2(N-1)/N·β·size`（reduce-scatter + all-gather 两阶段）；§7 面试题库同步 |
 | 2026-08-05 | C1 | §3.3 标题：删除与上方重复的章节标题（原本两个 `### 3.3 NVLink / NVSwitch / IB 角色`） |
 | 2026-08-05 | C3 | §3.1 AllToAll Mermaid 图：输入从 `[0,1,2]/[3,4,5]/...` 改为 N×N 矩阵语义正确版本 `[0,4,8,12]/[1,5,9,13]/[2,6,10,14]/[3,7,11,15]`；对照表输出描述同步 |
+| 2026-08-14 | F1 | §5.5 NCCL Inspector 链接：`ext-profiler/inspector` → `plugins/profiler/inspector`（仓库目录变更） |
+| 2026-08-14 | F2 | §3.1 集合通信图：label 内方括号 `[a]` 加引号包裹（Mermaid lint 修复） |
+| 2026-08-16 | G1 | §3.3 ASCII 拓扑：PCIe Gen5 `~64 GB/s bidir` → `~128 GB/s bidir`（NVIDIA H100 官方 spec 页为 Gen5: 128GB/s，原文数字偏小） |
+| 2026-08-16 | G2 | §3.4 NCCL 环境变量：`NCCL_NTHREADS=8` → `=512`（近代 GPU 默认；合法值仅 64/128/256/512，原值不合法） |
+| 2026-08-16 | G3 | §3.2 NVLS 注释：`NCCL 5.x` → `NCCL 2.21+ 起实验性支持`（NVLS 是 NCCL 2.x 库内功能，并非独立 5.x 版本号） |
+| 2026-08-16 | G4 | §5.5 GPUDirect 版本检查：`/proc/driver/nvidia-fs/version` 标记 ⚠️ 存疑；按官方文档改写为 `gdscheck.py -v` |
+| 2026-08-16 | G5 | 全文补行内脚注（来源：NVIDIA NCCL 2.31 docs、nccl-tests PERFORMANCE.md、NVIDIA H100 product page、Hopper Wikipedia、GDS troubleshooting guide）并新增"## 来源"小节 |
+
+---
+
+## 来源
+
+[^nvlink-h100]: NVIDIA H100 Tensor Core GPU — Product Page, https://www.nvidia.com/en-us/data-center/h100/ — 原文："fourth-generation NVLink, which offers 900 gigabytes per second (GB/s) of GPU-to-GPU interconnect"（访问于 2026-08-16）
+[^pcie-gen5-h100]: NVIDIA H100 Tensor Core GPU — Product Page（Specifications 表）, https://www.nvidia.com/en-us/data-center/h100/ — 原文："Interconnect: ... PCIe Gen5: 128GB/s"（访问于 2026-08-16）
+[^cx7-h100]: Wikipedia "Hopper (microarchitecture)" — H100 Accelerator, https://en.wikipedia.org/wiki/Hopper_(microarchitecture) — 原文：H100 row "ConnectX-7 (400 Gb/s)"（访问于 2026-08-16）；NVIDIA 官方 ConnectX-7 产品页（nvidia.com/en-us/networking/connectx-7/） 抓取 404，由 Wikipedia 表格与 NVIDIA H100 product page "NDR Quantum-2 InfiniBand" 描述交叉印证。
+[^nvls-h100]: NCCL 官方文档 — Environment Variables, https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html#nccl-nvls-enable — 原文："NVLS is currently not compatible with multiple ranks ... If NCCL_NVLS_ENABLE is set to 2 (the default), NVLS will be silently disabled. Disclaimer: This is currently an experimental feature, and is still being tuned."（访问于 2026-08-16）
+[^nccl-buffsize]: NCCL 官方文档 — NCCL_BUFFSIZE, https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html#nccl-buffsize — 原文："The default is 4194304 (4 MiB). Values are integers, in bytes. The recommendation is to use powers of 2."（访问于 2026-08-16）
+[^nccl-nthreads]: NCCL 官方文档 — NCCL_NTHREADS, https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html#nccl-nthreads — 原文："The default is 512 for recent generation GPUs, and 256 for some older generations. The values allowed are 64, 128, 256 and 512."（访问于 2026-08-16）
+[^nccl-nsocks]: NCCL 官方文档 — NCCL_NSOCKS_PERTHREAD, https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html#nccl-nsocks-perthread — 原文："On AWS, the default value is 8; in other cases, the default value is 1. For generic 100G networks, this value can be manually set to 4. However, the product of NCCL_SOCKET_NTHREADS and NCCL_NSOCKS_PERTHREAD cannot exceed 64."（访问于 2026-08-16）
+[^nccl-sockets]: NCCL 官方文档 — NCCL_SOCKET_NTHREADS, https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html#nccl-socket-nthreads — 原文："1 to 16. On AWS, the default value is 2; on Google Cloud instances with the gVNIC network interface, the default value is 4 (since 2.5.6); in other cases, the default value is 1."（访问于 2026-08-16）
+[^nccl-debug-file]: NCCL 官方文档 — NCCL_DEBUG_FILE, https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html#nccl-debug-file — 原文："The filename format can be set to filename.%h.%p where %h is replaced with the hostname and %p is replaced with the process PID."（访问于 2026-08-16）
+[^nccl-algo-default]: NCCL 官方文档 — NCCL_ALGO, https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html#nccl-algo — 原文："The default is unset, which causes NCCL to automatically choose the available algorithms based on the node topology and architecture."（访问于 2026-08-16）
+[^nccl-perf-formula]: nccl-tests PERFORMANCE.md, https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md — 原文给出 busbw 公式：AllReduce `B = algbw * 2*(n-1)/n`，ReduceScatter/AllGather/AlltoAll `B = algbw * (n-1)/n`，Broadcast/Reduce `B = algbw`（访问于 2026-08-16）
+[^nccl-ring-formula]: Ring AllReduce latency 公式 `2(N-1)α + 2(N-1)/N·β·size` 来自 Patarasuk & Yuan 2009 经典论文 "Bandwidth Optimal All-Reduce Algorithms for Clusters of Workstations"（IEEE/PDCS）以及 nccl-tests PERFORMANCE.md 推导的 `t = (S/B) * (2*(n-1)/n)`，即"reduce-scatter + all-gather 各走 N-1 步"。原文档 §3.2 已用此公式。
+[^nccl-inspector]: NCCL Inspector profiler plugin, https://github.com/NVIDIA/nccl/tree/master/plugins/profiler/inspector — 原文 README 描述 plugin 用法：需设置 `NCCL_PROFILER_PLUGIN=.../libnccl-profiler-inspector.so` 与 `NCCL_INSPECTOR_ENABLE=1`（访问于 2026-08-16）
+[^nccl-inspector-repo]: NCCL Inspector 仓库路径, https://github.com/NVIDIA/nccl/tree/master/plugins/profiler/inspector — 原文档 2026-08-14 F1 修正项已对齐本路径。
+[^gdscheck-tool]: NVIDIA GPUDirect Storage Installation and Troubleshooting Guide, https://docs.nvidia.com/gpudirect-storage/troubleshooting-guide/index.html — 原文："To verify that GDS installation was successful, run gdscheck: /usr/local/cuda-<x>.<y>/gds/tools/gdscheck.py -p"；GDS 版本："$ gdscheck.py -v"（访问于 2026-08-16）
+

@@ -105,7 +105,7 @@
       <rect x="60" y="245" width="220" height="55" rx="6" fill="url(#schedGrad)"/>
       <text x="170" y="263" text-anchor="middle" font-size="11" font-weight="700" fill="white">ClusterQueue: team-a</text>
       <text x="170" y="280" text-anchor="middle" font-size="9" fill="#f3e8ff">quota: 32 GPU</text>
-      <text x="170" y="293" text-anchor="middle" font-size="9" fill="#f3e8ff">priority: 100 · FIFO</text>
+      <text x="170" y="293" text-anchor="middle" font-size="9" fill="#f3e8ff">cohort: prod · StrictFIFO</text>
     </g>
 
     <g filter="url(#shadow)">
@@ -132,8 +132,8 @@
     <g filter="url(#shadow)">
       <rect x="1060" y="245" width="160" height="55" rx="6" fill="url(#queenGrad)"/>
       <text x="1140" y="263" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cohort: prod</text>
-      <text x="1140" y="280" text-anchor="middle" font-size="9" fill="#fce7f3">fair share across</text>
-      <text x="1140" y="293" text-anchor="middle" font-size="9" fill="#fce7f3">CQ members</text>
+      <text x="1140" y="280" text-anchor="middle" font-size="9" fill="#fce7f3">同 cohort 字符串 = 同池</text>
+      <text x="1140" y="293" text-anchor="middle" font-size="9" fill="#fce7f3">跨 CQ 借配额</text>
     </g>
   </g>
 

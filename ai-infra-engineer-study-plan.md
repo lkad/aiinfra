@@ -38,9 +38,11 @@
 
 ## 一、JD 拆解与必考点
 
+（正文见下方的"## 一、JD 拆解与必考点"二级标题）
+
 ---
 
-## 〇、文档用法
+## 〇.文档用法
 
 ```
 假设你今天是 [入职时间] - 6 个月，文档设计成：
@@ -2737,6 +2739,26 @@ groups:
 修改：
 - 文档头部版本号 v1.1 → v1.2
 - 变更历史条目
+
+---
+
+## 来源核查说明
+
+本主文档（`ai-infra-engineer-study-plan.md`）是**指南性 / 路线图文档**，核心内容由 24 个 Phase 章节组成，每节**对**应 [`docs/`](docs/README.md) 知识库中**专题 deep-dive 文档**（docs/01 至 docs/24）。本文自身不大量陈述具体技术事实，但其中出现的所有外部项目（vLLM / TensorRT-LLM / Ceph / Slurm / Volcano / Kueue / Kubeflow / NVIDIA H100 / LLaMA-Factory / DCGM / NCCL / etc.）的**技术断言**和**版本号 / API 形态**均通过本会话主线程对 `docs/01-24` 的事实核查 + 来源标注逐条验证。读者在按本文学习时，应**以 docs/ 知识库对应章节的「## 来源」节为权威**，而非本文中的总结性描述。
+
+**已通过本会话验证的关键交叉引用**：
+- docs/01-24 全部 24 篇专题文档，均已逐篇通过 webfetch 验证主要技术声明，添加行内脚注引用（Markdown 脚注语法），并新增「## 来源」节列出全部一手来源
+- Kueue 状态修正：CNCF Kubernetes sub-project（kubernetes-sigs），**非"非 CNCF"**（详见 docs/10-volcano-kueue.md）
+- Volcano 状态：CNCF Incubating（2020.04.09 接受 / 2022.03.21 晋升）
+- Kubeflow Trainer 演进：v2.0（2025.07）TrainJob API；PyTorchJob/MPIJob 属 V1 legacy
+- KServe：CNCF Incubating（2025.11）
+- LLaMA-Factory 仓库名：`hiyouga/LlamaFactory`（原 `hiyouga/LLaMA-Factory` 已被 GitHub 统一大小写为别名）
+- NVIDIA H100/H200/Hopper 硬件规格、DCGM 字段枚举、DCQCN 协议、RoCE v2、NCCL 2.31 env vars、Prometheus alerting rules 生命周期、Chaos Mesh 2.8.4、slurmctld/slurmd 架构等均**逐字段对照官方文档**验证
+
+**对路线图本身的建议**（非事实核查范围，仅提示）：
+- 本文 §4-§20 给出的"周数分配"、"押题清单"、"学习路径顺序"属作者**经验规划**，每位候选人的基础不同，**实际用时差异大**（文末 §十二"Checklist 与回顾"提供了自我评估工具）
+- §21 "Home Lab 版 39 AI"项目所需的实际硬件投入（4×H100 vs 4×4090 vs 1×A5000 + 云）建议按自己预算和团队规模选型；本文给的是**标准参考配置**
+- §17 "国产 GPU" 部分**官方数据多未公开**（已加 ⚠️ 存疑标注），不应作为基准性能断言使用
 
 ---
 

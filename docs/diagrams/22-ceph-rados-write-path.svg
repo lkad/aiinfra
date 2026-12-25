@@ -209,7 +209,7 @@
       <text x="990" y="481" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">Primary Commit (PG log)</text>
       <text x="990" y="498" text-anchor="middle" font-size="9" fill="#7f1d1d">await min(acks from all replicas)</text>
       <line x1="780" y1="510" x2="1200" y2="510" stroke="#7f1d1d" stroke-width="1" opacity="0.4"/>
-      <text x="990" y="525" text-anchor="middle" font-size="9" fill="#1e293b">chain 模式: primary 等到全部 ack 才 commit</text>
+      <text x="990" y="525" text-anchor="middle" font-size="9" fill="#1e293b">并行复制 (subop fan-out): primary 等到全部 ack 才 commit</text>
       <text x="990" y="540" text-anchor="middle" font-size="9" fill="#1e293b">→ 最慢副本决定延迟 (tail latency)</text>
       <text x="990" y="555" text-anchor="middle" font-size="9" font-weight="600" fill="#16a34a">→ 然后应用 commit, ack to client</text>
     </g>
@@ -327,6 +327,6 @@
     <rect x="960" y="900" width="14" height="14" rx="2" fill="url(#replicaGrad)"/>
     <text x="980" y="912" font-size="10" fill="#1e293b">Replica OSD</text>
 
-    <text x="55" y="935" font-size="10" fill="#64748b">⏱ 一次 4MB 写入延迟: primary 写 WAL (~5ms) + chain 转发到最慢副本 (~2ms) + commit + ack = ~10ms p50, ~30ms p99</text>
+    <text x="55" y="935" font-size="10" fill="#64748b">⏱ 一次 4MB 写入延迟: primary 写 WAL (~5ms) + 并行复制到最慢副本 (~2ms) + commit + ack = ~10ms p50, ~30ms p99</text>
   </g>
 </svg>

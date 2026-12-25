@@ -145,6 +145,8 @@ make deploy IMG=my-op:latest    # 部署 controller
 
 ## 5. Kubeflow Training Operator
 
+> **注**：Kubeflow Training Operator 已演进为 **Kubeflow Trainer**（github.com/kubeflow/trainer，2025.07 发布 v2.0），新 API 是 `TrainJob` + `TrainingRuntime`[^kubeflow-trainer]。下文的 PyTorchJob / MPIJob 属 **Training Operator V1（legacy）**，社区在 `release-1.9` 分支维护、提供迁移文档；存量集群仍大量在用，面试常问。
+
 ### 5.1 PyTorchJob
 
 ```yaml
@@ -242,38 +244,68 @@ helm install gpu-operator nvidia/gpu-operator \
 
 ### 6.2 Time-Slicing 配置
 
-允许 1 张卡被多个 pod 共享（如 A100 4 个用户）
+允许 1 张卡被多个 pod 共享（如 A100 4 个用户）[^gpu-operator-ts]
+
+> 注：Time-Slicing 是**软件级共享**（同一 GPU 设备暴露为多个 `nvidia.com/gpu` 副本，无隔离保证）；NVIDIA 官方文档明确它不提供内存/故障隔离，适合推理/测试，不建议用于生产训练。
 
 ```bash
 kubectl edit configmap time-slicing-config -n gpu-operator
 ```
 
 ```yaml
-version: "1.0"
-sharing:
-  - resources:
-      name: nvidia.com/gpu
-    replicas: 4    # 切 4 份
+# GPU Operator 官方 time-slicing schema（clusterpolicies.nvidia.com/v1）
+apiVersion: nvidia.com/v1
+kind: ClusterPolicy
+metadata:
+  name: gpu-cluster-policy
+spec:
+  devicePlugin:
+    config:
+      name: time-slicing-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: time-slicing-config
+  namespace: gpu-operator
+data:
+  time-slicing: |-
+    version: v1
+    sharing:
+      timeSlicing:
+        resources:
+          - name: nvidia.com/gpu
+            replicas: 4    # 每卡切 4 份
 ```
 
 ### 6.3 MIG 配置（H100）
 
 ```yaml
-version: "1.0"
-mig:
-  - version: "1.0"
-    devices:
-      - product: "nvidia-h100-80gb"
-        migs:
-          - profile: "1g.10gb"
-            count: 7    # 7 个 MIG instance（1g.10gb profile 下 H100 最多切 7 个） <!-- fix E2: 注明 profile 限制-->
+# GPU Operator 官方 MIG 配置 schema
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mig-config
+  namespace: gpu-operator
+data:
+  mig-patched: |-
+    version: v1
+    mig:
+      devices:
+        - product: "nvidia-h100-80gb"
+          migs:
+            - profile: "1g.10gb"
+              count: 7    # 7 个 MIG instance（1g.10gb profile 下 H100 最多切 7 个） <!-- fix E2: 注明 profile 限制-->
 ```
 
 ### 6.4 国产 NPU 适配（昇腾）
 
 ```bash
-# Huawei NPU Operator
-kubectl apply -f https://raw.githubusercontent.com/Ascend/sigs-pytorch-k8s/main/deployer/npu_operator.yaml
+# Huawei Ascend Device Plugin（华为官方 MindX DL 仓库）
+# 官方来源：gitee.com/ascend/mind-cluster（MindX DL 集群调度组件）
+# NPU Operator（openFuyao 社区）：https://github.com/openFuyao/npu-operator
+# 安装方式：下载 device-plugin-910-v{version}.yaml（配合 Volcano 用 device-plugin-volcano 版本）后 kubectl apply
+kubectl apply -f device-plugin-910-v5.0.RC3.yaml
 
 # Pod 用法
 spec:
@@ -285,6 +317,8 @@ spec:
 ```
 
 ## 7. Kserve 模型 serving
+
+> **注**：KServe 于 2025.11 成为 **CNCF Incubating 项目**[^kserve-cncf]。
 
 ### 7.0 Kserve 完整 serving 架构
 
@@ -340,6 +374,8 @@ flowchart TB
 
 ### 7.1 InferenceService CRD
 
+> ⚠️ **存疑**：下例 `predictor.model.runtime: vllm` 与 `storage.path` 字段为示意写法；KServe 官方示例用 `storageUri: "hf://..."` 且 vLLM 推理在 0.20 用专用 `LLMInferenceService`（`serving.kserve.io/v1alpha1`，生成式 AI 专用）或 `modelFormat: name: vllm` 配 `runtime` 指向已注册 ServingRuntime[^kserve-docs]。`canaryTrafficPercent` 字段真实存在[^kserve-crd]。
+
 ```yaml
 apiVersion: serving.kserve.io/v1beta1
 kind: InferenceService
@@ -381,7 +417,53 @@ spec:
       query: sum(rate(http_requests_total{pod=~"qwen-7b.*"}[1m]))
 ```
 
-## 8. K8s 内 POD PodInternals
+### 7.3 ModelMesh（多模型共享 GPU）[^modelmesh]
+
+> **注**：ModelMesh 现为 KServe 子项目 `kserve/modelmesh`；注意 KServe 0.15+ 起 ModelMesh 与标准 KServe runtime 正在融合（`ServingRuntime` 支持多模型装载）。
+
+**核心区别**（不是"能不能多模型"，是**运行时与模型的关系**）：
+
+```
+普通 KServe：  InferenceService = 运行时 + 模型绑死（1:1），每个 Pod 只跑一个模型
+ModelMesh：    ServingRuntime（运行时）与 InferenceService（模型）分离
+               多个模型 → 装载进同一个 ServingRuntime 的 Pod
+记忆：普通模式"环境跟模型结婚"；ModelMesh"环境跟模型离婚、模型共享一个环境"
+```
+
+**ServingRuntime CRD**（描述"一个 Pod 长什么样"，可装多个模型）：
+
+```yaml
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  name: vllm-runtime
+spec:
+  containers:
+  - name: vllm
+    image: vllm/vllm-openai:latest
+    resources:
+      limits:
+        nvidia.com/gpu: 1
+```
+
+**为什么这样设计**：小模型加载开销远大于推理开销（1GB 模型加载 5s vs 推理 20ms），各占一卡则 90% 时间闲置 → 共享让卡利用率上去。
+
+**独占 vs MIG vs ModelMesh 决策表**：
+
+| 方案 | 隔离粒度 | 适用 | 代价 |
+|---|---|---|---|
+| 独占 1 卡 | 最强（GPU 归一个服务） | 大模型、高 QPS、延迟敏感 | 卡利用率低 |
+| MIG（硬件切分） | 硬隔离：显存/算力/带宽物理切块 | 中模型、需要硬隔离保证 | 显存碎片、profile 限制 |
+| ModelMesh（软件共享） | 软共享：一个进程管多个模型 | **低 QPS 小模型**（<10 QPS、<7B） | 无硬隔离，一个模型 OOM 影响同 Pod |
+
+**决策一句话**：模型大或 QPS 高 → 独占；中等且要隔离 → MIG；小模型低 QPS → ModelMesh。ModelMesh 省"模型常驻显存"，MIG 省"整卡浪费"，独占买"延迟稳定"。
+
+**ModelMesh 的坑**：
+- 模型冷启动：新模型第一次进 Pod 要加载，TTFT 高 → 预加载 / 保活 / 副本策略缓解
+- 无硬隔离：一个模型 OOM → 整个 Pod 重启，同 Pod 其他模型全挂
+- 调度是"模型级"：ModelMesh 自己决定模型放哪，与 K8s 的 GPU 调度（Volcano）是两层
+
+### 7.4 面试押题 5 连（KServe 章）
 
 ### 8.1 高频 K8s 命令
 
@@ -494,3 +576,23 @@ Step 5：queue 满？看 Kueue/Volcano
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | E2 | §6.3 MIG 配置：注释注明 "7 个 MIG instance 仅限 1g.10gb profile；H100 其他 profile 数量不同" |
+| 2026-08-14 | F1 | §6.4 Ascend NPU 链接：编造 `Ascend/sigs-pytorch-k8s` → gitee.com/ascend/mind-cluster + openFuyao/npu-operator |
+| 2026-08-14 | F2 | §6.2/6.3 time-slicing 与 MIG ConfigMap schema → 官方格式（`version: v1` + `sharing: timeSlicing:` / `mig: devices:`，去多余嵌套） |
+| 2026-08-14 | F3 | 新增 §7.3 ModelMesh（ServingRuntime/独占vs MIG vs ModelMesh 决策表/冷启动坑）+ §7.4 面试押题 5 连 |
+| 2026-08-16 | L1 | §5 标题下加注：Training Operator 已演进为 Kubeflow Trainer（v2.0，TrainJob API）；PyTorchJob/MPIJob 为 V1 legacy（release-1.9 分支维护） |
+| 2026-08-16 | L2 | §7 KServe 加注：2025.11 成为 CNCF Incubating 项目 |
+| 2026-08-16 | L3 | §7.1 InferenceService 示例字段（runtime/storage.path）标 ⚠️ 存疑；官方示例为 storageUri + LLMInferenceService |
+| 2026-08-16 | L4 | §6.2 Time-Slicing 补"软件级共享、无隔离保证"官方口径；全文补行内脚注并新增"## 来源"节 |
+
+---
+
+## 来源
+
+[^kubeflow-trainer]: Kubeflow Trainer GitHub, https://github.com/kubeflow/trainer - 原文："Kubeflow Trainer v2.0 has been officially released"（2025/07）；"If you are using Kubeflow Training Operator V1, please refer to this migration document... Kubeflow Community will maintain the Training Operator V1 source code at the release-1.9 branch"（访问于 2026-08-16）；本仓库文档 §5 的 PyTorchJob/MPIJob YAML 属 V1 API（kubeflow.org/v1）
+[^kserve-cncf]: KServe 官网横幅, https://kserve.github.io/website/ - 原文："KServe has joined CNCF!"，链接 CNCF 博客 https://www.cncf.io/blog/2025/11/11/kserve-becomes-a-cncf-incubating-project/ （访问于 2026-08-16）
+[^kserve-docs]: KServe 官网首页示例, https://kserve.github.io/website/ - 原文 InferenceService 示例：`apiVersion: "serving.kserve.io/v1beta1" ... predictor.model.modelFormat.name: huggingface ... storageUri: "hf://meta-llama/Llama-3.1-8B-Instruct"`；生成式推理文档 `/website/docs/model-serving/generative-inference/llmisvc/llmisvc-overview`（访问于 2026-08-16）
+[^kserve-crd]: KServe CRD API Reference, https://kserve.github.io/website/docs/reference/crd-api - InferenceService v1beta1 spec 含 `canaryTrafficPercent` 字段（访问于 2026-08-16）
+[^gpu-operator-ts]: NVIDIA GPU Operator - Time-Slicing Guide, https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html - Time-slicing ConfigMap 格式 `version: v1 / sharing.timeSlicing.resources[]`；官方说明 time-slicing 不提供隔离（访问于 2026-08-16）
+[^modelmesh]: KServe ModelMesh, https://github.com/kserve/modelmesh - ServingRuntime CRD（`serving.kserve.io/v1alpha1`）与多模型共享设计（访问于 2026-08-16）
+
+

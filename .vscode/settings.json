@@ -1,3 +1,4 @@
 {
-    "livePreview.defaultPreviewPath": "/docs/diagrams/interactive-crush-vs-hash.html"
+    "livePreview.defaultPreviewPath": "/docs/diagrams/interactive-crush-vs-hash.html",
+    "git.ignoreLimitWarning": true
 }

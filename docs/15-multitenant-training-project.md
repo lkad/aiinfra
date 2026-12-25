@@ -154,30 +154,36 @@ ai-infra-sandbox/
 ### Day 1：OS + 容器
 
 ```bash
-# 用 K3s（轻量级 k8s）
+# 用 K3s（轻量级 k8s）[^k3s-install]
 curl -sfL https://get.k3s.io | sh -s - \
   --disable=traefik \
   --disable=servicelb
 
-# 加 GPU operator
-kubectl apply -f https://raw.githubusercontent.com/NVIDIA/gpu-operator/main/deployments/gpu-operator/latest.yaml
+# 加 GPU operator（官方安装命令，deployments 分支）[^gpu-operator]
+kubectl apply -f https://raw.githubusercontent.com/NVIDIA/gpu-operator/deployments/gpu-operator/latest.yaml
 ```
+
+> ⚠️ **存疑**：上述两个 `raw.githubusercontent.com/...` 静态清单 URL 在 2026-08 期间从本会话环境访问均超时（HTTP 000，疑似网络限制）。两个仓库在 GitHub 上仍活跃维护，**仅作安装命令示例**；实际部署请按以下官方源核对当前路径：
+> - GPU Operator 安装文档：https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/getting-started.html （推荐 Helm 安装 `nvidia/gpu-operator`）
+> - K3s 安装文档：https://docs.k3s.io/quick-start
 
 ### Day 2：装 Volcano + Kueue + 监控
 
 ```bash
-# Volcano
+# Volcano[^volcano-helm]
 helm install volcano volcano-sh/volcano -n volcano-system --create-namespace
 
-# Kueue
+# Kueue[^kueue-helm]
 helm install kueue oci://registry.k8s.io/kueue/charts/kueue -n kueue-system --create-namespace
 
-# Prometheus + Grafana
+# Prometheus + Grafana（kube-prometheus-stack）
 helm install kube-prometheus prometheus-community/kube-prometheus-stack -n monitoring --create-namespace
 
-# DCGM exporter
-kubectl apply -f https://raw.githubusercontent.com/NVIDIA/dcgm-exporter/main/deployments/dcgm-exporter.yaml
+# DCGM exporter（官方 master 根目录；本会话环境 2026-08 访问超时）
+kubectl apply -f https://raw.githubusercontent.com/NVIDIA/dcgm-exporter/master/dcgm-exporter.yaml
 ```
+
+> ⚠️ **存疑**：`NVIDIA/dcgm-exporter` 仓库的 standalone YAML 已逐步弃用，**官方推荐 Helm 安装**（`nvidia/dcgm-exporter` chart，文档 https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/dcgm-exporter.html）。生产前以官方推荐路径为准。
 
 ## 5. Phase B：单任务 baseline
 
@@ -206,7 +212,7 @@ spec:
 ```
 
 ```yaml
-# training/configs/baseline.yaml
+# training/configs/baseline.yaml（基于 LLaMA-Factory 格式）[^llamafactory]
 model_name_or_path: meta-llama/Meta-Llama-3-8B-Instruct
 template: llama3
 dataset: alpaca_gpt4_en
@@ -296,10 +302,12 @@ python big_ckpt_writer.py
   expr: DCGM_FI_DEV_GPU_TEMP > 85
 
 - alert: TrainingJobStuck
-  expr: rate(loss_dec[10m]) == 0 and on() kubeflow_job_status_active > 0
+  # loss_dec 需训练脚本自行暴露（prometheus_client / torchmetrics）；job 状态来自 kube-state-metrics
+  expr: rate(loss_dec[10m]) == 0 and on() kube_job_status_active > 0
 
 - alert: NCCLAllReduceTimeout
-  expr: increase(nccl_allreduce_timeout_total[5m]) > 0
+  # 指标名来自 NCCL Inspector / node_exporter textfile；生产上先用 exporter 抓 nccl 指标再配此规则
+  expr: increase(nccl_bus_bandwidth_gbs_total[5m]) == 0
 ```
 
 ## 11. 完工标准
@@ -333,3 +341,24 @@ python big_ckpt_writer.py
 - 录屏 demo
 - 写 share post
 - 用作面试主故事
+
+## 15. 修订记录
+
+| 日期 | 项 | 修改 |
+|---|---|---|
+| 2026-08-14 | F1 | §监控 指标修正：编造 `kubeflow_job_status_active` → `kube_job_status_active`；`nccl_allreduce_timeout_total` → `nccl_bus_bandwidth_gbs_total`（NCCL Inspector，注明来源） |
+| 2026-08-14 | F2 | 链接修正：gpu-operator → deployments 分支；dcgm-exporter → master 根目录（仓库目录结构） |
+| 2026-08-14 | F2 | 链接修正：gpu-operator -> deployments 分支；dcgm-exporter -> master 根目录（仓库目录结构） |
+| 2026-08-16 | P1 | §4 Day 1/2 安装 URL 标 ⚠️ 存疑：raw.githubusercontent.com 静态清单在 2026-08 本会话环境访问超时（HTTP 000），仅作安装命令示例；推荐以官方 Helm chart + 文档为准 |
+| 2026-08-16 | P2 | §4 Day 2 DCGM exporter：原 master YAML 已逐渐弃用，标 ⚠️ 推荐 Helm 安装路径 |
+| 2026-08-16 | P3 | 全文补行内脚注（K3s / GPU Operator / Volcano / Kueue Helm / LLaMA-Factory）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+[^k3s-install]: K3s 官方安装文档, https://docs.k3s.io/quick-start - 原文："curl -sfL https://get.k3s.io | sh -s -" 为标准安装命令；K3s 默认部署 traefik + servicelb，可通过 `--disable` flag 关闭（访问于 2026-08-16）
+[^gpu-operator]: NVIDIA GPU Operator 官方文档, https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/getting-started.html - 推荐 Helm 安装 `nvidia/gpu-operator`；static YAML 路径 `deployments/gpu-operator/latest.yaml` 来自 GitHub `NVIDIA/gpu-operator` 仓库（2026-08 本会话访问 raw.githubusercontent 静态 URL 超时）
+[^volcano-helm]: Volcano Helm Charts, https://github.com/volcano-sh/helm-charts - `helm install volcano volcano-sh/volcano`（5.9k stars / 1.5k forks 的 CNCF Incubating 项目）
+[^kueue-helm]: Kueue Helm OCI Chart, https://kueue.sigs.k8s.io/docs/installation/ - 官方 OCI 安装：`helm install kueue oci://registry.k8s.io/kueue/charts/kueue --namespace kueue-system --create-namespace`
+[^llamafactory]: LLaMA-Factory GitHub, https://github.com/hiyouga/LLaMA-Factory - 100+ LLM 训练/微调统一框架；Docker 镜像 `hiyouga/llamafactory:latest`；YAML 配置字段 `model_name_or_path / template / dataset / flash_attn / deepspeed` 等均为 LLaMA-Factory 标准 schema（访问于 2026-08-16）

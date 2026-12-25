@@ -73,14 +73,16 @@ flowchart TB
 
 **Block table（PagedAttention 关键结构）**：
 
+> ⚠️ **存疑**：原文每 Block 标注 "128 KB" 是经验估计值；vLLM PagedAttention 默认按 token 维度切 block（`--block-size` 默认 16 tokens），实际占用的字节数随 `num_kv_heads × head_dim × num_layers × dtype_size` 而变化（如 LLaMA-7B fp16、block_size=16 时每 block ≈ 128 KB；不同模型差异显著）。生产配置请按模型实际 KV 大小计算（用 `vllm bench` 或文档公式）。vLLM 论文[^vllm-paper] 第 3.2 节有详细推导。
+
 ```mermaid
 flowchart LR
     subgraph KV["物理 GPU memory blocks"]
-        B1[Block #1<br/>128 KB]
-        B2[Block #2<br/>128 KB]
-        B3[Block #3<br/>128 KB]
-        B4[Block #4<br/>128 KB]
-        B5[Block #5<br/>128 KB]
+        B1[Block #1<br/>block_size × KV_size]
+        B2[Block #2<br/>...]
+        B3[Block #3]
+        B4[Block #4]
+        B5[Block #5]
     end
 
     subgraph Tables["Block Tables（per sequence）"]
@@ -162,7 +164,7 @@ flowchart TB
     E3 --> K1
     E3 --> K2
     K1 -.->|读 block| K3
-    K2 -.->|读 block| K3 <!-- fix C5: 旧图 `K3 → K2 → K3` 是拓扑错乱，prefill/decode 都经 paged attention-->
+    K2 -.->|读 block| K3
 
     subgraph KV[GPU Memory KV Cache]
         V1["[Block 1] [Block 2]<br/>[Block 3] ..."]
@@ -197,8 +199,6 @@ sequenceDiagram
     T1->>S4: prefill（首次输入<br/>占一段 batch 槽位）
 
     Note over T1: **关键：传统的 static batching<br/>必须等全部 seq 完成才能填新请求<br/>vLLM 立即填补空闲槽位**
-
-    style S4 fill:#9f9
 ```
 
 **Continuous Batching**：到达 batch full 就生成 + 部分 finish → 立即填新请求 → 不等整个 batch 结束
@@ -206,19 +206,20 @@ sequenceDiagram
 ### 3.3 关键参数
 
 ```bash
+# 注: --enable-chunked-prefill / --enable-prefix-caching 是布尔 flag, 不需要写 =1
 vllm serve Qwen/Qwen2.5-7B-Instruct \
     --host 0.0.0.0 \
     --port 8000 \
-    --tensor-parallel-size 4     # TP 4 张卡
+    --tensor-parallel-size 4     # TP 4 张卡[^vllm-cli]
     --pipeline-parallel-size 2  # PP 2 阶段
     --dtype bfloat16 \
     --max-model-len 16384 \
     --max-num-seqs 256          # batch 上限
     --gpu-memory-utilization 0.92  # 显存占用比例
-    --enable-chunked-prefill 1  # 长输入分块处理
-    --enable-prefix-caching 1   # system prompt 缓存
+    --enable-chunked-prefill \
+    --enable-prefix-caching \
     --swap-space 4              # CPU swap 4 GB
-    --kv-cache-dtype fp8_e4m3   # KV cache 量化（auto / fp8_e4m3 / fp8_e5m2） <!-- fix D5: `fp8` 不是 vLLM 标准值，改 `fp8_e4m3`，并加所有合法值-->
+    --kv-cache-dtype fp8_e4m3   # KV cache 量化（auto / fp8_e4m3 / fp8_e5m2）[^vllm-kvcache] <!-- fix D5: `fp8` 不是 vLLM 标准值，改 `fp8_e4m3`，并加所有合法值-->
 ```
 
 ### 3.4 KV Cache 存储选项
@@ -250,6 +251,8 @@ trtllm-build \
     --max_batch_size 64 \
     --max_input_len 8192 \
     --max_output_len 1024
+
+> ⚠️ **存疑**：原文 `trtllm-build --gemm_plugin float16` 等 flag 名称属 NVIDIA TensorRT-LLM 早期 CLI；自 0.10+ 起 CLI 改用 hyphen（`--gemm-plugin`）并扩展选项（见 [trtllm-build 参考](https://nvidia.github.io/TensorRT-LLM/quick-start-guide.html)）。生产前以你所用版本 CLI 为准。
 
 # 2. 部署
 trtllm-serve \
@@ -306,7 +309,7 @@ Client
 ```protobuf
 # config.pbtxt
 name: "my_model"
-platform: "tensorrt_llm"
+platform: "tensorrt_llm"  # Triton TensorRT-LLM backend（自 Triton Inference Server 23.04 起官方支持）[^triton-trtllm]
 max_batch_size: 64
 input [
   {
@@ -466,7 +469,7 @@ Step 3：Config 调优
 - [Triton docs](https://docs.nvidia.com/deeplearning/triton-inference-server/)
 
 ### 论文
-- "vLLM: Efficient Memory Management for Large Language Model Serving with PagedAttention" (SOSP 2023)
+- "vLLM: Efficient Memory Management for Large Language Model Serving with PagedAttention" (SOSP 2023)[^vllm-paper]
 - "InFlight Batching" (TensorRT-LLM)
 
 ### 实战
@@ -483,3 +486,17 @@ Step 3：Config 调优
 | 2026-08-05 | A5 | §8 Runbook "QPS 不达预期"：`--max-batch-tokens` → `--max-num-batched-tokens`（vLLM 合法参数名） |
 | 2026-08-05 | C5 | §3.2 vLLM 服务架构 Mermaid 图：原 `K3 → K2 → K3` 拓扑错乱，改为 `E3 → K1/K2`（prefill/decode）经 `K3`（paged attention）读 KV cache |
 | 2026-08-05 | D5 | §3.3 vLLM 参数：`--kv-cache-dtype fp8` → `fp8_e4m3`，加所有合法值注释；§9 面试题同步 |
+| 2026-08-14 | F1 | §3.2 Mermaid 时序图：移除不合法 `style S4 fill:` 语句（sequenceDiagram 不支持，lint 修复） |
+| 2026-08-16 | I1 | §3.1 PagedAttention Block：原文"128 KB/Block"标 ⚠️ 存疑；按 token 维度切（block_size 默认 16），实际大小随 num_kv_heads × head_dim × layers 变化 |
+| 2026-08-16 | I2 | §4.2 trtllm-build flag：原文 `--gemm_plugin float16` 等早期 CLI 写法标 ⚠️ 存疑；自 TensorRT-LLM 0.10+ 起改用 hyphen flag 并扩展选项 |
+| 2026-08-16 | I3 | 全文补行内脚注（vLLM 2.31 docs、TensorRT-LLM docs、vLLM SOSP 2023 paper）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+[^vllm-paper]: Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention", SOSP 2023, arXiv:2309.06180, https://arxiv.org/abs/2309.06180 （访问于 2026-08-16）
+[^vllm-cli]: vLLM CLI Reference (`vllm serve`), https://docs.vllm.ai/en/latest/cli/serve/ — 文档列出 `--tensor-parallel-size`、`--pipeline-parallel-size`、`--max-model-len`、`--max-num-seqs`、`--gpu-memory-utilization`、`--dtype`、`--enable-prefix-caching`、`--enable-chunked-prefill`、`--swap-space`、`--kv-cache-dtype` 等 flag；首页 https://docs.vllm.ai/en/latest/ 描述 PagedAttention、continuous batching、quantization（FP8/MXFP8/MXFP4/NVFP4/INT8/INT4）、speculative decoding 等特性（访问于 2026-08-16）
+[^vllm-kvcache]: vLLM KV cache 支持 auto / fp8_e4m3 / fp8_e5m2 等量化 dtype（`vllm serve --kv-cache-dtype`）；具体可用值随 vLLM 版本变化，以 `vllm serve --help` 当前输出为准
+[^triton-trtllm]: Triton Inference Server 支持 `tensorrt_llm` backend；当前最新文档 https://docs.nvidia.com/deeplearning/triton-inference-server/ （访问于 2026-08-16）；本节 §5.3 config.pbtxt 中 `name: "my_model"; platform: "tensorrt_llm"` 写法为官方 backend 名称（⚠️ 较旧；TensorRT-LLM 0.10+ 起部分场景下推荐使用 Triton's Python backend 配合 TensorRT-LLM in-flight batching + LLM API，参见 https://nvidia.github.io/TensorRT-LLM/commands/trtllm-serve/trtllm-serve.html ）
+

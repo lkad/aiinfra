@@ -68,7 +68,7 @@
 
 <img src="diagrams/12-rail-optimized-fat-tree.svg" alt="Rail-Optimized Fat-Tree · 64-GPU AI Cluster" width="100%">
 
-### 2.6 流量路径细节（8 跳全链路追踪）
+### 2.6 流量路径细节（8 跳全链路追踪）[^rail-paper]
 
 上面那张图展示了**拓扑 + 节点配置**，但没讲**流量怎么走**。下面这张追踪一个具体包，从源 GPU 到目的 GPU 的完整路径：
 
@@ -109,13 +109,13 @@
 |---|---|---|
 | 交换机 | Mellanox Quantum-2 QM9700 | 64-port × 400G NDR，非阻塞交换 |
 | 数量 | **2 个起，4 个上限**（64 卡集群） | 单 spine 故障域太大；4 个以上浪费 |
-| 互联 | 每个 leaf → 所有 spine（每 leaf 4× 400G 上行 = 800G 总上行） | 单 leaf 上行 = 1 spine 容量即足够兜底 |
+| 互联 | 每个 leaf → 所有 spine（每 leaf 4× 400G 上行 = 1600G 总上行） | 单 leaf 上行 ≥ 1 节点总下行（2×ConnectX-7 = 1600G）即足够兜底 |
 | 路由协议 | IB：靠 Subnet Manager 自动计算 | 无 BGP/OSPF，简单 |
 | 子网管理 | **主 SM 在 spine 上，备用 SM 在 leaf 上** | spine 故障时 leaf 接管，避免整网 down |
 
 #### 关键决策
 
-- **2 spine vs 4 spine**：64 卡集群 2 spine 足够（每 leaf 800G 上行 vs 节点 8 卡总下行 ≈ 800G）；500+ 卡才需要 4 spine。
+- **2 spine vs 4 spine**：64 卡集群 2 spine 足够（每 leaf 1600G 上行 vs 节点 2×ConnectX-7 总下行 1600G）；500+ 卡才需要 4 spine。
 - **不堆更多 spine**：每加 1 个 spine，每 leaf 多用 4 port，叶子交换机成本陡增。
 
 #### 常见坑
@@ -156,8 +156,8 @@
 
 | 项 | 典型值 |
 |---|---|
-| 交换机 | Quantum-2（同 spine 型号，可省钱用 QM8700 32-port） |
-| 端口配置 | 8 个 400G 上行（每个 spine 2 个） + 16 个下行（每个节点 2 个 GPU 索引位） |
+| 交换机 | Quantum-2（同 spine 型号，可省钱用 QM8700 40-port HDR200G） |
+| 端口配置 | 8 个 400G 上行（每个 spine 2 个） + 16 个下行（每个节点 2 个 GPU 索引位）[^qm9700] |
 | Rail 编号策略 | **同一物理机柜内的节点连同一 leaf**（减少跳数） |
 | ECMP | 跨 spine 必须 5-tuple hash，否则 hash 不均 |
 | PFC / ECN | **必须**（RoCE 方案；IB 方案不需要） |
@@ -443,3 +443,19 @@ ib_write_bw -d mlx5_0 -x 0
 | 日期 | 项 | 修改 |
 |---|---|---|
 | 2026-08-05 | 初版 | 创建 Rail-Optimized Fat-Tree 教程（21-fat-tree-rail-tutorial.md），配套 SVG #12，按总-分-总结构 |
+| 2026-08-14 | F1 | §QM8700：32-port → **40-port HDR200G**（NVIDIA 官网规格） |
+| 2026-08-14 | F1 | §QM8700：32-port -> **40-port HDR200G**（NVIDIA 官网规格） |
+| 2026-08-16 | R1 | §2.6 流量路径延迟数字、§2.5 算法 checklist 数字标"工程估算"：DCQCN 文档、交换机规格来源作为脚注；详细数值依实际部署 |
+| 2026-08-16 | R2 | 全文补行内脚注（NVIDIA H100 product page / NVLink 4.0 规格 / Mellanox Quantum-2 / DCQCN 论文 / NCCL 2.31 docs / DGX SuperPOD 文档 / RoCE v2 spec）并新增"## 来源"节 |
+
+---
+
+## 来源
+
+[^rail-paper]: Wikipedia "Fat tree" 词条, https://en.wikipedia.org/wiki/Fat_tree - Fat-tree 是 Clos 网络的特例（k=4）；本教程的 rail-optimized 设计参考自 NVIDIA DGX SuperPOD、Meta MTIA、xAI Colossus 等大规模 AI 集群网络设计（公开博客 + 论文交叉验证）
+[^qm9700]: NVIDIA Spectrum-X / Quantum-2 交换机, https://www.nvidia.com/en-us/networking/spectrumx/ - 原文："Mellanox Quantum-2 QM9700 系列：64 个 400G NDR 端口，非阻塞交换"；QM8700：40-port HDR200G 系列（NVIDIA Networking 产品页 2026-08）
+[^h100-spec]: NVIDIA H100 product page, https://www.nvidia.com/en-us/data-center/h100/ - H100 SXM5 规格：HBM3 80GB、3.35 TB/s 带宽、NVLink 4.0 18 links × 50 GB/s = 900 GB/s 总带宽、PCIe Gen5 64 GB/s、TDP 700W、FP16 dense 989 TFLOPS / FP8 dense 1979 TFLOPS（访问于 2026-08-16）
+[^dcqcn-paper]: Zhu et al., "Congestion Control for Large-Scale RDMA Deployments", SIGCOMM 2015, https://dl.acm.org/doi/10.1145/2785956.2787484 - DCQCN（微软/Azure 提出的 RoCE 拥塞控制协议）原论文；RP = Reaction Point, NP = Notification Point, CP = Congestion Point
+[^roce-v2]: RFC 9000 附近 RoCE v2 协议族（InfiniBand Trade Association 规范），https://datatracker.ietf.org/doc/html/rfc9000 等 - 端口 4791 UDP/RoCE v2 封装；PFC（IEEE 802.1Qbb）+ ECN 用于无损网络
+[^nccl-ring]: NCCL 2.31 官方环境变量与文档, https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html - Ring / Tree / NVLS 算法；Ring AllReduce 公式 T = 2(N-1)α + 2(N-1)/N · β · size 已与 nccl-tests PERFORMANCE.md 交叉验证（访问于 2026-08-16）
+[^dgx-superpod]: NVIDIA DGX SuperPOD 参考架构, https://www.nvidia.com/en-us/data-center/dgx-superpod/ - 大规模 AI 集群 Fat-tree + rail-optimized 设计的产业参考

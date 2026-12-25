@@ -1,0 +1,201 @@
+<BatchLab />
+
+export const BatchLab = () => {
+  const gpus = [
+    { name: "A100 80GB", bw: 2040, flops: 312, hbm: 80 },
+    { name: "H100 80GB", bw: 3350, flops: 989, hbm: 80 },
+  ];
+  const models = [
+    { name: "7B bf16", w: 14, kv: 128 },
+    { name: "13B bf16", w: 26, kv: 160 },
+    { name: "32B bf16", w: 64, kv: 256 },
+  ];
+  const [gi, setGi] = useState(0);
+  const [mi, setMi] = useState(0);
+  const [L, setL] = useState(2048);
+  const [O, setO] = useState(256);
+  const [B, setB] = useState(16);
+
+  const g = gpus[gi];
+  const m = models[mi];
+  const kvPerTok = m.kv * 1024;
+  const ctx = L + O / 2;
+  const kvBudget = (g.hbm - m.w) * 0.9;
+  const kvPerReq = ((L + O) * kvPerTok) / 1e9;
+  const cap = Math.floor(kvBudget / kvPerReq);
+
+  const step = (b) => {
+    const tMem = ((m.w + (b * ctx * kvPerTok) / 1e9) / g.bw) * 1000;
+    const tFlop = (b * 2 * m.w * 1e9) / (0.25 * g.flops * 1e12) * 1000;
+    return Math.max(tMem, tFlop);
+  };
+  const prefill = ((L * 2 * m.w * 1e9) / (0.5 * g.flops * 1e12)) * 1000;
+
+  const maxB = 64;
+  const rows = [];
+  for (let b = 1; b <= maxB; b++) rows.push({ b: b, t: step(b), thr: (b / step(b)) * 1000 });
+
+  const tCur = step(B);
+  const thrCur = (B / tCur) * 1000;
+  const thr1 = (1 / step(1)) * 1000;
+  const tpotOk = tCur < 50;
+  const fits = B <= cap;
+
+  const W = 500;
+  const H1 = 96;
+  const H2 = 96;
+  const Lp = 62;
+  const T1 = 14;
+  const T2 = 158;
+  const X = (b) => Lp + ((b - 1) / (maxB - 1)) * W;
+
+  const pick = (key, top, h) => {
+    const vals = rows.map((r) => r[key]);
+    let lo = Math.floor(Math.log10(Math.min.apply(null, vals)));
+    const hi = Math.ceil(Math.log10(Math.max.apply(null, vals)));
+    const span = Math.max(2, hi - lo);
+    return (v) => top + h - ((Math.log10(v) - lo) / span) * h;
+  };
+  const Y1 = pick("thr", T1, H1);
+  const Y2 = pick("t", T2, H2);
+  const line = (key, Y) =>
+    rows
+      .filter((r) => r.b <= Math.max(1, cap))
+      .map((r, i) => (i === 0 ? "M" : "L") + X(r.b).toFixed(1) + "," + Y(r[key]).toFixed(1))
+      .join(" ");
+
+  const fmt = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
+  const chip = (on) => ({
+    border: "1px solid " + (on ? "#16A34A" : "rgba(127,127,127,.35)"),
+    background: on ? "rgba(22,163,74,.12)" : "transparent",
+    color: "inherit",
+    font: "inherit",
+    cursor: "pointer",
+    padding: "5px 9px",
+    borderRadius: 8,
+    fontSize: 12.5,
+  });
+  const card = { border: "1px solid rgba(127,127,127,.2)", borderRadius: 8, padding: "8px 10px" };
+  const cap2 = { opacity: 0.6, fontSize: 11.5 };
+  const tone = !fits ? "#DC2626" : tpotOk ? "#16A34A" : "#CA8A04";
+
+  return (
+    <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, margin: "14px 0" }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+        {gpus.map((x, i) => (
+          <button key={x.name} type="button" onClick={() => setGi(i)} style={chip(i === gi)}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+        {models.map((x, i) => (
+          <button key={x.name} type="button" onClick={() => setMi(i)} style={chip(i === mi)}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+
+      <svg viewBox="0 0 600 300" style={{ width: "100%", height: "auto" }} role="img" aria-label="吞吐与 TPOT 随 batch 变化">
+        <text x={Lp} y={T1 - 3} fontSize="9.5" fill="currentColor" fillOpacity="0.6">吞吐 tok/s（对数轴）</text>
+        <rect x={Lp} y={T1} width={W} height={H1} fill="none" stroke="currentColor" strokeOpacity="0.2" />
+        <path d={line("thr", Y1)} fill="none" stroke="#16A34A" strokeWidth="2.5" />
+
+        <text x={Lp} y={T2 - 3} fontSize="9.5" fill="currentColor" fillOpacity="0.6">TPOT ms（对数轴，越低越好）</text>
+        <rect x={Lp} y={T2} width={W} height={H2} fill="none" stroke="currentColor" strokeOpacity="0.2" />
+        <path d={line("t", Y2)} fill="none" stroke="#2563EB" strokeWidth="2.5" />
+        <line x1={Lp} y1={Y2(50)} x2={Lp + W} y2={Y2(50)} stroke="#CA8A04" strokeDasharray="3 3" strokeOpacity="0.7" />
+        <text x={Lp + W} y={Y2(50) - 4} fontSize="9" textAnchor="end" fill="#CA8A04">TPOT 50ms</text>
+
+        {cap < maxB ? (
+          <g>
+            <rect x={X(Math.max(1, cap))} y={T1} width={Lp + W - X(Math.max(1, cap))} height={T2 + H2 - T1} fill="#DC2626" fillOpacity="0.08" />
+            <line x1={X(Math.max(1, cap))} y1={T1} x2={X(Math.max(1, cap))} y2={T2 + H2} stroke="#DC2626" strokeWidth="1.5" strokeDasharray="4 3" />
+            <text
+              x={cap < 10 ? X(Math.max(1, cap)) + 5 : X(Math.max(1, cap)) - 5}
+              y={T1 + 11}
+              fontSize="9"
+              textAnchor={cap < 10 ? "start" : "end"}
+              fill="#DC2626"
+            >
+              {"KV 上限 " + cap}
+            </text>
+          </g>
+        ) : null}
+
+        <line x1={X(B)} y1={T1} x2={X(B)} y2={T2 + H2} stroke="#CA8A04" strokeWidth="1.5" />
+        <circle cx={X(B)} cy={Y1(thrCur)} r="5" fill="#CA8A04" />
+        <circle cx={X(B)} cy={Y2(tCur)} r="5" fill="#CA8A04" />
+
+        {[1, 8, 16, 32, 64].map((v) => (
+          <text key={v} x={X(v)} y={T2 + H2 + 14} fontSize="9" textAnchor="middle" fill="currentColor" fillOpacity="0.6">
+            {v}
+          </text>
+        ))}
+        <text x={Lp + W / 2} y={T2 + H2 + 30} fontSize="9.5" textAnchor="middle" fill="currentColor" fillOpacity="0.6">
+          batch 大小 B
+        </text>
+      </svg>
+
+      <div style={{ display: "grid", gap: 6, fontSize: 12.5, margin: "10px 0" }}>
+        <label>
+          prompt 长度：<strong>{L}</strong> token
+          <input type="range" min="128" max="32768" step="128" value={L} onChange={(e) => setL(Number(e.target.value))} style={{ width: "100%" }} />
+        </label>
+        <label>
+          输出长度：<strong>{O}</strong> token
+          <input type="range" min="16" max="2048" step="16" value={O} onChange={(e) => setO(Number(e.target.value))} style={{ width: "100%" }} />
+        </label>
+        <label>
+          batch 大小：<strong>{B}</strong>
+          <input type="range" min="1" max="64" value={B} onChange={(e) => setB(Number(e.target.value))} style={{ width: "100%" }} />
+        </label>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8, fontSize: 12.5 }}>
+        <div style={card}>
+          <div style={cap2}>每请求 KV（{L + O} token）</div>
+          <strong>{kvPerReq.toFixed(2)} GB</strong>
+        </div>
+        <div style={card}>
+          <div style={cap2}>KV 预算 / 最多并发</div>
+          <strong>{kvBudget.toFixed(0)} GB → {cap} 个</strong>
+        </div>
+        <div style={card}>
+          <div style={cap2}>单步耗时 t_step</div>
+          <strong>{fmt(tCur)} ms</strong>
+        </div>
+        <div style={card}>
+          <div style={cap2}>吞吐</div>
+          <strong style={{ color: tone }}>{fmt(thrCur)} tok/s</strong>（B=1 时 {fmt(thr1)}）
+        </div>
+        <div style={card}>
+          <div style={cap2}>TPOT</div>
+          <strong>{fmt(tCur)} ms</strong>
+        </div>
+        <div style={card}>
+          <div style={cap2}>TTFT（prefill + 1 步）</div>
+          <strong>{fmt(prefill + tCur)} ms</strong>
+        </div>
+      </div>
+
+      <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "rgba(127,127,127,.08)", fontSize: 13 }}>
+        <strong style={{ color: tone }}>
+          {!fits
+            ? "这个 batch 装不下：KV 需要 " + (B * kvPerReq).toFixed(1) + " GB，预算只有 " + kvBudget.toFixed(0) + " GB"
+            : tpotOk
+            ? "还在 50ms 预算内：batch 可以继续加"
+            : "TPOT 已超 50ms：吞吐还能涨，但交互体验开始变差"}
+        </strong>
+        <div style={{ opacity: 0.75, marginTop: 4 }}>
+          {fits
+            ? "相对 B=1，吞吐 " + (thrCur / thr1).toFixed(1) + "×，TPOT " + (tCur / step(1)).toFixed(1) + "×。"
+            : "降到 " + Math.max(0, cap) + " 以内再谈吞吐。"}
+        </div>
+      </div>
+      <div style={{ marginTop: 8, fontSize: 11.5, opacity: 0.6 }}>
+        简化模型：t_step = max(读权重与 KV ÷ 带宽, 每 token 算力 ÷ 25% 峰值)；prefill 按 50% 峰值算；忽略排队、chunked prefill、kernel launch 与采样开销——所以绝对值偏乐观，看趋势即可，别当压测结果。
+      </div>
+    </div>
+  );
+};
